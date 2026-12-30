@@ -1,3 +1,4 @@
+import { teamAverage } from '../src/engine/players';
 import { describe, it, expect } from 'vitest';
 import { createGame, divisionClubs, fechasLiga, migrate, playRound, standings, startNextSeason } from '../src/engine/game';
 import { AMIGOS } from '../src/engine/amigos';
@@ -66,5 +67,13 @@ describe('Top 14 de la URBA', () => {
       startNextSeason(m);
       revisar(m);
     });
+  }
+});
+
+it('el puntaje que se ve al elegir club es el que tiene el club en la partida', () => {
+  const previa = createGame({ seed: 77, modo: 'carrera' });
+  for (const i of [0, 12, 25, 30, 43]) {
+    const g = createGame({ seed: 77, modo: 'libre', userClubIndex: i, amistosos: true });
+    expect(teamAverage(g.clubs[`c${i}`], g.players)).toBe(teamAverage(previa.clubs[`c${i}`], previa.players));
   }
 });

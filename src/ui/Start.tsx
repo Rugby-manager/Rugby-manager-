@@ -7,7 +7,8 @@ import { firstOffers } from '../engine/career';
 import type { DivId, GameState } from '../engine/types';
 import { AYUDAS, type AyudaInicial } from '../engine/ayuda';
 import { deleteGame, listSaves, loadGame, newSaveId, parseBackup, saveGame, storageOk, type SaveMeta } from '../store/saves';
-import { CloudBadge, Jersey } from './common';
+import { teamAverage } from '../engine/players';
+import { CloudBadge, Jersey, Ovr } from './common';
 
 export function StartScreen({ onOpen }: { onOpen: (g: GameState, id: string) => void }) {
   const [saves, setSaves] = useState<SaveMeta[] | null>(null);
@@ -157,7 +158,20 @@ function NewGame({ onCancel, onOpen }: { onCancel: () => void; onOpen: (g: GameS
   const [seed] = useState(() => Math.floor(Math.random() * 2 ** 31));
   const preview = useMemo(() => createGame({ seed, modo: 'carrera' }), [seed]);
   const offers = useMemo(() => firstOffers(preview).map((id) => Number(id.slice(1))), [preview]);
-  const choices = modo === 'carrera' ? offers : CLUB_SEEDS.map((_, i) => i);
+  // Los planteles salen de la misma semilla que la partida, así que el puntaje es el que va a tener el club.
+  const medias = useMemo(() => CLUB_SEEDS.map((_, i) => Math.round(teamAverage(preview.clubs[`c${i}`], preview.players))), [preview]);
+  const porMedia = (ids: number[]) => [...ids].sort((a, b) => medias[b] - medias[a]);
+  const boton = (i: number) => {
+    const c = CLUB_SEEDS[i];
+    return (
+      <button key={c.corto} aria-pressed={club === i} onClick={() => setClub(i)}>
+        <Jersey colors={c.colores} color3={c.color3} patron={c.patron} size={44} />
+        <Ovr v={medias[i]} />
+        <b>{c.nombre}</b>
+        <span className="small muted">{c.ciudad}</span>
+      </button>
+    );
+  };
 
   return (
     <section className="stack">
@@ -178,35 +192,18 @@ function NewGame({ onCancel, onOpen }: { onCancel: () => void; onOpen: (g: GameS
       {modo === 'carrera' ? (
         <div className="card stack">
           <h3>Te ofrecen trabajo</h3>
-          <p className="small muted">Nadie te conoce todavía. Estos tres clubes de Primera C te quieren como entrenador.</p>
+          <p className="small muted">Nadie te conoce todavía. Estos tres clubes de Primera C te quieren como entrenador. El número es el puntaje de su mejor XV.</p>
           <div className="clubpick">
-            {choices.map((i) => {
-              const c = CLUB_SEEDS[i];
-              return (
-                <button key={c.corto} aria-pressed={club === i} onClick={() => setClub(i)}>
-                  <Jersey colors={c.colores} color3={c.color3} patron={c.patron} size={44} />
-                  <b>{c.nombre}</b>
-                  <span className="small muted">{c.ciudad}</span>
-                </button>
-              );
-            })}
+            {porMedia(offers).map(boton)}
           </div>
         </div>
       ) : (
         (['A', 'B', 'C'] as const).map((d) => (
           <div className="card stack" key={d}>
             <h3>{DIV_NAME[d]}</h3>
-            <p className="small muted">{d === 'A' ? 'Los clubes y jugadores de la URBA. Pelean el título.' : d === 'B' ? 'Clubes medianos. El objetivo es ascender al Top 14.' : 'Los más chicos, de pueblo. Para arrancar de abajo.'}</p>
+            <p className="small muted">{d === 'A' ? 'Los clubes y jugadores de la URBA. Pelean el título.' : d === 'B' ? 'Clubes medianos. El objetivo es ascender al Top 14.' : 'Los más chicos, de pueblo. Para arrancar de abajo.'} El número es el puntaje de su mejor XV.</p>
             <div className="clubpick">
-              {CLUB_SEEDS.map((c, i) =>
-                c.division !== d ? null : (
-                  <button key={c.corto} aria-pressed={club === i} onClick={() => setClub(i)}>
-                    <Jersey colors={c.colores} color3={c.color3} patron={c.patron} size={44} />
-                    <b>{c.nombre}</b>
-                    <span className="small muted">{c.ciudad}</span>
-                  </button>
-                ),
-              )}
+              {porMedia(CLUB_SEEDS.map((_, i) => i).filter((i) => CLUB_SEEDS[i].division === d)).map(boton)}
             </div>
           </div>
         ))
