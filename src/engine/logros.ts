@@ -22,7 +22,7 @@ export const LOGROS: Logro[] = [
   { id: 'ascenso', icono: '⬆️', titulo: 'Para arriba', desc: 'Conseguí un ascenso.' },
   { id: 'campeonC', icono: '🥉', titulo: 'Campeón de la C', desc: 'Salí campeón de Primera C.' },
   { id: 'campeonB', icono: '🥈', titulo: 'Campeón de la B', desc: 'Salí campeón de Primera B.' },
-  { id: 'campeonA', icono: '🏆', titulo: 'Campeón de la A', desc: 'Salí campeón de Primera A.' },
+  { id: 'campeonA', icono: '🏆', titulo: 'Campeón del Top 14', desc: 'Salí campeón del Top 14.' },
   { id: 'copa', icono: '🏺', titulo: 'Copa del Ñandubay', desc: 'Ganá la Copa del Ñandubay.' },
   { id: 'intl', icono: '🌎', titulo: 'Campeón de América', desc: 'Ganá la Copa Cruz del Sur.' },
   { id: 'seven', icono: '🏖️', titulo: 'Rey del Seven', desc: 'Ganá el Seven de Verano.' },

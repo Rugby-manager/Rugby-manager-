@@ -105,7 +105,7 @@ export function HomeScreen() {
 
   const rival = fx ? g.clubs[fx.home === club.id ? fx.away : fx.home] : null;
   const pre = preseasonPending(g) ? g.pretemporada! : null;
-  const phase = pre ? `Pretemporada · Amistoso ${pre.partidos.filter((f) => f.result).length + 1} de 3` : roundName(g.round);
+  const phase = pre ? `Pretemporada · Amistoso ${pre.partidos.filter((f) => f.result).length + 1} de 3` : roundName(g.round, g.fechas);
   const aviso = g.ayudaAviso && (
     <section className="ayuda-aviso">
       <div className="aa-hd">🎁 Tu ayuda para arrancar</div>
@@ -171,7 +171,7 @@ export function HomeScreen() {
       {g.vestuario && <VestuarioCard />}
       {(g.promesas ?? []).map((pr) => (
         <button key={pr.playerId} className="notice block-notice" onClick={() => go('equipo')}>
-          🤝 Le prometiste minutos a {g.players[pr.playerId]?.apellido}: tiene que jugar antes de la {roundName(pr.hasta)}.
+          🤝 Le prometiste minutos a {g.players[pr.playerId]?.apellido}: tiene que jugar antes de la {roundName(pr.hasta, g.fechas)}.
         </button>
       ))}
       <div className="hub-date">
@@ -328,9 +328,9 @@ export function HomeScreen() {
   );
 }
 
-/** Fecha de cada jornada: la temporada arranca el primer sábado de marzo. */
-export function seasonDate(year: number, round: number) {
-  return fechaLarga(fechaRonda(year, round));
+/** Fecha de cada jornada: según cuántas fechas tenga la liga. */
+export function seasonDate(year: number, round: number, fechas?: number) {
+  return fechaLarga(fechaRonda(year, round, fechas));
 }
 
 /** En el fin de temporada: ofertas de selecciones y la ventana de noviembre o el Mundial. */
@@ -512,7 +512,7 @@ function PromoNote({ g }: { g: GameState }) {
     <div className="notice">
       {series.map(({ k, a }) => (
         <div key={k + a.aTeam}>
-          Repechaje {k === 'A' ? 'A-B' : 'B-C'} a dos partidos: {g.clubs[a!.aTeam].nombre} ({k === 'A' ? 'Primera A' : 'Primera B'}) contra {g.clubs[a!.bTeam].nombre} ({k === 'A' ? 'Primera B' : 'Primera C'}). Global: {g.clubs[a!.aTeam].corto} {a!.ptsA} - {a!.ptsB} {g.clubs[a!.bTeam].corto}.
+          Repechaje {k === 'A' ? 'Top 14-B' : 'B-C'} a dos partidos: {g.clubs[a!.aTeam].nombre} ({k === 'A' ? 'Top 14' : 'Primera B'}) contra {g.clubs[a!.bTeam].nombre} ({k === 'A' ? 'Primera B' : 'Primera C'}). Global: {g.clubs[a!.aTeam].corto} {a!.ptsA} - {a!.ptsB} {g.clubs[a!.bTeam].corto}.
         </div>
       ))}
     </div>
@@ -586,7 +586,7 @@ function SeasonEnd() {
         <p>
           {club.nombre} terminó <b>{rec.posicionUsuario.puesto}.º</b> en {DIV_NAME[rec.posicionUsuario.division]}.{' '}
           {champ && '¡Salieron campeones! '}
-          {up && `¡Ascendieron a ${fueA === 'B' ? 'Primera A' : 'Primera B'}! `}
+          {up && `¡Ascendieron ${fueA === 'B' ? 'al Top 14' : 'a Primera B'}! `}
           {down && `Descendieron a ${fueA === 'A' ? 'Primera B' : 'Primera C'}. `}
         </p>
       </div>
@@ -597,16 +597,16 @@ function SeasonEnd() {
         </p>
         {rec.repechajes?.map((p) => (
           <p key={p.primera} className="small">
-            <b>Repechaje {p.cual === 'A' ? 'A-B' : 'B-C'}:</b> {p.global} en el global. {p.ganador === p.primera ? `${n(p.primera)} se queda en ${p.cual === 'A' ? 'Primera A' : 'Primera B'}.` : `${n(p.ascenso)} asciende y ${n(p.primera)} desciende.`}
+            <b>Repechaje {p.cual === 'A' ? 'Top 14-B' : 'B-C'}:</b> {p.global} en el global. {p.ganador === p.primera ? `${n(p.primera)} se queda en ${p.cual === 'A' ? 'el Top 14' : 'Primera B'}.` : `${n(p.ascenso)} asciende y ${n(p.primera)} desciende.`}
           </p>
         ))}
         {!rec.repechajes && rec.promocion && (
           <p className="small">
-            <b>Promoción:</b> {rec.promocion.global} en el global. {rec.promocion.ganador === rec.promocion.primera ? `${n(rec.promocion.primera)} se queda en Primera A.` : `${n(rec.promocion.ascenso)} asciende y ${n(rec.promocion.primera)} desciende.`}
+            <b>Promoción:</b> {rec.promocion.global} en el global. {rec.promocion.ganador === rec.promocion.primera ? `${n(rec.promocion.primera)} se queda en el Top 14.` : `${n(rec.promocion.ascenso)} asciende y ${n(rec.promocion.primera)} desciende.`}
           </p>
         )}
         <p className="small">
-          <b>Suben a la A:</b> {rec.asciende.map(n).join(' y ')}. <b>Bajan a la B:</b> {rec.desciende.map(n).join(' y ')}.
+          <b>Suben al Top 14:</b> {rec.asciende.map(n).join(' y ')}. <b>Bajan a la B:</b> {rec.desciende.map(n).join(' y ')}.
         </p>
         {rec.ascC && (
           <>
@@ -621,7 +621,7 @@ function SeasonEnd() {
         )}
         {rec.maxTrymanA && (
           <p className="small">
-            <b>Máximo tryman de Primera A:</b> {rec.maxTrymanA.nombre} ({g.clubs[rec.maxTrymanA.clubId]?.corto}), {rec.maxTrymanA.tries} tries.
+            <b>Máximo tryman del Top 14:</b> {rec.maxTrymanA.nombre} ({g.clubs[rec.maxTrymanA.clubId]?.corto}), {rec.maxTrymanA.tries} tries.
           </p>
         )}
       </div>
@@ -803,7 +803,7 @@ function PreseasonPicker() {
       <div className="card stack">
         <h3>Pretemporada {g.temporada}</h3>
         <p className="small" style={{ margin: 0 }}>
-          Antes de que arranque {DIV_NAME[user.division]}, te invitan a tres torneos amistosos. Elegí uno: son tres partidos para conocer al plantel, probar el XV y la
+          Antes de que arranque {user.division === 'A' ? 'el' : 'la'} {DIV_NAME[user.division]}, te invitan a tres torneos amistosos. Elegí uno: son tres partidos para conocer al plantel, probar el XV y la
           táctica. No suman puntos en la tabla, y al final cobrás el premio.
         </p>
       </div>
@@ -881,7 +881,7 @@ function PressConference() {
   const f = conferenciaPendiente(g)!;
   const club = g.clubs[g.userClubId];
   const rival = g.clubs[f.home === club.id ? f.away : f.home];
-  const motivo = isDerby(g.clubs[f.home], g.clubs[f.away]) ? `del clásico contra ${rival.nombre}` : `de la ${COMP_NAME[f.comp].toLowerCase()} contra ${rival.nombre}`;
+  const motivo = isDerby(g.clubs[f.home], g.clubs[f.away]) ? `del clásico contra ${rival.nombre}` : `${f.comp === 'A' ? 'del Top 14' : `de la ${COMP_NAME[f.comp].toLowerCase()}`} contra ${rival.nombre}`;
   return (
     <section className="card stack press">
       <h3>🎤 Conferencia de prensa</h3>
@@ -912,7 +912,7 @@ function Diario() {
   const [todas, setTodas] = useState(false);
   const ed = g.diario?.[0];
   if (!ed || !ed.titulares.length) return null;
-  const titulo = (e: NonNullable<GameState['diario']>[number]) => (e.round === 99 ? `Temporada ${e.temporada} · Premios` : `Temporada ${e.temporada} · ${roundName(e.round)}`);
+  const titulo = (e: NonNullable<GameState['diario']>[number]) => (e.round === 99 ? `Temporada ${e.temporada} · Premios` : `Temporada ${e.temporada} · ${roundName(e.round, e.temporada === g.temporada ? g.fechas : Math.max(18, g.fechas ?? 18))}`);
   const Ed = ({ e }: { e: NonNullable<GameState['diario']>[number] }) => (
     <>
       <div className="paper-date">{titulo(e)}</div>

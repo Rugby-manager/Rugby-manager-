@@ -1,4 +1,4 @@
-// Copa Cruz del Sur: el campeón de la Primera A juega la temporada siguiente contra 3 clubes
+// Copa Cruz del Sur: el campeón del Top 14 juega la temporada siguiente contra 3 clubes
 // de otros países (todos inventados). Grupo de 4 a una rueda y final entre los dos primeros.
 import { Rng } from './rng';
 import type { ClubSeed } from './names';

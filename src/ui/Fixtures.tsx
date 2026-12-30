@@ -2,7 +2,7 @@ import { DIVS, isLeague } from '../engine/game';
 import type { DivId } from '../engine/types';
 import { useState } from 'react';
 import { useGame } from './App';
-import { COMP_NAME, DIV_NAME, LAST_ROUND } from '../engine/game';
+import { COMP_NAME, DIV_NAME, fechasLiga, ultimaRonda } from '../engine/game';
 import { roundChip, roundName } from '../engine/cup';
 import { INTL_CHIP, INTL_NOMBRE, tablaIntl } from '../engine/internacional';
 import { ResultList, Summary } from './MatchLive';
@@ -23,10 +23,10 @@ export function FixtureScreen() {
   const ko = fs.filter((f) => !isLeague(f.comp) && f.comp !== 'COPA' && f.comp !== 'INTL');
   const copa = fs.filter((f) => f.comp === 'COPA');
   const intl = fs.filter((f) => f.comp === 'INTL');
-  if (copa.length) groups.push({ k: roundName(round), list: copa });
-  if (intl.length) groups.push({ k: roundName(round), list: intl });
+  if (copa.length) groups.push({ k: roundName(round, g.fechas), list: copa });
+  if (intl.length) groups.push({ k: roundName(round, g.fechas), list: intl });
   if (myDiv.length) groups.push({ k: DIV_NAME[club.division], list: myDiv });
-  if (ko.length) groups.push({ k: round === LAST_ROUND ? 'Final y repechajes (vuelta)' : 'Semifinales y repechajes (ida)', list: ko });
+  if (ko.length) groups.push({ k: round === ultimaRonda(g) ? 'Final y repechajes (vuelta)' : 'Semifinales y repechajes (ida)', list: ko });
   for (const l of otherDivs) groups.push({ k: DIV_NAME[l[0].comp as DivId], list: l });
 
   const myMatches = g.fixtures.filter((f) => f.home === club.id || f.away === club.id);
@@ -37,11 +37,11 @@ export function FixtureScreen() {
       <div className="chips" role="group" aria-label="Elegir fecha">
         {rounds.map((r) => (
           <button key={r} className={`chip num ${Number.isInteger(r) ? '' : 'cup'}`} aria-pressed={round === r} onClick={() => setRound(r)}>
-            {roundChip(r)}
+            {roundChip(r, g.fechas)}
           </button>
         ))}
       </div>
-      {maxRound < LAST_ROUND && <p className="small muted" style={{ margin: 0 }}>Después de la fecha 18 se juegan los playoffs (1.º vs 4.º y 2.º vs 3.º) y los repechajes de ida y vuelta (3.º de abajo vs 8.º de arriba, y 4.º vs 7.º). La Copa del Ñandubay se juega los miércoles, después de las fechas 4, 8, 12 y 16.</p>}
+      {maxRound < ultimaRonda(g) && <p className="small muted" style={{ margin: 0 }}>Después de la fecha {fechasLiga(g)} se juegan los playoffs (1.º vs 4.º y 2.º vs 3.º) y los repechajes de ida y vuelta (el 3.º y el 4.º de abajo contra los dos que quedaron justo arriba del descenso). La Copa del Ñandubay se juega los miércoles, después de las fechas 4, 8, 12 y 16.</p>}
       {groups.map((gr) => (
         <section key={gr.k} className="card">
           <h3>{gr.k}</h3>
@@ -51,7 +51,7 @@ export function FixtureScreen() {
       {g.fixtures.some((f) => f.comp === 'INTL') && (
         <section className="card">
           <h3>{INTL_NOMBRE} · Grupo</h3>
-          <p className="small muted" style={{ marginTop: 0 }}>El campeón de la Primera A contra 3 clubes de afuera. Pasan a la final los dos primeros.</p>
+          <p className="small muted" style={{ marginTop: 0 }}>El campeón del Top 14 contra 3 clubes de afuera. Pasan a la final los dos primeros.</p>
           <div className="tablewrap">
           <table className="std">
             <thead>

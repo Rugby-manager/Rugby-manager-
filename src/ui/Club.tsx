@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useGame } from './App';
 import {
   INST, INST_ORDER, STAFF, STAFF_ORDER, asistencia, build, canBuild, candidatosStaff, capacidad, contratarStaff, cuotaSocio,
-  costoDiv, despedirStaff, fechasRestantes, staffSueldo, gastosFecha, nombreStaff, precioReferencia, signSponsor, staffEstrellas,
+  costoDiv, despedirStaff, fechasRestantes, fechasPorJugar, staffSueldo, gastosFecha, nombreStaff, precioReferencia, signSponsor, staffEstrellas,
 } from '../engine/club';
 import { userFixture } from '../engine/game';
 import { ANIO, formatMoney, porAnio } from './common';
@@ -82,7 +82,7 @@ function Caja() {
         {ca && (
           <>
             <h3>Presupuesto de la temporada {ca.temporada}</h3>
-            <p className="small muted" style={{ margin: 0 }}>Se cobró y se pagó todo junto al arrancar ({ca.fechas} fechas).</p>
+            <p className="small muted" style={{ margin: 0 }}>Se cobró y se pagó todo junto al arrancar.</p>
             <table className="money">
               <tbody>
                 <tr><td>Cuotas de los socios</td><td><Money v={ca.socios} sign /></td></tr>
@@ -104,7 +104,7 @@ function Caja() {
         </ul>
         {quedan > 0 && (
           <p className="small muted" style={{ margin: 0 }}>
-            Si fichás ahora, pagás el pase más su sueldo de las {quedan} fechas que quedan, todo de una. Si vendés, te devuelven el sueldo de esas fechas. Hoy gastás {porAnio(gas.total)} en total.
+            Si fichás ahora, pagás el pase más su sueldo de las {fechasPorJugar(g)} fechas que quedan, todo de una. Si vendés, te devuelven el sueldo de esas fechas. Hoy gastás {porAnio(gas.total)} en total.
           </p>
         )}
       </section>
@@ -117,7 +117,7 @@ function Caja() {
               <div className="grow">
                 <div className="name">{m.concepto}</div>
                 <div className="small muted">
-                  Temporada {m.temporada} · {m.round > 20 ? 'Pretemporada' : `Fecha ${m.round}`}
+                  Temporada {m.temporada} · {m.round > (g.fechas ?? 18) + 2 ? 'Pretemporada' : `Fecha ${m.round}`}
                 </div>
               </div>
               <Money v={m.monto} sign />
@@ -330,7 +330,7 @@ function Empleados() {
                     <br />
                     <span className="muted">
                       Pagás ahora: {formatMoney(cand.prima + cand.sueldo * fechasRestantes(g))}
-                      {fechasRestantes(g) > 0 ? ` (prima ${formatMoney(cand.prima)} + sueldo de ${fechasRestantes(g)} fechas)` : ''}
+                      {fechasRestantes(g) > 0 ? ` (prima ${formatMoney(cand.prima)} + sueldo de ${fechasPorJugar(g)} fechas)` : ''}
                     </span>
                   </div>
                 </div>

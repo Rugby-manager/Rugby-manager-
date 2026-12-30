@@ -261,11 +261,18 @@ export function ingresosFecha(c: Club) {
 // La plata fija se mueve una vez por temporada: al arrancar entran las cuotas y la tele del año
 // y se pagan todos los sueldos y gastos del año. Así lo que queda en caja es plata que podés usar.
 
+/** El presupuesto del año se reparte en 18 cuotas, tenga 18 o 26 fechas la liga: así un año cuesta siempre lo mismo. */
 export const FECHAS_TEMPORADA = 18;
 
-/** Fechas de la liga que faltan jugar (las que todavía cubre lo pagado). */
+/** Fechas de la liga que faltan jugar. */
+export function fechasPorJugar(g: GameState): number {
+  const F = g.fechas ?? 18;
+  return g.phase === 'regular' ? Math.max(0, Math.min(F, F + 1 - Math.ceil(g.round))) : 0;
+}
+
+/** Cuotas del presupuesto anual que faltan (las que todavía cubre lo pagado). */
 export function fechasRestantes(g: GameState): number {
-  return g.phase === 'regular' ? Math.max(0, Math.min(FECHAS_TEMPORADA, FECHAS_TEMPORADA + 1 - Math.ceil(g.round))) : 0;
+  return Math.round((fechasPorJugar(g) * FECHAS_TEMPORADA) / (g.fechas ?? 18));
 }
 
 /** Al arrancar la temporada: entra la plata fija del año y se pagan los gastos del año. */
@@ -305,7 +312,7 @@ export function saldarGastos(g: GameState) {
     if (!n) return;
     c.cuentaAnual = { temporada: g.temporada, fechas: n, socios: ing.socios * n, tv: ing.tv * n, sueldos: gas.sueldos * n, empleados: gas.empleados * n, mant: (gas.mant + gas.cantera) * n };
     c.presupuesto += (ing.total - gas.total) * n;
-    logMoney(g, `Presupuesto de las ${n} fechas que quedan (cuotas y tele menos sueldos y gastos)`, (ing.total - gas.total) * n);
+    logMoney(g, `Presupuesto de las ${fechasPorJugar(g)} fechas que quedan (cuotas y tele menos sueldos y gastos)`, (ing.total - gas.total) * n);
     return;
   }
   const diff = total - c.pagadoFecha;
@@ -314,7 +321,7 @@ export function saldarGastos(g: GameState) {
   c.pagadoFecha = total;
   if (!n) return;
   c.presupuesto -= diff * n;
-  logMoney(g, diff > 0 ? `Gastos nuevos por las ${n} fechas que quedan` : `Te ahorrás gastos de las ${n} fechas que quedan`, -diff * n);
+  logMoney(g, diff > 0 ? `Gastos nuevos por las ${fechasPorJugar(g)} fechas que quedan` : `Te ahorrás gastos de las ${fechasPorJugar(g)} fechas que quedan`, -diff * n);
   if (c.cuentaAnual?.temporada === g.temporada) {
     const ant = c.cuentaAnual;
     const gas = gastosFecha(g, c);

@@ -3,7 +3,7 @@ import type { GameState } from '../engine/types';
 import { saveGame } from '../store/saves';
 import { completarXV } from '../engine/players';
 import { saldarGastos } from '../engine/club';
-import { DIV_NAME, COMP_NAME, userFixture, LAST_ROUND } from '../engine/game';
+import { DIV_NAME, COMP_NAME, userFixture, fechasLiga, ultimaRonda } from '../engine/game';
 import { ClubJersey } from './common';
 import { IcoCalendario, IcoCamisetas, IcoContrato, IcoFormacion, IcoPelota, IcoTabla } from './icons';
 import { StartScreen } from './Start';
@@ -101,9 +101,9 @@ function GameShell({ g, saveId, onExit }: { g: GameState; saveId: string; onExit
       ? `Temporada ${g.temporada} · ${ventanaActual(g)?.nombre ?? 'Ventana internacional'}`
     : g.phase === 'fin'
       ? `Temporada ${g.temporada} terminada`
-      : g.round <= 18
-        ? `Temporada ${g.temporada} · ${Number.isInteger(g.round) ? `Fecha ${g.round} de 18` : roundName(g.round)}`
-        : `Temporada ${g.temporada} · ${fx ? COMP_NAME[fx.comp] : g.round === LAST_ROUND ? 'Finales' : 'Playoffs'}`;
+      : g.round <= fechasLiga(g)
+        ? `Temporada ${g.temporada} · ${Number.isInteger(g.round) ? `Fecha ${g.round} de ${fechasLiga(g)}` : roundName(g.round, fechasLiga(g))}`
+        : `Temporada ${g.temporada} · ${fx ? COMP_NAME[fx.comp] : g.round === ultimaRonda(g) ? 'Finales' : 'Playoffs'}`;
 
   const go = (t: Tab, s?: string) => {
     setSub(s ?? null);

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useGame } from './App';
-import { fechasRestantes } from '../engine/club';
+import { fechasPorJugar, fechasRestantes } from '../engine/club';
 import { POS_LABEL, POS_ORDER, overall, posText } from '../engine/players';
 import { askingPrice, buyPlayer, canBuy, canSell, freeAgents, marketOpen, salePrice, sellPlayer, signingWage, MAX_SQUAD } from '../engine/market';
 import { Rng } from '../engine/rng';
@@ -204,14 +204,14 @@ function DealBox({ id, mode, onDo }: { id: string; mode: Mode; onDo: () => void 
           {fechasRestantes(g) > 0 && (
             <>
               <br />
-              De esta temporada le pagás ahora solo lo que queda ({fechasRestantes(g)} de 18 fechas): <b>{formatMoney(signingWage(p, g) * fechasRestantes(g))}</b>. Total: <b>{formatMoney(chk.price + signingWage(p, g) * fechasRestantes(g))}</b>.
+              De esta temporada le pagás ahora solo lo que queda ({fechasPorJugar(g)} de {g.fechas ?? 18} fechas): <b>{formatMoney(signingWage(p, g) * fechasRestantes(g))}</b>. Total: <b>{formatMoney(chk.price + signingWage(p, g) * fechasRestantes(g))}</b>.
             </>
           )}
         </div>
       )}
       {sell && (
         <div className="small muted">
-          {fechasRestantes(g) > 0 ? `Además te devuelven su sueldo de las ${fechasRestantes(g)} fechas que quedan: ${formatMoney(p.sueldo * fechasRestantes(g))}.` : `Te ahorrás su sueldo de ${porAnio(p.sueldo)} desde la temporada que viene.`}
+          {fechasRestantes(g) > 0 ? `Además te devuelven su sueldo de las ${fechasPorJugar(g)} fechas que quedan: ${formatMoney(p.sueldo * fechasRestantes(g))}.` : `Te ahorrás su sueldo de ${porAnio(p.sueldo)} desde la temporada que viene.`}
         </div>
       )}
       {sell && <SellExtras id={id} />}

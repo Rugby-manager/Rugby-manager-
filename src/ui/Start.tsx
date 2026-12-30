@@ -1,10 +1,10 @@
 import { APP_VERSION } from '../version';
 import { useEffect, useMemo, useState } from 'react';
-import { CLUB_SEEDS as SEEDS_AB, CLUB_SEEDS_C } from '../engine/names';
-const CLUB_SEEDS = [...SEEDS_AB, ...CLUB_SEEDS_C];
+import { CLUB_SEEDS as SEEDS_AB, CLUB_SEEDS_C, CLUB_SEEDS_URBA } from '../engine/names';
+const CLUB_SEEDS = [...SEEDS_AB, ...CLUB_SEEDS_C, ...CLUB_SEEDS_URBA];
 import { createGame, DIV_NAME } from '../engine/game';
 import { firstOffers } from '../engine/career';
-import type { GameState } from '../engine/types';
+import type { DivId, GameState } from '../engine/types';
 import { AYUDAS, type AyudaInicial } from '../engine/ayuda';
 import { deleteGame, listSaves, loadGame, newSaveId, parseBackup, saveGame, storageOk, type SaveMeta } from '../store/saves';
 import { CloudBadge, Jersey } from './common';
@@ -64,8 +64,8 @@ export function StartScreen({ onOpen }: { onOpen: (g: GameState, id: string) => 
                       <div className="sc-main">
                         <b>{s.clubNombre}</b>
                         <div className="sc-chips">
-                          {div && div !== 'X' && <span className={`sc-div d${div}`}>Primera {div}</span>}
-                          <span className="sc-chip">T{s.temporada} · Fecha {Math.min(s.round, 20)}</span>
+                          {div && div !== 'X' && <span className={`sc-div d${div}`}>{DIV_NAME[div as DivId]}</span>}
+                          <span className="sc-chip">T{s.temporada} · Fecha {s.round}</span>
                           {s.modo === 'carrera' && <span className="sc-chip">Carrera</span>}
                         </div>
                         <small>
@@ -118,7 +118,7 @@ export function StartScreen({ onOpen }: { onOpen: (g: GameState, id: string) => 
                 <li>
                   <b>1</b>
                   <span>
-                    <strong>Elegí tu club</strong> de Primera A, B o C, o arrancá de abajo en modo carrera.
+                    <strong>Elegí tu club</strong> del Top 14, la Primera B o la C, o arrancá de abajo en modo carrera.
                   </span>
                 </li>
                 <li>
@@ -172,7 +172,7 @@ function NewGame({ onCancel, onOpen }: { onCancel: () => void; onOpen: (g: GameS
         </button>
         <button aria-pressed={modo === 'libre'} onClick={() => { setModo('libre'); setClub(null); }}>
           <b>Elegí tu club</b>
-          <span>Dirigís al club que quieras, de Primera A, B o C. No te echan nunca.</span>
+          <span>Dirigís al club que quieras, del Top 14, la Primera B o la C. No te echan nunca.</span>
         </button>
       </div>
       {modo === 'carrera' ? (
@@ -196,7 +196,7 @@ function NewGame({ onCancel, onOpen }: { onCancel: () => void; onOpen: (g: GameS
         (['A', 'B', 'C'] as const).map((d) => (
           <div className="card stack" key={d}>
             <h3>{DIV_NAME[d]}</h3>
-            <p className="small muted">{d === 'A' ? 'Los clubes más fuertes. Pelean el título.' : d === 'B' ? 'Clubes medianos. El objetivo es ascender a la A.' : 'Los más chicos, de pueblo. Para arrancar de abajo.'}</p>
+            <p className="small muted">{d === 'A' ? 'Los clubes y jugadores de la URBA. Pelean el título.' : d === 'B' ? 'Clubes medianos. El objetivo es ascender al Top 14.' : 'Los más chicos, de pueblo. Para arrancar de abajo.'}</p>
             <div className="clubpick">
               {CLUB_SEEDS.map((c, i) =>
                 c.division !== d ? null : (

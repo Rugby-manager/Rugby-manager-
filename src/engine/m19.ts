@@ -101,7 +101,7 @@ function marcador(rng: Rng, diff: number): number {
 /** Se juega una fecha de la M19 (solo en las fechas de la liga). Los pibes entrenan y mejoran. */
 export function jugarFechaM19(g: GameState, rng: Rng): string | null {
   const m = g.m19;
-  if (!m || !Number.isInteger(g.round) || g.round > 18) return null;
+  if (!m || !Number.isInteger(g.round) || g.round > (g.fechas ?? 18)) return null;
   const user = g.clubs[g.userClubId];
   if (!m.tabla.some((r) => r.clubId === user.id)) m.tabla = tablaNueva(g);
   const filas = rng.shuffle([...m.tabla]);
@@ -131,9 +131,11 @@ export function jugarFechaM19(g: GameState, rng: Rng): string | null {
   }
   // Entrenamiento de los pibes: mejoran más con buen entrenador y más inversión.
   const e = empuje(g);
+  // Con más fechas se mejora lo mismo por año, repartido.
+  const ritmo = 18 / (g.fechas ?? 18);
   for (const p of pibesM19(g)) {
     if (ratingAs(p.attrs, p.pos) >= p.potencial) continue;
-    if (!rng.chance(0.13 + e * 0.035 + ((p.attrs.actitud ?? 66) - 66) / 300)) continue;
+    if (!rng.chance((0.13 + e * 0.035 + ((p.attrs.actitud ?? 66) - 66) / 300) * ritmo)) continue;
     const pesos = W[p.pos];
     const ks = ATTR_KEYS.filter((k) => k !== 'liderazgo' && k !== 'actitud');
     const k: AttrKey = rng.weighted(ks, ks.map((x) => 0.3 + (pesos[x] ?? 0) * 3));

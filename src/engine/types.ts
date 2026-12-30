@@ -330,7 +330,7 @@ export interface SeasonRecord {
   campeonIntl?: string;
   subcampeonA: string;
   campeonB: string;
-  /** Movimientos entre Primera A y B. */
+  /** Movimientos entre el Top 14 y la Primera B. */
   asciende: string[];
   desciende: string[];
   campeonC?: string;
@@ -373,7 +373,9 @@ export interface GameState {
   version: number;
   rng: number;
   temporada: number;
-  round: number; // próxima fecha a jugar (1..20)
+  round: number; // próxima fecha a jugar (fechas de la liga + 2 de playoffs)
+  /** Fechas de la liga: 26 desde que la Primera es el Top 14 de la URBA; las temporadas viejas tienen 18. */
+  fechas?: number;
   phase: Phase;
   userClubId: string;
   manager: string;

@@ -1,5 +1,5 @@
 // Agenda de la temporada: todo lo que se juega, con su día, para la pantalla Calendario.
-import { COMP_NAME, LAST_ROUND, REGULAR_ROUNDS, isLeague, matchWinner } from './game';
+import { COMP_NAME, fechasLiga, ultimaRonda, isLeague, matchWinner } from './game';
 import { CUP_ETAPA, CUP_ROUNDS } from './cup';
 import { INTL_ETAPA, INTL_NOMBRE, INTL_ROUNDS } from './internacional';
 import { SEVEN_NOMBRE, sevenPendiente } from './seven';
@@ -42,6 +42,8 @@ function resSel(p: PartidoSel, id: string): Evento['res'] {
 
 export function agenda(g: GameState): Evento[] {
   const y = g.temporada;
+  const F = fechasLiga(g);
+  const ULT = ultimaRonda(g);
   const u = g.userClubId;
   const ev: Evento[] = [];
   const nombre = (id: string) => g.clubs[id]?.nombre ?? id;
@@ -51,24 +53,24 @@ export function agenda(g: GameState): Evento[] {
   if (pre && pre.elegida != null) {
     pre.partidos.forEach((f, i) => {
       const rival = f.home === u ? f.away : f.home;
-      ev.push({ fecha: fechaAmistoso(y, i), tipo: 'pre', titulo: `Amistoso vs ${nombre(rival)}`, detalle: pre.propuestas[pre.elegida!]?.nombre, res: resClub(g, f), mio: true });
+      ev.push({ fecha: fechaAmistoso(y, i, F), tipo: 'pre', titulo: `Amistoso vs ${nombre(rival)}`, detalle: pre.propuestas[pre.elegida!]?.nombre, res: resClub(g, f), mio: true });
     });
   } else if (pre && preseasonPending(g)) {
-    ev.push({ fecha: fechaAmistoso(y, 0), tipo: 'pre', titulo: 'Pretemporada', detalle: 'Elegí un torneo de 3 amistosos (o salteala).', mio: true });
+    ev.push({ fecha: fechaAmistoso(y, 0, F), tipo: 'pre', titulo: 'Pretemporada', detalle: 'Elegí un torneo de 3 amistosos (o salteala).', mio: true });
   }
   if (g.seven?.temporada === y && g.seven.jugado) {
-    ev.push({ fecha: fechaSeven(y), tipo: 'seven', titulo: SEVEN_NOMBRE, detalle: g.seven.campeon ? '¡Campeones!' : `Llegaron hasta ${g.seven.partidos[g.seven.partidos.length - 1]?.etapa.toLowerCase() ?? 'cuartos'}`, mio: true });
+    ev.push({ fecha: fechaSeven(y, F), tipo: 'seven', titulo: SEVEN_NOMBRE, detalle: g.seven.campeon ? '¡Campeones!' : `Llegaron hasta ${g.seven.partidos[g.seven.partidos.length - 1]?.etapa.toLowerCase() ?? 'cuartos'}`, mio: true });
   } else if (sevenPendiente(g)) {
-    ev.push({ fecha: fechaSeven(y), tipo: 'seven', titulo: SEVEN_NOMBRE, detalle: 'Opcional: jugalo o decí que no desde Inicio.', mio: true });
+    ev.push({ fecha: fechaSeven(y, F), tipo: 'seven', titulo: SEVEN_NOMBRE, detalle: 'Opcional: jugalo o decí que no desde Inicio.', mio: true });
   }
 
   // Fechas del club.
   const oficiales = g.fixtures.filter((f) => f.comp !== 'AMISTOSO');
-  const rondas = new Set<number>([...Array.from({ length: LAST_ROUND }, (_, i) => i + 1), ...oficiales.map((f) => f.round)]);
+  const rondas = new Set<number>([...Array.from({ length: ULT }, (_, i) => i + 1), ...oficiales.map((f) => f.round)]);
   for (const r of [...rondas].sort((a, b) => a - b)) {
     const fs = oficiales.filter((f) => f.round === r);
     const mia = fs.find((f) => f.home === u || f.away === u);
-    const fecha = fechaRonda(y, r);
+    const fecha = fechaRonda(y, r, F);
     if (mia) {
       const rival = mia.home === u ? mia.away : mia.home;
       const tipo: TipoEv = isLeague(mia.comp) ? 'liga' : mia.comp === 'COPA' ? 'copa' : mia.comp === 'INTL' ? 'intl' : 'playoff';
@@ -80,13 +82,13 @@ export function agenda(g: GameState): Evento[] {
       const i = CUP_ROUNDS.indexOf(r);
       ev.push({ fecha, tipo: 'copa', titulo: `${COMP_NAME.COPA} · ${CUP_ETAPA[i]}`, detalle: fs.length ? 'Tu club no juega esta ronda.' : 'Se juega a mitad de semana.', grande: i === 3 });
     } else if (INTL_ROUNDS.includes(r)) {
-      if (fs.length) ev.push({ fecha, tipo: 'intl', titulo: `${INTL_NOMBRE} · ${INTL_ETAPA[INTL_ROUNDS.indexOf(r)]}`, detalle: 'La juega el campeón de Primera A.' });
-    } else if (r === REGULAR_ROUNDS + 1) {
-      ev.push({ fecha, tipo: 'playoff', titulo: 'Semifinales de Primera A', detalle: 'También los repechajes (ida). Juegan los 4 primeros de la A.', grande: true });
-    } else if (r === LAST_ROUND) {
+      if (fs.length) ev.push({ fecha, tipo: 'intl', titulo: `${INTL_NOMBRE} · ${INTL_ETAPA[INTL_ROUNDS.indexOf(r)]}`, detalle: 'La juega el campeón del Top 14.' });
+    } else if (r === F + 1) {
+      ev.push({ fecha, tipo: 'playoff', titulo: 'Semifinales del Top 14', detalle: 'También los repechajes (ida). Juegan los 4 primeros.', grande: true });
+    } else if (r === ULT) {
       const final = fs.find((f) => f.comp === 'FINAL');
-      ev.push({ fecha, tipo: 'playoff', titulo: 'Final de Primera A', detalle: final ? `${nombre(final.home)} vs ${nombre(final.away)}${final.result ? ` · ganó ${nombre(matchWinner(final)!)}` : ''}` : 'Y los repechajes (vuelta).', grande: true });
-    } else if (r <= REGULAR_ROUNDS) {
+      ev.push({ fecha, tipo: 'playoff', titulo: 'Final del Top 14', detalle: final ? `${nombre(final.home)} vs ${nombre(final.away)}${final.result ? ` · ganó ${nombre(matchWinner(final)!)}` : ''}` : 'Y los repechajes (vuelta).', grande: true });
+    } else if (r <= F) {
       ev.push({ fecha, tipo: 'liga', titulo: `Fecha ${r} de la liga`, detalle: 'Tu club tiene fecha libre.' });
     }
   }
@@ -106,7 +108,7 @@ export function agenda(g: GameState): Evento[] {
     }
   };
   // Seis Naciones y Rugby Championship: los partidos de tu selección (o de Argentina) y cuándo arranca y termina.
-  for (const [tipo, ids, fechas, nombre] of [['seis', SEIS, fechasSeis(y), 'Seis Naciones'], ['rc', RC, fechasRC(y), 'Rugby Championship']] as const) {
+  for (const [tipo, ids, fechas, nombre] of [['seis', SEIS, fechasSeis(y), 'Seis Naciones'], ['rc', RC, fechasRC(y, F), 'Rugby Championship']] as const) {
     const v = vs.find((x) => x.tipo === tipo);
     const juegaFoco = ids.includes(foco);
     if (v && juegaFoco) filas(v);
@@ -118,7 +120,7 @@ export function agenda(g: GameState): Evento[] {
     ev.push({ fecha: fechas[fechas.length - 1], tipo: 'sel', titulo: `🏆 Última fecha del ${nombre}`, detalle: fin ? `Campeón: ${paisDe(fin).nombre}` : undefined, grande: true });
   }
   if (julio) filas(julio);
-  else fechasJulio(y).forEach((d, i) => ev.push({ fecha: d, tipo: 'sel', titulo: `Ventana de julio · test ${i + 1}`, detalle: `Se para la liga: juegan las selecciones (${fp.bandera} ${fp.nombre}).`, mio }));
+  else fechasJulio(y, F).forEach((d, i) => ev.push({ fecha: d, tipo: 'sel', titulo: `Ventana de julio · test ${i + 1}`, detalle: `Se para la liga: juegan las selecciones (${fp.bandera} ${fp.nombre}).`, mio }));
   if (esAnioMundial(y)) {
     const f = fechasMundial(y);
     if (resto) filas(resto);
@@ -139,24 +141,25 @@ export function agenda(g: GameState): Evento[] {
     const fin = resto?.partidos.find((p) => p.comp === 'NCF' && p.fase === 'Final');
     ev.push({ fecha: fechasNoviembre(y)[3], tipo: 'sel', titulo: '🏆 Finales del Nations Championship', detalle: fin?.ganador ? `Campeón: ${paisDe(fin.ganador).nombre}` : 'En Londres: cada uno del norte contra el del sur que terminó en su mismo puesto.', grande: true });
   }
-  ev.push({ fecha: new Date(fechaRonda(y, LAST_ROUND).getTime() + 7 * DIA), tipo: 'fin', titulo: 'Postemporada', detalle: 'Vacaciones o bloque físico hasta la pretemporada de febrero.' });
+  ev.push({ fecha: new Date(fechaRonda(y, F + 2, F).getTime() + 7 * DIA), tipo: 'fin', titulo: 'Postemporada', detalle: 'Vacaciones o bloque físico hasta la pretemporada de verano.' });
   return ev.sort((a, b) => a.fecha.getTime() - b.fecha.getTime());
 }
 
 /** El día en que está parado el juego. */
 export function hoy(g: GameState): Date {
   const y = g.temporada;
+  const F = fechasLiga(g);
   if (preseasonPending(g)) {
     const pre = g.pretemporada!;
     const i = pre.elegida == null ? 0 : pre.partidos.findIndex((f) => !f.result);
-    return fechaAmistoso(y, Math.max(0, i));
+    return fechaAmistoso(y, Math.max(0, i), F);
   }
   const v = ventanaActual(g);
   if (v && (ventanaPendiente(g) || g.phase === 'fin')) {
     const p = v.partidos.find((x) => x.ph == null);
     if (p) return deIso(p.fecha);
   }
-  if (g.phase === 'fin') return new Date(fechaRonda(y, LAST_ROUND).getTime() + 7 * DIA);
-  if (sevenPendiente(g) && g.round === 1) return fechaSeven(y);
-  return fechaRonda(y, g.round);
+  if (g.phase === 'fin') return new Date(fechaRonda(y, F + 2, F).getTime() + 7 * DIA);
+  if (sevenPendiente(g) && g.round === 1) return fechaSeven(y, F);
+  return fechaRonda(y, g.round, F);
 }

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createGame, playRound, startNextSeason, standings, matchWinner, divisionClubs, LAST_ROUND } from '../src/engine/game';
+import { createGame, playRound, startNextSeason, standings, matchWinner, divisionClubs, ultimaRonda } from '../src/engine/game';
 import { teamAverage } from '../src/engine/players';
 import type { GameState } from '../src/engine/types';
 
@@ -8,7 +8,8 @@ function playSeason(g: GameState) {
 }
 
 // Simula muchas temporadas una sola vez y reutiliza los datos en todas las pruebas.
-const SEASONS = 40;
+// Con 26 fechas y 44 clubes, 20 temporadas son los mismos partidos que antes 40.
+const SEASONS = 20;
 const matches: { pts: number; tries: number; diffStrength: number; strongerWon: boolean | null; homeWon: boolean | null; yellows: number }[] = [];
 const games: GameState[] = [];
 {
@@ -103,23 +104,23 @@ describe('motor de simulación: muchas temporadas', () => {
         expect(a).toBeGreaterThan(52);
         expect(a).toBeLessThan(88);
       }
-      expect(divisionClubs(g, 'A').length).toBe(10);
-      expect(divisionClubs(g, 'B').length).toBe(10);
-      expect(divisionClubs(g, 'C').length).toBe(10);
+      expect(divisionClubs(g, 'A').length).toBe(14);
+      expect(divisionClubs(g, 'B').length).toBe(14);
+      expect(divisionClubs(g, 'C').length).toBe(16);
     }
   });
 });
 
 describe('temporada', () => {
-  it('cada club juega 18 fechas y la tabla suma bien', () => {
+  it('cada club juega 26 fechas y la tabla suma bien', () => {
     const g = createGame({ seed: 7 });
-    while (g.round <= 18) playRound(g);
-    for (const d of ['A', 'B'] as const) {
+    while (g.round <= 26) playRound(g);
+    for (const d of ['A', 'B', 'C'] as const) {
       const t = standings(g, d);
-      expect(t).toHaveLength(10);
+      expect(t).toHaveLength(d === 'C' ? 16 : 14);
       for (const r of t) {
-        expect(r.pj).toBe(18);
-        expect(r.pg + r.pe + r.pp).toBe(18);
+        expect(r.pj).toBe(26);
+        expect(r.pg + r.pe + r.pp).toBe(26);
         expect(r.pts).toBe(r.pg * 4 + r.pe * 2 + r.bo + r.bd);
       }
     }
@@ -127,34 +128,34 @@ describe('temporada', () => {
 
   it('playoffs: semis 1 vs 4 y 2 vs 3, final en la cancha del mejor ubicado', () => {
     const g = createGame({ seed: 99 });
-    while (g.round <= 18) playRound(g);
+    while (g.round <= 26) playRound(g);
     const t = standings(g, 'A').map((r) => r.clubId);
     const semis = g.fixtures.filter((f) => f.comp === 'SEMI');
     expect(semis.map((f) => [f.home, f.away])).toEqual([[t[0], t[3]], [t[1], t[2]]]);
     const tb = standings(g, 'B').map((r) => r.clubId);
     const promos = g.fixtures.filter((f) => f.comp === 'PROMO1');
-    expect(promos.map((f) => [f.home, f.away])).toEqual([[tb[2], t[7]], [tb[3], t[6]]]);
+    expect(promos.map((f) => [f.home, f.away])).toEqual([[tb[2], t[11]], [tb[3], t[10]]]);
     playRound(g);
     const fin = g.fixtures.find((f) => f.comp === 'FINAL')!;
     expect(t.indexOf(fin.home)).toBeLessThan(t.indexOf(fin.away));
     const p2 = g.fixtures.filter((f) => f.comp === 'PROMO2');
-    expect(p2.map((f) => f.home)).toEqual([t[7], t[6]]);
+    expect(p2.map((f) => f.home)).toEqual([t[11], t[10]]);
     playRound(g);
-    expect(g.round).toBe(LAST_ROUND + 1);
+    expect(g.round).toBe(ultimaRonda(g) + 1);
     expect(g.phase).toBe('fin');
   });
 
   it('ascensos y descensos: suben 2 y bajan 2 directo, y dos repechajes definen el resto', () => {
     const g = createGame({ seed: 5 });
     const tA = () => standings(g, 'A').map((r) => r.clubId);
-    while (g.round <= 18) playRound(g);
+    while (g.round <= 26) playRound(g);
     const a = tA();
     const b = standings(g, 'B').map((r) => r.clubId);
     playSeason(g);
     const rec = g.history[0];
     expect(rec.asciende.length).toBe(rec.desciende.length);
     expect(rec.asciende.slice(0, 2)).toEqual([b[0], b[1]]);
-    expect(rec.desciende.slice(0, 2)).toEqual([a[9], a[8]]);
+    expect(rec.desciende.slice(0, 2)).toEqual([a[13], a[12]]);
     expect(rec.asciende.length).toBeGreaterThanOrEqual(2);
     expect(rec.asciende.length).toBeLessThanOrEqual(4);
     expect(rec.repechajes!.filter((r) => r.cual === 'A')).toHaveLength(2);
@@ -167,9 +168,9 @@ describe('temporada', () => {
     expect(rec.ascC!.length).toBe(rec.descB!.length);
     for (const id of rec.ascC!) expect(g.clubs[id].division).toBe('B');
     for (const id of rec.descB!) expect(g.clubs[id].division).toBe('C');
-    expect(g.fixtures.filter((f) => f.comp === 'C').length).toBe(90);
+    expect(g.fixtures.filter((f) => f.comp === 'C').length).toBe(208);
     expect(g.temporada).toBe(2028);
-    expect(g.fixtures.filter((f) => f.comp === 'A' || f.comp === 'B').length).toBe(180);
+    expect(g.fixtures.filter((f) => f.comp === 'A' || f.comp === 'B').length).toBe(364);
     expect(g.fixtures.filter((f) => f.comp === 'COPA').length).toBe(8);
   });
 
