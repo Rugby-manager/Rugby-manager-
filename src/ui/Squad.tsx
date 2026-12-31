@@ -525,7 +525,7 @@ function ContractBox({ g, p, mine, onChange }: { g: GameState; p: Player; mine: 
         <div className="grow">
           <div className="label">Compromiso con el club</div>
           <div>
-            {p.contrato <= 1 ? <b style={{ color: 'var(--loss)' }}>última temporada</b> : <b>{p.contrato} temporadas más</b>} · viático {porAnio(p.sueldo)}
+            {p.contrato <= 1 ? <b style={{ color: 'var(--loss)' }}>última temporada</b> : <b>{p.contrato} temporadas más</b>} · {p.sueldo ? `viático ${porAnio(p.sueldo)}` : 'sin viático'}
           </div>
           {tiene.map((t) => <div key={t} className="small">{t}</div>)}
         </div>

@@ -89,8 +89,8 @@ export function buyPlayer(g: GameState, id: string, prop?: Propuesta): string {
   assignDorsal(user, g.players, p);
   user.presupuesto -= chk.price;
   const nombre = `${p.nombre} ${p.apellido}`;
-  logMoney(g, from ? `Compra de ${nombre} (${from.corto})` : `Fichaje de ${nombre} (libre)`, -chk.price);
-  return from ? `Compraste a ${nombre} a ${from.nombre}.` : `Fichaste a ${nombre}, que estaba libre.`;
+  logMoney(g, from ? `Pase de ${nombre} (${from.corto})` : `Fichaje de ${nombre} (libre)`, -chk.price);
+  return from ? `${nombre} deja ${from.nombre} y viene a jugar con vos.` : `Fichaste a ${nombre}, que estaba libre.`;
 }
 
 /** Cuando le comprás a un club y se queda corto en ese puesto (o con poca gente), suma un jugador nuevo un poco más flojo. */

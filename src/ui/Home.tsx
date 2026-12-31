@@ -13,6 +13,7 @@ import { ESTILO_DIR, directivaDe, pedidoExtra } from '../engine/elecciones';
 import { analizarRival, aplicarConsejos } from '../engine/analisis';
 import { SEVEN_NOMBRE, SEVEN_PREMIO, jugarSeven, plantelSeven, rechazarSeven, sevenPendiente } from '../engine/seven';
 import { ESTILO, arbitroDe } from '../engine/arbitros';
+import { avisosLocalia } from '../engine/viajes';
 import { CLIMA_DESC, CLIMA_ICON, CLIMA_LABEL, climaDe, isDerby } from '../engine/extras';
 import { useState, type ReactNode } from 'react';
 import { roundName } from '../engine/cup';
@@ -253,6 +254,9 @@ export function HomeScreen() {
             <TeamBlock g={g} id={fx.away} />
           </div>
         ) : null}
+        {fx && rival && avisosLocalia(g.clubs[fx.home], g.clubs[fx.away], club.id).map((t) => (
+          <div className="small" key={t} style={{ textAlign: 'center', marginTop: 6 }}>🚌 {t}</div>
+        ))}
         {fx && rival && (
           <button className="btn small block" style={{ marginTop: 8 }} onClick={() => setRivalOpen(true)}>
             🔎 {staffEstrellas(club, 'ayudante') ? 'Informe del ayudante sobre el rival' : 'Ver al rival'}

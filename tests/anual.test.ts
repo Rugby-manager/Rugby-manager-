@@ -19,7 +19,7 @@ describe('presupuesto anual', () => {
     expect(g.caja.some((m) => m.concepto === 'Sueldos del plantel')).toBe(false);
   });
 
-  it('fichar paga el sueldo de lo que queda y vender lo devuelve', () => {
+  it('fichar paga el viático y lo que le ofrecés de lo que queda y vender lo devuelve', () => {
     const g = createGame({ seed: 62, userClubIndex: 12 });
     const c = g.clubs[g.userClubId];
     c.presupuesto = 400_000_000;

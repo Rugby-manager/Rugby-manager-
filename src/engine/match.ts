@@ -1,6 +1,7 @@
 import { Rng, clamp } from './rng';
 import { SHIRT_POS, actitudMult, condition, familiarity, ratingAs, isForward, benchOf } from './players';
 import { captainOf, type Charla, type Clima } from './extras';
+import { localiaDeZona } from './viajes';
 import type { Club, Formacion, MatchEvent, MatchResult, Player, ScoringEntry, SideStats, Tactics, EventKind } from './types';
 
 /** Parámetros del motor. Calibrados con las pruebas de muchas temporadas. */
@@ -494,7 +495,10 @@ export class LiveMatch {
     // Penales chicos que no terminan en patada a los palos (se patean al touch o se juegan rápido).
     if (rng.chance(0.22)) (rng.chance(0.5) ? att : def).stats.penales++;
 
-    const home = att === H && !this.input.neutral ? TUNING.localia : 0;
+    // Rosario y La Plata: más fuertes en casa (atacando y defendiendo) y un poco menos cuando viajan.
+    const zona = this.input.neutral ? { casa: 0, viaje: 0 } : localiaDeZona(H.club, A.club);
+    const extra = zona.casa + zona.viaje;
+    const home = att === H ? (this.input.neutral ? 0 : TUNING.localia) + extra / 2 : -extra / 2;
     // En el último cuarto se nota quién deja todo: la actitud pesa más con el cansancio.
     const garra = (s: LiveSide) => (s.ratings.act - 66) * (this.t >= 60 ? 0.12 : 0.04);
     const diff = this.attackScore(att) - this.defenseScore(def) + home + att.form - def.form + att.talkForm - def.talkForm + garra(att) - garra(def);

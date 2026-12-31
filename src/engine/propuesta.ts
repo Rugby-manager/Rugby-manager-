@@ -10,7 +10,7 @@ export const BEN_KEYS: BenKey[] = ['trabajo', 'depto', 'facultad', 'marca'];
 export const BEN: Record<BenKey, { icono: string; nombre: string; niveles: [string, string, string]; costo: [number, number, number] }> = {
   // Al club no le cuesta plata: son contactos, y por eso hay pocos lugares.
   trabajo: { icono: '💼', nombre: 'Trabajo', niveles: ['Medio turno', 'Buen puesto', 'Puesto top'], costo: [0, 0, 0] },
-  depto: { icono: '🏠', nombre: 'Departamento', niveles: ['Compartido', 'Monoambiente', 'Dos ambientes'], costo: [1_500_000, 3_000_000, 6_000_000] },
+  depto: { icono: '🏠', nombre: 'Departamento', niveles: ['Compartido', 'Un ambiente', 'Dos ambientes'], costo: [1_500_000, 3_000_000, 6_000_000] },
   facultad: { icono: '🎓', nombre: 'Facultad', niveles: ['Media beca', 'Beca completa', 'Beca y tutor'], costo: [1_000_000, 2_000_000, 4_000_000] },
   marca: { icono: '👕', nombre: 'Marca de ropa', niveles: ['Ropa y botines', 'Contrato de un año', 'Cara de la marca'], costo: [0, 0, 0] },
 };
@@ -125,7 +125,7 @@ export function interesBase(g: GameState, p: Player): number {
     // Los de casa se quedan con el viático normal, salvo que estén mal o les quede chico el club.
     return 92 + (p.moral - 60) * 0.6 - Math.max(0, diff) * 3 + (p.personalidad === 'declub' ? 20 : 0) + (p.amigo || p.estrella ? 60 : 0);
   }
-  let v = 70 - diff * 3.2 + (p.amigo ? 20 : 0);
+  let v = 70 - diff * 3.2 + (p.amigo ? 20 : 0) + (p.pumas7 ? 15 : 0); // los Pumas 7 se van seguido: piden menos
   const el = p.clubId ? g.clubs[p.clubId] : null;
   if (el) {
     v -= p.transferible ? 2 : 14;

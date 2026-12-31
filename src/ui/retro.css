@@ -322,7 +322,7 @@ button.lu-row:disabled { cursor: default; opacity: 1; }
 .ev.tmo .txt { border-left: 6px solid #4a6ee0; }
 
 /* El club: caja, entradas, estadio, empleados, sponsor */
-.clubnav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.clubnav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
 .clubnav button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px 4px; background: linear-gradient(180deg, #f4f5fb, #c9ccd8); border: 2px solid; border-color: var(--hi) var(--lo) var(--lo) var(--hi); border-radius: 3px; font-family: var(--font-display); font-size: 0.85rem; letter-spacing: 0.04em; text-transform: uppercase; color: #10142e; cursor: pointer; }
 .clubnav button[aria-selected='true'] { background: linear-gradient(180deg, #ffe680, #ffcc1a); border-color: #000; }
 .bigmoney { display: flex; flex-direction: column; align-items: center; gap: 4px; }
@@ -751,9 +751,11 @@ table.std.noche .badge { min-width: 1.55em; font-size: 0.98rem; }
 .prop-int[data-si='true'] .prop-bar i { background: var(--win); }
 .prop-fila { display: grid; gap: 4px; }
 .prop-top { font-weight: 700; color: #14702f; }
-.prop-ops { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
-.prop-ops button { min-height: 44px; padding: 3px 4px; font: inherit; font-size: 0.76rem; font-weight: 600; line-height: 1.1; color: var(--fg); background: #fff; border: 1px solid var(--lo); border-radius: var(--radius); cursor: pointer; }
+.prop-ops { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+.prop-ops button { min-height: 44px; padding: 3px 4px; font: inherit; font-size: 0.72rem; font-weight: 600; line-height: 1.1; color: var(--fg); background: #fff; border: 1px solid var(--lo); border-radius: var(--radius); cursor: pointer; }
 .prop-ops button[aria-pressed='true'] { background: #ffe680; border: 2px solid #000; }
 .prop-ops button:disabled { opacity: 0.4; cursor: default; }
 .contactos summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; }
 @media (prefers-reduced-motion: reduce) { .prop-bar i { transition: none; } }
+.prop .row > .grow { flex: 1; }
+.prop-ops button { overflow-wrap: anywhere; }

@@ -59,7 +59,8 @@ describe('Pumas 7', () => {
     u.presupuesto = 5e10;
     const ids = g.libres.filter((id) => g.players[id].pumas7);
     while (u.plantel.length > 9) { const id = u.plantel.pop()!; g.players[id].clubId = null; g.libres.push(id); }
-    ids.forEach((id) => buyPlayer(g, id));
+    // Convencer a los 15 a la vez no se puede: se los suma a mano.
+    ids.forEach((id) => { g.libres = g.libres.filter((x) => x !== id); g.players[id].clubId = u.id; u.plantel.push(id); });
     avisarCircuito7(g);
     expect(u.plantel.filter((id) => isAvailable(g.players[id])).length).toBe(18);
     expect(readyXV(u, g.players).xv.every(Boolean)).toBe(true);

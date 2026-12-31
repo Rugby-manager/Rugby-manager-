@@ -296,7 +296,7 @@ function DealBox({ id, mode, onDo }: { id: string; mode: Mode; onDo: (x?: Propue
         </>
       )}
       <div className="row">
-        <div className="grow">
+        <div style={{ flex: 1 }}>
           <div className="label">{sell ? 'Te pagan' : p.clubId ? 'Pase para su club' : 'Por firmar'}</div>
           <b className="num" style={{ fontFamily: 'var(--font-display)', fontSize: '1.6rem' }}>{formatMoney(chk.price)}</b>
         </div>
@@ -307,7 +307,7 @@ function DealBox({ id, mode, onDo }: { id: string; mode: Mode; onDo: (x?: Propue
       </div>
       {!sell && (
         <div className="small">
-          Se compromete por {p.edad >= 32 ? '1 temporada' : p.edad <= 26 ? '3 temporadas' : '2 temporadas'}. Te cuesta <b>{formatMoney(porFecha * 18)}</b> por año.
+          Se compromete por {p.edad >= 32 ? '1 temporada' : p.edad <= 26 ? '3 temporadas' : '2 temporadas'}. {porFecha ? <>Te cuesta <b>{formatMoney(porFecha * 18)}</b> por año.</> : 'Además del pase, no te cuesta plata.'}
           {n > 0 && porFecha > 0 && (
             <> Ahora pagás solo las {fechasPorJugar(g)} fechas que quedan: <b>{formatMoney(porFecha * n)}</b>. En total, <b>{formatMoney(chk.price + porFecha * n)}</b>.</>
           )}
