@@ -479,6 +479,7 @@ export const EDADES_URBA: Record<string, Record<string, number>> = {
     'Leo Mazzini': 25,
     'Ignacio Torrado': 22,
     'Santiago David': 25,
+    'Juan Akemeier': 29,
   },
   SIC: {
     'Lucas Rocha': 37,
