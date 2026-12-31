@@ -1,7 +1,7 @@
 import { rehacerAmigo, sumarAmigos } from './amigos';
 import { aplicarPostemporada } from './postemporada';
 import { efectosPersonalidad, asignarPersonalidad } from './personalidad';
-import { initM19, jugarFechaM19, nuevaTemporadaM19, pibesM19 } from './m19';
+import { MAX_M19, initM19, jugarFechaM19, nuevaJoya, nuevaTemporadaM19, pibesM19, textoJoya } from './m19';
 import { campanaElectoral, directivaDe } from './elecciones';
 import { anotarIdolo, limpiarIdolos } from './idolos';
 import { ESTILO, arbitroDe } from './arbitros';
@@ -39,7 +39,7 @@ import type {
   Club, Comp, DivId, Fixture, GameState, MatchResult, Player, Pos, SeasonRecord, StandingRow, Tactics,
 } from './types';
 
-export const SAVE_VERSION = 34;
+export const SAVE_VERSION = 35;
 /** Cuántas fechas tiene la liga esta temporada (26 con el Top 14; las temporadas viejas, 18). */
 export const fechasLiga = (g: Pick<GameState, 'fechas'>) => g.fechas ?? 18;
 /** La última ronda del año: la final y la vuelta de los repechajes. */
@@ -917,11 +917,12 @@ export function startNextSeason(g: GameState): string[] {
   drawCup(g, rng);
   drawIntl(g, rng);
   scoutYouth(g, rng);
+  let joya: Player | undefined;
   {
     // La M19: crecen un año, se van los de 20 y suben chicos de Infantiles.
     const r19 = new Rng((rng.s ^ 0x20202020) >>> 0 || 20);
     for (const p of pibesM19(g)) developPlayer(p, r19);
-    const t19 = nuevaTemporadaM19(g, r19);
+    const t19 = nuevaTemporadaM19(g, r19, (p) => (joya = p));
     if (t19) informes.push(t19);
   }
   startCareerSeason(g);
@@ -933,6 +934,7 @@ export function startNextSeason(g: GameState): string[] {
   g.rng = rng.s;
   addNews(g, `Arranca la temporada ${g.temporada}`, `${user.nombre} juega en ${DIV_NAME[user.division]}. ${informes.join(' ')}`);
   if (cambioTop14) addNews(g, '🏉 Llega el Top 14 de la URBA', cambioTop14);
+  if (joya) addNews(g, '💎 Apareció una joya en la M19', textoJoya(joya));
   avisarCircuito7(g);
   if (europa.length) addNews(g, 'Se van a Europa', `Clubes de afuera se llevaron a ${europa.join(', ')}.`);
   return informes;
@@ -1252,6 +1254,22 @@ export function migrate(g: GameState): GameState {
     addNews(g, '🇦🇷 Llegan los Pumas 7', 'Moneta, González, Mare y compañía están en Mercado > Libres. Los podés contratar, pero cuando hay circuito de seven se van y después vuelven.');
     avisarCircuito7(g);
     g.version = 34;
+  }
+  if (g.version < 35) {
+    // Luca: que cada tanto suba un juvenil bueno. Las partidas en juego arrancan con uno.
+    const m = g.m19;
+    if (m && !m.plantel.some((id) => g.players[id]?.joya)) {
+      const p = nuevaJoya(g, new Rng((g.rng ^ 0x35353535) >>> 0 || 35));
+      // Si la M19 está llena, le deja el lugar el más flojo.
+      if (m.plantel.length >= MAX_M19) {
+        const peor = pibesM19(g).pop()!;
+        m.plantel = m.plantel.filter((id) => id !== peor.id);
+        delete g.players[peor.id];
+      }
+      m.plantel.push(p.id);
+      addNews(g, '💎 Apareció una joya en la M19', textoJoya(p));
+    }
+    g.version = 35;
   }
   // Presupuesto anual: las partidas viejas arman el presupuesto de lo que queda de la temporada.
   saldarGastos(g);

@@ -50,6 +50,8 @@ export interface Player {
   entreno: PlanEntreno | null;
   /** La súper estrella de la ayuda inicial (se marca con ⭐). */
   estrella?: boolean;
+  /** La joya de la M19: el pibe que cada tanto sale mucho mejor que el resto (se marca con 💎). */
+  joya?: boolean;
   /** Jugador con nombre fijo puesto por Luca (nombre y apellido). */
   amigo?: string;
   /** Es de los Pumas 7: se va cuando hay circuito de seven. */

@@ -36,6 +36,15 @@ function Techo({ p, nivel }: { p: Player; nivel: number }) {
   );
 }
 
+/** El pibe que salió mucho mejor que el resto. */
+function Joya({ p }: { p: Player }) {
+  return p.joya ? (
+    <b style={{ whiteSpace: 'nowrap' }} title="Mucho mejor que los demás pibes: ya está cerca de Primera.">
+      {' '}💎 Joya
+    </b>
+  ) : null;
+}
+
 export function PersBadge({ p }: { p: Player }) {
   if (!p.personalidad) return null;
   const x = PERSONALIDAD[p.personalidad];
@@ -148,6 +157,7 @@ export function Juveniles() {
               <b>
                 {p.nombre} {p.apellido}
               </b>
+              <Joya p={p} />
               <div className="small muted">
                 {posText(p)} · {p.edad} años{p.edad >= EDAD_MAX_M19 && <b style={{ color: 'var(--loss)' }}> · último año</b>} <PersBadge p={p} />
               </div>
@@ -236,6 +246,7 @@ export function DecisionM19() {
                 <b>
                   {p.nombre} {p.apellido}
                 </b>
+                <Joya p={p} />
                 <div className="small muted">
                   {posText(p)} · {p.edad} años <PersBadge p={p} />
                 </div>
