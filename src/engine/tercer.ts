@@ -1,16 +1,37 @@
 // Tercer tiempo: después de cada partido oficial, el club decide cómo se festeja (o no).
-import { clamp } from './rng';
+import { Rng, clamp } from './rng';
 import { logMoney } from './market';
 import { matchWinner } from './game';
-import type { Fixture, GameState } from './types';
+import type { Fixture, GameState, Player } from './types';
 
 export interface OpcionTercer {
-  id: 'asado' | 'chori' | 'nada' | 'compartir';
+  id: 'asado' | 'chori' | 'nada' | 'compartir' | 'extendido';
   texto: string;
   efecto: string;
 }
 
 const millones = (m: number) => `$${(m / 1_000_000).toLocaleString('es-AR', { maximumFractionDigits: 1 })} M`;
+
+/** Lo que sale el tercer tiempo extendido: de local ponés todo vos, de visitante solo lo tuyo. */
+export const COSTO_EXTENDIDO = { local: 1_500_000, visitante: 800_000 };
+/** Lo que puede perder de energía cada jugador que se queda hasta tarde. */
+export const CANSANCIO_EXTENDIDO = { min: 6, max: 14 };
+
+/** Quiénes se quedan hasta el final (y cuánta energía les cuesta). Los de poca actitud se cuidan menos. */
+function trasnochar(g: GameState, f: Fixture): { p: Player; baja: number }[] {
+  const rng = new Rng((g.rng ^ 0x3e3e3e3e ^ Math.round(f.round * 7919)) >>> 0);
+  const out: { p: Player; baja: number }[] = [];
+  for (const id of g.clubs[g.userClubId].plantel) {
+    const p = g.players[id];
+    if (!p || p.lesion > 0) continue;
+    const prob = clamp(0.6 - ((p.attrs.actitud ?? 66) - 66) / 100, 0.25, 0.9);
+    if (!rng.chance(prob)) continue;
+    const antes = p.energia;
+    p.energia = Math.max(Math.min(antes, 30), antes - rng.int(CANSANCIO_EXTENDIDO.min, CANSANCIO_EXTENDIDO.max));
+    if (p.energia < antes) out.push({ p, baja: antes - p.energia });
+  }
+  return out.sort((a, b) => b.baja - a.baja);
+}
 
 /** El último partido oficial tuyo, si todavía no hiciste el tercer tiempo. */
 export function tercerPendiente(g: GameState): Fixture | null {
@@ -28,13 +49,21 @@ export function plataChori(g: GameState) {
 }
 
 export function opcionesTercer(g: GameState, f: Fixture): OpcionTercer[] {
-  if (f.home !== g.userClubId)
+  const local = f.home === g.userClubId;
+  const extendido: OpcionTercer = {
+    id: 'extendido',
+    texto: 'Tercer tiempo extendido',
+    efecto: `Hasta que salga el sol. Cuesta ${millones(local ? COSTO_EXTENDIDO.local : COSTO_EXTENDIDO.visitante)}. El plantel suma +${local ? '7 de moral y la hinchada +4' : '6 de moral'}, pero más de la mitad puede perder entre ${CANSANCIO_EXTENDIDO.min} y ${CANSANCIO_EXTENDIDO.max} de energía para el próximo partido.`,
+  };
+  if (!local)
     return [
       { id: 'compartir', texto: 'Compartir con el rival', efecto: 'Cuesta $150.000. El plantel se integra (+3 de moral).' },
+      extendido,
       { id: 'nada', texto: 'Directo al micro', efecto: 'No pasa nada.' },
     ];
   return [
     { id: 'asado', texto: 'Asado para los dos planteles', efecto: 'Cuesta $400.000. El plantel (+4 de moral) y la hinchada (+3) lo disfrutan.' },
+    extendido,
     { id: 'chori', texto: 'Choripaneada para la gente', efecto: `Se venden choris y bebida: entran unos ${millones(plataChori(g))} y la hinchada suma +2.` },
     { id: 'nada', texto: 'Cada uno a su casa', efecto: 'No pasa nada.' },
   ];
@@ -68,6 +97,19 @@ export function hacerTercer(g: GameState, id: OpcionTercer['id']): string {
     if (monto) logMoney(g, 'Tercer tiempo: choripaneada', monto);
     hin(2);
     return `La choripaneada fue un éxito${monto ? `: entraron ${millones(monto)}` : ''}.`;
+  }
+  if (id === 'extendido') {
+    const local = f.home === c.id;
+    const costo = local ? COSTO_EXTENDIDO.local : COSTO_EXTENDIDO.visitante;
+    c.presupuesto -= costo;
+    logMoney(g, 'Tercer tiempo extendido', -costo);
+    mov(local ? 7 : 6);
+    if (local) hin(4);
+    const cansados = trasnochar(g, f);
+    const inicio = gano ? '¡Festejo hasta que salió el sol!' : 'La noche fue larga y el grupo salió más unido.';
+    if (!cansados.length) return `${inicio} Y nadie quedó cansado.`;
+    const peores = cansados.slice(0, 2).map(({ p, baja }) => `${p.apellido} (-${baja})`).join(' y ');
+    return `${inicio} ${cansados.length === 1 ? 'Un jugador perdió' : `${cansados.length} jugadores perdieron`} energía. ${cansados.length > 2 ? 'Los más fundidos: ' : ''}${peores}.`;
   }
   if (id === 'compartir') {
     c.presupuesto -= 150_000;
