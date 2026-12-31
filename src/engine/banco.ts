@@ -63,11 +63,11 @@ export function cancelarPrestamo(g: GameState): string {
   const c = g.clubs[g.userClubId];
   if (!c.credito) throw new Error('No le debés nada al banco.');
   const costo = costoCancelar(c);
-  if (c.presupuesto < costo) throw new Error('No te alcanza la plata para cancelar el préstamo.');
+  if (c.presupuesto < costo) throw new Error('No te alcanza la plata para pagar todo el préstamo.');
   c.presupuesto -= costo;
   delete c.credito;
-  logMoney(g, 'Cancelaste el préstamo del banco', -costo);
-  return 'Cancelaste el préstamo. No le debés nada al banco.';
+  logMoney(g, 'Pagaste todo el préstamo del banco', -costo);
+  return 'Pagaste todo el préstamo. No le debés nada al banco.';
 }
 
 /** Al arrancar la temporada, cada club con deuda paga su cuota (si te fuiste del club, la deuda queda ahí). */

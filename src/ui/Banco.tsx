@@ -41,11 +41,11 @@ export function Banco() {
           La cuota se paga sola al empezar cada temporada. Si no alcanza la plata, la caja queda en rojo: no podés fichar y la comisión directiva te pierde confianza.
         </p>
         <button className="btn primary block" disabled={c.presupuesto < cancelar} onClick={() => run(() => cancelarPrestamo(g))}>
-          Cancelar todo ahora · {formatMoney(cancelar)}
+          Pagar todo ahora · {formatMoney(cancelar)}
         </button>
         <p className="small muted" style={{ margin: 0 }}>
-          {c.presupuesto < cancelar ? `En la caja tenés ${formatMoney(c.presupuesto)}: no alcanza para cancelarlo. ` : ''}
-          {b.quedan > 1 ? `Si cancelás ahora te ahorrás ${formatMoney(deudaBanco(c) - cancelar)} de interés.` : 'Es la última cuota: cancelar ahora sale lo mismo.'}
+          {c.presupuesto < cancelar ? `En la caja tenés ${formatMoney(c.presupuesto)}: no alcanza para pagarlo todo. ` : ''}
+          {b.quedan > 1 ? `Si pagás todo ahora te ahorrás ${formatMoney(deudaBanco(c) - cancelar)} de interés.` : 'Es la última cuota: pagarla ahora sale lo mismo.'}
         </p>
       </section>
     );
@@ -83,7 +83,7 @@ export function Banco() {
         Pedir {formatMoney(monto)}
       </button>
       <p className="small muted" style={{ margin: 0 }}>
-        {chk.ok ? `La primera cuota se paga al empezar la temporada ${g.temporada + 1}. Podés tener un préstamo por vez y cancelarlo antes.` : chk.reason}
+        {chk.ok ? `La primera cuota se paga al empezar la temporada ${g.temporada + 1}. Podés tener un préstamo por vez y pagarlo todo antes.` : chk.reason}
       </p>
     </section>
   );
