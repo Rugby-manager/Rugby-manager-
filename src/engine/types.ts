@@ -54,6 +54,8 @@ export interface Player {
   amigo?: string;
   /** Es de los Pumas 7: se va cuando hay circuito de seven. */
   pumas7?: boolean;
+  /** Volvió de jugar afuera con los Pumas a su club de origen. */
+  puma?: boolean;
   /** Está de viaje con los Pumas 7: en qué etapa (no puede jugar en el club). */
   en7?: string;
   /** Sueldo por fecha. */
@@ -420,6 +422,8 @@ export interface GameState {
   seleccion?: Convocatoria;
   /** Tu trabajo como DT de una selección, las ventanas y los Mundiales. */
   nacional?: import('./seleccion').Nacional;
+  /** Los Pumas que juegan afuera y los que vuelven a su club. */
+  pumas?: import('./pumas').PumasEstado;
   /** Ofertas de otros clubes por tus jugadores. */
   ofertas?: Oferta[];
   /** Si hay pretemporada con amistosos al empezar cada temporada. */

@@ -8,6 +8,7 @@ import { RESPUESTAS_PRENSA, conferenciaPendiente, responderPrensa } from '../eng
 import { hacerTercer, opcionesTercer, tercerPendiente } from '../engine/tercer';
 import { SEVEN_NOMBRE, jugarSeven, rechazarSeven, sevenPendiente } from '../engine/seven';
 import { acceptOffer, nombreOfertante, rejectOffer } from '../engine/offers';
+import { dejarPuma, pumasEsperando, quedanFechas, quedarsePuma, sueldoPuma, venderPuma, ventaPuma } from '../engine/pumas';
 import { LOGROS } from '../engine/logros';
 import { PROPUESTA_FECHAS, aceptarPropuesta, makeObjective, prestigioTexto, propuestasVigentes, rechazarPropuesta } from '../engine/career';
 import { DIV_NAME, standings } from '../engine/game';
@@ -212,6 +213,33 @@ function eventos(g: GameState): Evento[] {
         { texto: 'Aceptar', tono: 'si', hacer: () => ((o.confirmar = true), '') },
         { texto: 'Rechazar', sub: 'La comisión directiva lo valora', tono: 'no', hacer: () => rechazarPropuesta(g, o.clubId) },
         { texto: 'Pensarlo (queda en Inicio)', tono: 'neutro', hacer: () => ((o.vista = true), '') },
+      ],
+    });
+  }
+  // Un Puma volvió a tu club.
+  for (const x of pumasEsperando(g)) {
+    const j = x.jugador;
+    const quedan = quedanFechas(g, x);
+    out.push({
+      key: `puma-${j.id}`,
+      banda: 'Vuelve un Puma',
+      color: '#3f8fc4',
+      icono: '🇦🇷',
+      titulo: `¡${j.apellido} volvió a ${yo.nombre}!`,
+      club: yo,
+      texto: (
+        <>
+          {j.nombre} {j.apellido} dejó de jugar afuera y volvió a su club. Lo tenés disponible.
+          <br />
+          {posText(j)}, {j.edad} años, <b>{overall(j)} de media</b>.
+          <br />
+          {quedan === 1 ? 'Es la última fecha para contestarle.' : `Te espera ${quedan} fechas.`}
+        </>
+      ),
+      opciones: [
+        { texto: 'Me lo quedo', sub: `Sin pagar pase. Cobra ${porAnio(sueldoPuma(g, j))}`, tono: 'si', hacer: () => quedarsePuma(g, j.id) },
+        { texto: `Venderlo por ${formatMoney(ventaPuma(j))}`, sub: 'Se va a otro club', tono: 'neutro', hacer: () => venderPuma(g, j.id) },
+        { texto: 'Dejarlo libre', sub: 'Lo puede fichar cualquiera', tono: 'no', hacer: () => dejarPuma(g, j.id) },
       ],
     });
   }
