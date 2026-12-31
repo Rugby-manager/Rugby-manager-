@@ -696,3 +696,36 @@ table.std.noche .badge { min-width: 1.55em; font-size: 0.98rem; }
 .plantel .tit { color: #14702f; font-weight: 700; }
 .plantel td.nm b { white-space: normal; line-height: 1.2; }
 .plantel td.nm small span { white-space: nowrap; }
+
+/* Mercado: buscador por nombre, club, puesto y edad. Entra todo en el ancho del teléfono, sin deslizar. */
+.mk-filtros { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.mk-nombre { grid-column: 1 / -1; position: relative; }
+.mk-nombre input.text { font-size: 16px; min-height: 44px; padding-right: 48px; }
+.mk-nombre button { position: absolute; right: 0; top: 0; width: 44px; height: 100%; border: 0; background: none; color: var(--fg); font-size: 1rem; cursor: pointer; }
+.mk-f { position: relative; display: flex; flex-direction: column; justify-content: center; min-width: 0; min-height: 50px; padding: 5px 24px 3px 10px; text-align: left; cursor: pointer; background: linear-gradient(180deg, #ffffff, #cfd4ea); color: var(--fg); border: 2px solid; border-color: var(--hi) var(--lo) var(--lo) var(--hi); border-radius: 3px; }
+.mk-f::after { content: ''; position: absolute; right: 10px; bottom: 15px; border: 5px solid transparent; border-top-color: currentColor; border-bottom: 0; pointer-events: none; }
+.mk-f small { font-size: 0.75rem; font-weight: 600; color: var(--muted); }
+.mk-f span, .mk-f select { font-family: var(--font-display); font-size: 1.2rem; font-weight: 500; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mk-f select { appearance: none; -webkit-appearance: none; border: 0; background: none; color: inherit; margin: -24px -24px -3px -10px; padding: 24px 24px 3px 10px; cursor: pointer; outline: 0; }
+.mk-f option { color: #10142e; background: #fff; }
+.mk-f:focus-within, .mk-f:focus-visible { outline: 2px solid var(--accent); }
+.mk-f[data-on='true'] { background: #ffe680; border-color: #000; }
+.mk-f[data-on='true'] small { color: #5a4500; }
+.mk-res { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--on-bg); }
+.mk-res b { flex: 1; white-space: nowrap; }
+.mk-res .chip { min-height: 36px; }
+.mk-club { font-weight: 600; color: var(--fg); }
+.mk-precio { min-width: 74px; text-align: right; }
+.mk-precio small { display: block; font-size: 0.7rem; font-weight: 600; }
+.mk-precio.no { color: #b91f1f; }
+.mk-info { color: var(--on-bg-muted); }
+.mk-info summary { cursor: pointer; padding: 8px 0; text-decoration: underline; }
+.mk-div { color: var(--on-bg); margin: 0 0 6px; }
+.mk-clubes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.mk-clubes button { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 48px; padding: 5px 8px; text-align: left; cursor: pointer; background: linear-gradient(180deg, #ffffff, #e3e6f3); color: var(--fg); border: 2px solid; border-color: var(--hi) var(--lo) var(--lo) var(--hi); border-radius: 3px; }
+.mk-clubes button svg { flex: none; }
+.mk-clubes button span { min-width: 0; }
+.mk-clubes button b { display: block; font-size: 0.88rem; line-height: 1.15; overflow-wrap: anywhere; }
+.mk-clubes button small { font-size: 0.72rem; color: var(--muted); }
+.mk-clubes button[data-vacio='true'] { opacity: 0.6; }
+.mk-clubes button[aria-pressed='true'] { background: #ffe680; border-color: #000; }

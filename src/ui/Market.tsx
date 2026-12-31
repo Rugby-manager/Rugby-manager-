@@ -7,7 +7,9 @@ import { Rng } from '../engine/rng';
 import { canLoanIn, canLoanOut, costoPrestamo, hastaTexto, loanIn, loanOut, pagoCesion, prestables, toggleListaPrestamo, toggleTransferible, transferibles } from '../engine/loans';
 import { OFERTA_FECHAS, acceptOffer, counterOffer, nombreOfertante, ofertasVigentes, rejectOffer } from '../engine/offers';
 import { marketValue } from '../engine/players';
-import { ClubJersey, Ovr, formatMoney, porAnio } from './common';
+import { SIN_FILTROS, filtrar, ordenar, type Filtros, type Orden } from '../engine/buscar';
+import { DIV_NAME } from '../engine/game';
+import { ClubJersey, Ovr, Sheet, formatMoney, porAnio } from './common';
 import { PlayerSheet } from './Squad';
 import type { Player, Pos } from '../engine/types';
 
@@ -26,38 +28,41 @@ export function MarketScreen() {
   const user = g.clubs[g.userClubId];
   const [mode, setMode] = useState<Mode>(MODES.some((m) => m.v === sub) ? (sub as Mode) : 'comprar');
   const nOfertas = ofertasVigentes(g).length;
-  const [pos, setPos] = useState<Pos | 'ALL'>('ALL');
-  const [maxPrice, setMaxPrice] = useState<'all' | 'mine'>('mine');
+  const [f, setF] = useState<Filtros>(SIN_FILTROS);
+  const [orden, setOrden] = useState<Orden | null>(null);
+  // null = automático: muestra solo los que podés pagar, salvo que busques un nombre o un club.
+  const [soloPago, setSoloPago] = useState<boolean | null>(null);
+  const [elegirClub, setElegirClub] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const [limit, setLimit] = useState(40);
-  const [edad, setEdad] = useState<'all' | 'sub21' | 'medio' | 'vet'>('all');
-  const edadOk = (p: Player) => edad === 'all' || (edad === 'sub21' ? p.edad <= 21 : edad === 'medio' ? p.edad >= 22 && p.edad <= 28 : p.edad >= 29);
+  const cambiar = (x: Partial<Filtros>) => {
+    setF({ ...f, ...x });
+    setLimit(40);
+  };
 
-  let list: Player[] = [];
-  if (mode === 'comprar') {
-    list = Object.values(g.players)
-      .filter((p) => p.clubId && p.clubId !== user.id && !p.prestamo && g.clubs[p.clubId]?.division !== 'X')
-      .filter((p) => pos === 'ALL' || p.pos === pos)
-      .filter((p) => maxPrice === 'all' || askingPrice(p, g) <= user.presupuesto)
-      .sort((a, b) => overall(b) - overall(a));
-  } else if (mode === 'transferibles') {
-    list = transferibles(g)
-      .filter((p) => pos === 'ALL' || p.pos === pos)
-      .sort((a, b) => overall(b) - overall(a));
-  } else if (mode === 'prestamos') {
-    list = prestables(g)
-      .filter((p) => pos === 'ALL' || p.pos === pos)
-      .sort((a, b) => overall(b) - overall(a));
-  } else if (mode === 'libres') {
-    list = freeAgents(g).filter((p) => pos === 'ALL' || p.pos === pos);
-  } else if (mode === 'vender') {
-    list = user.plantel
-      .map((id) => g.players[id])
-      .filter((p) => pos === 'ALL' || p.pos === pos)
-      .sort((a, b) => POS_ORDER.indexOf(a.pos) - POS_ORDER.indexOf(b.pos) || overall(b) - overall(a));
-  }
-
-  list = list.filter(edadOk);
+  const deModo = (m: Mode): Player[] => {
+    if (m === 'comprar') return Object.values(g.players).filter((p) => p.clubId && p.clubId !== user.id && !p.prestamo && g.clubs[p.clubId] && g.clubs[p.clubId].division !== 'X');
+    if (m === 'transferibles') return transferibles(g);
+    if (m === 'prestamos') return prestables(g);
+    if (m === 'libres') return freeAgents(g);
+    if (m === 'vender') return user.plantel.map((id) => g.players[id]);
+    return [];
+  };
+  const precio = (p: Player) => (mode === 'vender' ? salePrice(p, g) : mode === 'prestamos' ? costoPrestamo(p) : askingPrice(p, g));
+  const conClub = mode === 'comprar' || mode === 'transferibles' || mode === 'prestamos';
+  const buscando = f.nombre.trim() !== '';
+  const filtros: Filtros = conClub ? f : { ...f, club: null };
+  const hayFiltros = buscando || !!filtros.club || f.pos !== 'ALL' || f.edad !== 'all';
+  const base = deModo(mode);
+  const encontrados = ordenar(filtrar(base, filtros), orden ?? (mode === 'vender' ? 'puesto' : 'media'), precio);
+  const alcanza = (p: Player) => mode === 'vender' || precio(p) <= user.presupuesto;
+  const soloPuedo = mode === 'comprar' && (soloPago ?? !(buscando || filtros.club));
+  const list = soloPuedo ? encontrados.filter(alcanza) : encontrados;
+  const ocultos = encontrados.length - list.length;
+  // Si buscás un nombre, avisa si está en otra sección (libres, tu plantel, otros clubes).
+  const enOtras = buscando
+    ? (['comprar', 'libres', 'vender'] as Mode[]).filter((m) => m !== mode).map((m) => ({ m, n: filtrar(deModo(m), { ...SIN_FILTROS, nombre: f.nombre }).length })).filter((x) => x.n)
+    : [];
 
   const act = (id: string, anios = 1) => {
     try {
@@ -92,49 +97,60 @@ export function MarketScreen() {
       {mode === 'prestamos' && <MisPrestamos />}
       {mode === 'ofertas' && <Ofertas />}
       {mode !== 'ofertas' && (<>
-      <p className="small muted" style={{ margin: 0 }}>
-        {mode === 'comprar' && 'Jugadores de otros clubes. Piden un 85% de lo que valen y siempre te los venden si te alcanza la plata.'}
-        {mode === 'libres' && 'Jugadores sin club. Solo pagás una prima por firmar (el 20% de lo que valen) y siempre hay algunos buenos. La lista se renueva cada temporada.'}
-        {mode === 'transferibles' && 'Jugadores que sus clubes ponen en venta porque les sobran. Salen más baratos que en Comprar (menos de lo que valen). La lista cambia cada 3 fechas.'}
-        {mode === 'prestamos' && 'Jugadores que sus clubes prestan hasta fin de temporada. Pagás el 10% de lo que valen más su sueldo, y después vuelven a su club.'}
-        {mode === 'vender' && `Tocá a un jugador para venderlo al instante (te pagan el 80% de lo que vale), ponerlo transferible (te llegan más ofertas) o cederlo a préstamo. Tenés ${user.plantel.length} jugadores (mínimo 23, máximo ${MAX_SQUAD}).`}
-        {mode !== 'vender' && ` Además del precio, cada jugador cobra un sueldo por año (si fichás a mitad de temporada, pagás solo lo que queda). Caja: ${formatMoney(user.presupuesto)}.`}
-      </p>
-      {(
-        <>
-          <div className="chips" role="group" aria-label="Filtrar por edad">
-            {([['all', 'Todas las edades'], ['sub21', 'Hasta 21'], ['medio', '22 a 28'], ['vet', '29 o más']] as const).map(([v, l]) => (
-              <button key={v} className="chip" aria-pressed={edad === v} onClick={() => { setEdad(v); setLimit(40); }}>
-                {l}
+          <div className="mk-filtros" role="search">
+            <div className="mk-nombre">
+              <input
+                className="text"
+                type="text"
+                inputMode="search"
+                enterKeyHint="search"
+                autoComplete="off"
+                autoCorrect="off"
+                spellCheck={false}
+                aria-label="Buscar por nombre"
+                placeholder="Buscar por nombre"
+                value={f.nombre}
+                onChange={(e) => cambiar({ nombre: e.target.value })}
+                onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+              />
+              {f.nombre && <button aria-label="Borrar el nombre" onClick={() => cambiar({ nombre: '' })}>✕</button>}
+            </div>
+            {conClub && (
+              <button className="mk-f" data-on={!!f.club} aria-haspopup="dialog" onClick={() => setElegirClub(true)}>
+                <small>Club</small>
+                <span>{f.club ? g.clubs[f.club].nombre : 'Todos'}</span>
               </button>
-            ))}
+            )}
+            <Lista label="Puesto" value={f.pos} on={f.pos !== 'ALL'} onChange={(pos) => cambiar({ pos })} options={[['ALL', 'Todos'], ...POS_ORDER.map((p): [Pos, string] => [p, POS_LABEL[p]])]} />
+            <Lista label="Edad" value={f.edad} on={f.edad !== 'all'} onChange={(edad) => cambiar({ edad })} options={[['all', 'Todas'], ['sub21', 'Hasta 21'], ['medio', '22 a 28'], ['vet', '29 o más']]} />
+            <Lista
+              label="Ordenar por"
+              value={orden ?? (mode === 'vender' ? 'puesto' : 'media')}
+              on={false}
+              onChange={(o) => { setOrden(o); setLimit(40); }}
+              options={[['media', 'Mejor puntaje'], ['barato', 'Más barato'], ['caro', 'Más caro'], ['joven', 'Más joven'], ['puesto', 'Puesto']]}
+            />
           </div>
-          <div className="chips" role="group" aria-label="Filtrar por puesto">
-            <button className="chip" aria-pressed={pos === 'ALL'} onClick={() => setPos('ALL')}>
-              Todos
-            </button>
-            {POS_ORDER.map((p) => (
-              <button key={p} className="chip" aria-pressed={pos === p} onClick={() => setPos(p)}>
-                {POS_LABEL[p]}
-              </button>
-            ))}
-          </div>
-          {mode === 'comprar' && (
-            <div className="row small">
-              <span className="muted">Mostrar:</span>
-              <button className="chip" aria-pressed={maxPrice === 'mine'} onClick={() => setMaxPrice('mine')}>
+          <div className="mk-res small">
+            <b aria-live="polite">{list.length === 1 ? '1 jugador' : `${list.length} jugadores`}</b>
+            {hayFiltros && <button className="chip" onClick={() => { setF(SIN_FILTROS); setSoloPago(null); setLimit(40); }}>Borrar filtros</button>}
+            {mode === 'comprar' && (
+              <button className="chip" aria-pressed={soloPuedo} onClick={() => { setSoloPago(!soloPuedo); setLimit(40); }}>
                 Los que puedo pagar
               </button>
-              <button className="chip" aria-pressed={maxPrice === 'all'} onClick={() => setMaxPrice('all')}>
-                Todos
-              </button>
-            </div>
-          )}
+            )}
+          </div>
+          {enOtras.map(({ m, n }) => (
+            <button key={m} className="btn small block" onClick={() => { setMode(m); setF({ ...SIN_FILTROS, nombre: f.nombre }); setLimit(40); }}>
+              {n === 1 ? 'Hay 1' : `Hay ${n}`} con ese nombre {m === 'libres' ? 'en Libres' : m === 'vender' ? 'en tu plantel' : 'en otros clubes'}
+            </button>
+          ))}
           <section className="card" style={{ padding: '4px 12px' }}>
-            {list.length === 0 && <p className="muted small">No hay jugadores con este filtro.</p>}
+            {list.length === 0 && (
+              <p className="muted small">{ocultos ? 'Los que encontré no los podés pagar ahora.' : hayFiltros ? 'No hay jugadores con estos filtros.' : 'No hay jugadores en esta sección por ahora.'}</p>
+            )}
             <div className="list">
               {list.slice(0, limit).map((p) => {
-                const price = mode === 'vender' ? salePrice(p, g) : mode === 'prestamos' ? costoPrestamo(p) : askingPrice(p, g);
                 const club = p.clubId ? g.clubs[p.clubId] : null;
                 return (
                   <button key={p.id} className="li" onClick={() => setOpen(p.id)}>
@@ -144,15 +160,17 @@ export function MarketScreen() {
                         {p.nombre} {p.apellido}
                       </div>
                       <div className="small muted">
-                        {posText(p)} · {p.edad} años{club && mode !== 'vender' ? ` · ${club.corto}` : ''}
+                        {club && mode !== 'vender' && <div className="mk-club">{club.nombre}</div>}
+                        {posText(p)} · {p.edad} años
                         {p.transferible && mode === 'vender' ? ' · 🏷️ transferible' : ''}
                         {p.listaPrestamo && mode === 'vender' ? ' · 🔁 lista de préstamos' : ''}
                         {p.prestamo && mode === 'vender' ? ' · a préstamo' : ''}
                       </div>
                     </div>
                     {club && mode !== 'vender' && <ClubJersey club={club} size={24} />}
-                    <b className="num" style={{ minWidth: 78, textAlign: 'right' }}>
-                      {formatMoney(price)}
+                    <b className={`num mk-precio${alcanza(p) ? '' : ' no'}`}>
+                      {formatMoney(precio(p))}
+                      {!alcanza(p) && <small>No te alcanza</small>}
                     </b>
                   </button>
                 );
@@ -163,10 +181,32 @@ export function MarketScreen() {
                 Ver más
               </button>
             )}
+            {ocultos > 0 && (
+              <button className="btn block small" style={{ margin: '8px 0' }} onClick={() => setSoloPago(false)}>
+                Ver también {ocultos === 1 ? 'el que no te alcanza' : `los ${ocultos} que no te alcanzan`}
+              </button>
+            )}
           </section>
-        </>
-      )}
+      <details className="mk-info small">
+        <summary>¿Cómo funciona esta sección?</summary>
+        <p style={{ margin: '4px 0 0' }}>
+        {mode === 'comprar' && 'Jugadores de otros clubes. Piden un 85% de lo que valen y siempre te los venden si te alcanza la plata.'}
+        {mode === 'libres' && 'Jugadores sin club. Solo pagás una prima por firmar (el 20% de lo que valen) y siempre hay algunos buenos. La lista se renueva cada temporada.'}
+        {mode === 'transferibles' && 'Jugadores que sus clubes ponen en venta porque les sobran. Salen más baratos que en Comprar (menos de lo que valen). La lista cambia cada 3 fechas.'}
+        {mode === 'prestamos' && 'Jugadores que sus clubes prestan hasta fin de temporada. Pagás el 10% de lo que valen más su sueldo, y después vuelven a su club.'}
+        {mode === 'vender' && `Tocá a un jugador para venderlo al instante (te pagan el 80% de lo que vale), ponerlo transferible (te llegan más ofertas) o cederlo a préstamo. Tenés ${user.plantel.length} jugadores (mínimo 23, máximo ${MAX_SQUAD}).`}
+        {mode !== 'vender' && ` Además del precio, cada jugador cobra un sueldo por año (si fichás a mitad de temporada, pagás solo lo que queda).`}
+        </p>
+      </details>
       </>)}
+      {elegirClub && (
+        <ElegirClub
+          valor={f.club}
+          cuantos={(id) => filtrar(base, { ...f, club: id }).length}
+          onClose={() => setElegirClub(false)}
+          onPick={(club) => { cambiar({ club }); setElegirClub(false); }}
+        />
+      )}
       {open && (
         <PlayerSheet
           g={g}
@@ -176,6 +216,51 @@ export function MarketScreen() {
         />
       )}
     </>
+  );
+}
+
+/** Lista desplegable del sistema (en el iPhone abre la ruedita), con el nombre del filtro arriba. */
+function Lista<T extends string>({ label, value, options, on, onChange }: { label: string; value: T; options: [T, string][]; on: boolean; onChange: (v: T) => void }) {
+  return (
+    <label className="mk-f" data-on={on}>
+      <small>{label}</small>
+      <select value={value} onChange={(e) => onChange(e.target.value as T)}>
+        {options.map(([v, l]) => (
+          <option key={v} value={v}>{l}</option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+function ElegirClub({ valor, cuantos, onPick, onClose }: { valor: string | null; cuantos: (id: string) => number; onPick: (id: string | null) => void; onClose: () => void }) {
+  const { g } = useGame();
+  return (
+    <Sheet title="Elegí un club" onClose={onClose}>
+      <button className="btn block" onClick={() => onPick(null)}>Todos los clubes</button>
+      {(['A', 'B', 'C'] as const).map((d) => (
+        <section key={d}>
+          <h3 className="mk-div">{DIV_NAME[d]}</h3>
+          <div className="mk-clubes">
+            {Object.values(g.clubs)
+              .filter((c) => c.division === d && c.id !== g.userClubId)
+              .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
+              .map((c) => {
+                const n = cuantos(c.id);
+                return (
+                  <button key={c.id} aria-pressed={valor === c.id} data-vacio={!n} onClick={() => onPick(c.id)}>
+                    <ClubJersey club={c} size={28} />
+                    <span>
+                      <b>{c.nombre}</b>
+                      <small>{n === 1 ? '1 jugador' : `${n} jugadores`}</small>
+                    </span>
+                  </button>
+                );
+              })}
+          </div>
+        </section>
+      ))}
+    </Sheet>
   );
 }
 
