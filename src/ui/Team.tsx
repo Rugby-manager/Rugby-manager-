@@ -1,7 +1,8 @@
 import { captainOf } from '../engine/extras';
 import { useEffect, useState } from 'react';
 import { useGame } from './App';
-import { BENCH_SHIRT, POS_LABEL, POS_ORDER, SHIRT_LABEL, SHIRT_POS, bancoEfectivo, bestXV, desglose, fitKind, isAvailable, motivosTexto, overall, posText, slotRating } from '../engine/players';
+import { iconoVida, textoVida } from '../engine/vida';
+import { BENCH_SHIRT, POS_LABEL, POS_ORDER, SHIRT_LABEL, SHIRT_POS, bancoEfectivo, bestXV, desglose, fitKind, isAvailable, motivosTexto, overall, posText, puedeSerTitular, slotRating } from '../engine/players';
 import { Ovr, Seg, Sheet, Stars, ovrColor, toStars } from './common';
 import type { Ataque, Defensa, JuegoPie, Player, JugadaLine, JugadaScrum, JugadaSalida } from '../engine/types';
 
@@ -51,15 +52,19 @@ export function TeamScreen() {
     const p = g.players[id];
     if (p.lesion > 0) toast(`${p.apellido} está lesionado`);
     else if (p.en7) toast(`${p.apellido} está con los Pumas 7 en ${p.en7}`);
+    else if (p.ausente) toast(`${p.apellido} no está. ${textoVida(p)}`);
     return !isAvailable(p);
   };
-  /** Para entrar al XV: ni lesionado ni castigado por hablar con el periodista. */
-  const noPuedeEntrar = (id: string | null | undefined) => {
-    if (id && club.alBanco?.id === id) {
+  /** Para arrancar en el XV: además tiene que llegar a horario. */
+  const noArranca = (id: string) => {
+    if (club.alBanco?.id === id) {
       toast(`${g.players[id].apellido} está castigado: el próximo partido va al banco`);
       return true;
     }
-    return lesionado(id);
+    if (lesionado(id)) return true;
+    const p = g.players[id];
+    if (p.llegaTarde) toast(`${p.apellido} llega para el segundo tiempo: va al banco`);
+    return !!p.llegaTarde;
   };
   const done = (msg: string) => {
     toast(msg);
@@ -70,7 +75,7 @@ export function TeamScreen() {
   const swapXVBanco = (i: number, k: number) => {
     const sid = banco[k].id;
     if (!sid) return done('Ese lugar del banco está vacío');
-    if (noPuedeEntrar(sid)) return;
+    if (noArranca(sid)) return;
     const tit = club.xv[i];
     putInBanco(k, tit);
     putInSlot(i, sid);
@@ -93,7 +98,7 @@ export function TeamScreen() {
     }
     if (sel.banco !== undefined) return swapXVBanco(i, sel.banco);
     if (sel.bench) {
-      if (noPuedeEntrar(sel.bench)) return;
+      if (noArranca(sel.bench)) return;
       const out = ape(club.xv[i]);
       putInSlot(i, sel.bench);
       return done(`Entra ${ape(sel.bench)} por ${out}`);
@@ -121,7 +126,7 @@ export function TeamScreen() {
   };
   const tapBench = (id: string) => {
     if (sel?.slot !== undefined) {
-      if (noPuedeEntrar(id)) return;
+      if (noArranca(id)) return;
       const out = ape(club.xv[sel.slot]);
       putInSlot(sel.slot, id);
       return done(`Entra ${ape(id)} por ${out}`);
@@ -143,7 +148,7 @@ export function TeamScreen() {
   const fwd = avg(players.slice(0, 8).map((p, i) => (p ? slotRating(p, i) : 0)));
   const bks = avg(players.slice(8).map((p, i) => (p ? slotRating(p, i + 8) : 0)));
   const kicker = players.reduce<Player | null>((b, p) => (p && (!b || p.attrs.precision > b.attrs.precision) ? p : b), null);
-  const problems = players.filter((p, i) => !p || !isAvailable(p) || fitKind(p, SHIRT_POS[i]) === 'fuera').length;
+  const problems = players.filter((p, i) => !p || !puedeSerTitular(p) || fitKind(p, SHIRT_POS[i]) === 'fuera').length;
 
   const t = club.tactica;
   const setT = (patch: Partial<typeof t>) => {
@@ -206,14 +211,14 @@ export function TeamScreen() {
           const r = p ? Math.round(slotRating(p, i)) : 0;
           const d = p ? desglose(p, i) : null;
           const baja = d ? `${d.puesto < 0 ? '↔' : ''}${d.cansancio < 0 ? '🔋' : ''}${d.moral < 0 ? '😟' : ''}` : '';
-          const warn = !p || !isAvailable(p) || fitKind(p, SHIRT_POS[i]) === 'fuera';
+          const warn = !p || !puedeSerTitular(p) || fitKind(p, SHIRT_POS[i]) === 'fuera';
           return (
             <button key={i} className={`slot ${warn ? 'warn' : ''} ${sel?.slot === i ? 'picked' : ''} ${sel?.bench || sel?.banco !== undefined ? 'target' : ''}`} style={{ left: `${x}%`, top: `${y}%` }} onClick={() => tapSlot(i)} aria-label={`Camiseta ${i + 1}, ${SHIRT_LABEL[i]}: ${p ? `${p.apellido}, rinde ${r}${motivosTexto(p, i) ? ` (${motivosTexto(p, i)})` : ''}` : 'vacía'}`}>
               {d && baja && d.hoy < d.media && <span className="pc-baja num" aria-hidden="true">{baja} −{d.media - d.hoy}</span>}
               <span className="pc-top">
                 <span className="pc-n num">{i + 1}</span>
                 <span className="pc-name">
-                  <span className="sn">{p ? `${p.en7 ? '✈️' : p.estrella ? '⭐' : ''}${p.apellido}` : 'Vacío'}</span>
+                  <span className="sn">{p ? `${p.en7 ? '✈️' : iconoVida(p) ? iconoVida(p) : p.estrella ? '⭐' : ''}${p.apellido}` : 'Vacío'}</span>
                   {p && <span className="sr num" style={{ color: r >= 80 ? '#5dff8f' : r >= 72 ? '#b6f25a' : r >= 65 ? '#ffe14d' : '#ff8a6b' }}>{Math.round(r)}</span>}
                 </span>
               </span>
@@ -264,7 +269,7 @@ export function TeamScreen() {
                   </td>
                   <td className="nm">
                     <b>
-                      {p ? `${p.estrella ? '⭐ ' : ''}${p.apellido}` : 'Vacío'}
+                      {p ? `${p.estrella ? '⭐ ' : ''}${p.apellido}${p.llegaTarde ? ` ${iconoVida(p)} 2.º tiempo` : ''}` : 'Vacío'}
                       {club.banco && l.auto && p && <span className="muted" style={{ fontWeight: 400 }}> · ayudante</span>}
                     </b>
                     <small>
@@ -315,6 +320,7 @@ export function TeamScreen() {
                       {p.apellido}
                       {p.lesion > 0 && <span style={{ color: 'var(--loss)' }}> ✚{p.lesion}</span>}
                       {p.en7 && ' ✈️'}
+                      {iconoVida(p) && ` ${iconoVida(p)}`}
                     </b>
                     <small>
                       {fit ? (fit === 'natural' ? '✓ Su puesto' : fit === 'secundario' ? '✓ Puesto secundario' : 'Fuera de puesto') + ` · rinde ${r}${motivosTexto(p, sel!.slot!) ? ` (${motivosTexto(p, sel!.slot!)})` : ''}` : `${POS_LABEL[p.pos]}${p.pos2.length ? ' / ' + p.pos2.map((x) => POS_LABEL[x]).join(' / ') : ''}`}
@@ -502,7 +508,7 @@ function PickPlayer({ slot, onClose, onPick }: { slot: number; onClose: () => vo
     // Solo los que no están en cancha: suplentes y resto del plantel.
     .filter((p) => !club.xv.includes(p.id) && club.alBanco?.id !== p.id)
     .map((p) => ({ p, r: slotRating(p, slot) }))
-    .sort((a, b) => (isAvailable(a.p) ? 0 : 1) - (isAvailable(b.p) ? 0 : 1) || b.r - a.r);
+    .sort((a, b) => (puedeSerTitular(a.p) ? 0 : 1) - (puedeSerTitular(b.p) ? 0 : 1) || b.r - a.r);
   return (
     <Sheet title={`Camiseta ${slot + 1} · ${SHIRT_LABEL[slot]}`} onClose={onClose}>
       <p className="small muted" style={{ margin: 0 }}>
@@ -511,7 +517,7 @@ function PickPlayer({ slot, onClose, onPick }: { slot: number; onClose: () => vo
       <div className="card" style={{ padding: '4px 12px' }}>
         <div className="list">
           {list.map(({ p, r }) => (
-            <button key={p.id} className="li" disabled={!isAvailable(p)} style={{ opacity: !isAvailable(p) ? 0.5 : 1 }} onClick={() => onPick(p.id)}>
+            <button key={p.id} className="li" disabled={!puedeSerTitular(p)} style={{ opacity: !puedeSerTitular(p) ? 0.5 : 1 }} onClick={() => onPick(p.id)}>
               <span className="ovr num" style={{ background: ovrColor(r) }}>
                 {Math.round(r)}
               </span>
@@ -521,7 +527,7 @@ function PickPlayer({ slot, onClose, onPick }: { slot: number; onClose: () => vo
                 </div>
                 <div className="small muted">
                   {fitKind(p, SHIRT_POS[slot]) === 'natural' ? '✓ Su puesto' : fitKind(p, SHIRT_POS[slot]) === 'secundario' ? '✓ Puesto secundario' : posText(p)} · Media {overall(p)}{motivosTexto(p, slot) ? ` (${motivosTexto(p, slot)})` : ''} · Energía {p.energia}%
-                  {p.lesion > 0 ? ' · Lesionado' : p.en7 ? ' · ✈️ Pumas 7' : ''}
+                  {p.lesion > 0 ? ' · Lesionado' : p.en7 ? ' · ✈️ Pumas 7' : iconoVida(p) ? ` · ${iconoVida(p)} ${textoVida(p)}` : ''}
                 </div>
               </div>
             </button>

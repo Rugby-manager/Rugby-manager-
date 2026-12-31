@@ -8,6 +8,7 @@ import { fechasSin7, vuelta } from '../engine/circuito7';
 import { GestionBox } from './Gestion';
 import { ENERGIA_FRESCO, ATTR_DESC, ATTR_GROUPS, ATTR_KEYS, ATTR_LABEL, POS_LABEL, POS_ORDER, W, marketValue, SHIRT_POS, bancoEfectivo, desglose, motivosTexto, overall, posText } from '../engine/players';
 import { Ovr, Seg, Sheet, Stars, formatMoney, ovrColor, porAnio, toStars } from './common';
+import { carreraDe, iconoVida, textoVida } from '../engine/vida';
 import { apurarVuelta, parteKine } from '../engine/lesiones';
 import { CHARLA_CADA, charlar, puedeCharlar, type TipoCharla } from '../engine/vestuario';
 import { FOCOS, FOCO_ATTRS, FOCO_DESC, FOCO_LABEL, INTENSIDAD_DESC, INTENSIDAD_EFECTO, INTENSIDAD_LABEL, planLabel } from '../engine/training';
@@ -110,10 +111,10 @@ function PlanBoard({ club, onChange }: { club: Club; onChange: () => void }) {
           const plan = x.entreno ?? t.foco;
           const up = subas.get(x.id) ?? 0;
           return (
-            <button key={x.id} className={`plancard ${x.entreno ? 'propio' : ''}`} onClick={() => setEdit(x.id)} style={{ opacity: x.lesion > 0 || x.en7 ? 0.55 : 1 }}>
+            <button key={x.id} className={`plancard ${x.entreno ? 'propio' : ''}`} onClick={() => setEdit(x.id)} style={{ opacity: x.lesion > 0 || x.en7 || x.ausente ? 0.55 : 1 }}>
               <span className="pc-dor num">{x.dorsal || '–'}</span>
               <span className="pc-main">
-                <b>{x.estrella ? '⭐ ' : ''}{x.apellido}{x.lesion > 0 ? ' ✚' : x.en7 ? ' ✈️' : ''}</b>
+                <b>{x.estrella ? '⭐ ' : ''}{x.apellido}{x.lesion > 0 ? ' ✚' : x.en7 ? ' ✈️' : iconoVida(x) ? ` ${iconoVida(x)}` : ''}</b>
                 <small>
                   {POS_LABEL[x.pos]} · {x.edad} años
                 </small>
@@ -230,6 +231,10 @@ export function SquadScreen() {
                         <span className="mal">✚ {p.lesion} {p.lesion === 1 ? 'fecha' : 'fechas'}</span>
                       ) : p.en7 ? (
                         <span className="mal">✈️ Pumas 7</span>
+                      ) : p.ausente ? (
+                        <span className="mal">{iconoVida(p)} {p.ausente.fechas} {p.ausente.fechas === 1 ? 'fecha' : 'fechas'}</span>
+                      ) : p.llegaTarde ? (
+                        <span className="mal">{iconoVida(p)} 2.º tiempo</span>
                       ) : shirt !== undefined ? (
                         <span className="tit">Titular {shirt + 1}</span>
                       ) : banco.has(p.id) ? (
@@ -397,6 +402,12 @@ export function PlayerSheet({ g, p, onClose, action, top, onTrain }: { g: GameSt
       {p.lesion > 0 && (
         <div className="notice">
           🩹 Lesionado: <b>{p.lesionTipo ?? 'lesión'}</b>. Le {p.lesion === 1 ? 'falta 1 fecha' : `faltan ${p.lesion} fechas`} para volver.
+        </div>
+      )}
+      {iconoVida(p) && <div className="notice">{iconoVida(p)} {textoVida(p)}.</div>}
+      {mine && p.estudio && (
+        <div className="small muted">
+          🎓 {p.estudio.recibido ? `Se recibió en ${p.estudio.recibido}` : 'Estudia'} ({carreraDe(p)}){p.estudio.finales ? ` · ${p.estudio.finales} ${p.estudio.finales === 1 ? 'final aprobado' : 'finales aprobados'}` : ''}
         </div>
       )}
       {p.pumas7 && (

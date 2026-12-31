@@ -331,13 +331,18 @@ export const MIN_BY_POS: Record<Pos, number> = {
 const PICK_ORDER = [8, 9, 1, 14, 0, 2, 3, 4, 7, 5, 6, 11, 12, 10, 13];
 
 export function isAvailable(p: Player | undefined): p is Player {
-  return !!p && p.lesion === 0 && !p.en7;
+  return !!p && p.lesion === 0 && !p.en7 && !p.ausente;
+}
+
+/** Puede arrancar en el XV (el que rinde un final llega recién para el segundo tiempo). */
+export function puedeSerTitular(p: Player | undefined): p is Player {
+  return isAvailable(p) && !p.llegaTarde;
 }
 
 /** Arma el mejor XV disponible (rápido y "suficientemente bueno"). */
-export function bestXV(club: Club, players: Record<string, Player>, fixed: (string | null)[] = [], disponible: (p: Player | undefined) => p is Player = isAvailable): (string | null)[] {
+export function bestXV(club: Club, players: Record<string, Player>, fixed: (string | null)[] = [], disponible: (p: Player | undefined) => p is Player = puedeSerTitular): (string | null)[] {
   // El castigado no puede ser titular (para medir el nivel del club, que usa otro criterio, no cuenta).
-  const puede = (p: Player | undefined): p is Player => disponible(p) && !(disponible === isAvailable && club.alBanco?.id === p.id);
+  const puede = (p: Player | undefined): p is Player => disponible(p) && !(disponible === puedeSerTitular && club.alBanco?.id === p.id);
   const xv: (string | null)[] = Array(15).fill(null);
   const used = new Set<string>();
   fixed.forEach((id, i) => {
@@ -369,7 +374,7 @@ export function bestXV(club: Club, players: Record<string, Player>, fixed: (stri
 
 /** Devuelve el XV listo para jugar: reemplaza lesionados o huecos. */
 export function readyXV(club: Club, players: Record<string, Player>): { xv: (string | null)[]; cambios: number } {
-  const keep = club.xv.map((id) => (id && isAvailable(players[id]) && club.alBanco?.id !== id ? id : null));
+  const keep = club.xv.map((id) => (id && puedeSerTitular(players[id]) && club.alBanco?.id !== id ? id : null));
   const cambios = keep.filter((x) => x === null).length;
   const filled = cambios ? bestXV(club, players, keep) : keep;
   return { xv: filled, cambios };
@@ -395,7 +400,8 @@ export interface LugarBanco {
 /** El banco que va a jugar: respeta lo que eligió el DT (club.banco) y el ayudante
  *  completa los lugares vacíos o los de quienes no pueden jugar (lesionados, se fueron, están en el XV). */
 export function bancoEfectivo(club: Club, players: Record<string, Player>, xv: (string | null)[]): LugarBanco[] {
-  const used = new Set(xv.filter(Boolean) as string[]);
+  // El que llega tarde no arranca: aunque siga anotado en tu XV, hoy va al banco.
+  const used = new Set(xv.filter((id): id is string => !!id && !players[id]?.llegaTarde));
   const out: LugarBanco[] = BENCH_SHIRT.map(() => ({ id: null, auto: true }));
   (club.banco ?? []).slice(0, BENCH_SHIRT.length).forEach((id, k) => {
     if (id && !used.has(id) && club.plantel.includes(id) && isAvailable(players[id])) {
@@ -403,6 +409,17 @@ export function bancoEfectivo(club: Club, players: Record<string, Player>, xv: (
       used.add(id);
     }
   });
+  // El que llega para el segundo tiempo tiene su lugar en el banco, aunque no lo hayas puesto.
+  for (const id of club.plantel) {
+    const p = players[id];
+    if (!p?.llegaTarde || !isAvailable(p) || used.has(id)) continue;
+    const libre = (i: number, k: number) => !players[out[k].id ?? '']?.llegaTarde && (p.pos === SHIRT_POS[i] || p.pos2?.includes(SHIRT_POS[i]));
+    let k = BENCH_SHIRT.findIndex(libre);
+    if (k < 0) k = BENCH_SHIRT.length - 1;
+    if (out[k].id) used.delete(out[k].id!);
+    out[k] = { id, auto: true };
+    used.add(id);
+  }
   BENCH_SHIRT.forEach((i, k) => {
     if (out[k].id) return;
     let best: string | null = null;

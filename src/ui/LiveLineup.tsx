@@ -104,7 +104,7 @@ export function LiveLineup({ live, userSide, onChange }: { live: LiveMatch; user
                 <span className="lu-nm">
                   <b>{p.apellido}</b>
                   <small>
-                    {CORTO[p.pos]}
+                    {live.noLlego(p) ? 'Llega en el 2.º tiempo' : CORTO[p.pos]}
                     {energyBar(p.id)}
                   </small>
                 </span>

@@ -58,6 +58,14 @@ export interface Player {
   pumas7?: boolean;
   /** Está de viaje con los Pumas 7: en qué etapa (no puede jugar en el club). */
   en7?: string;
+  /** Avisó que no está (casamiento, viaje, un final…): por qué y cuántas fechas de fin de semana falta. */
+  ausente?: { motivo: string; fechas: number };
+  /** En la próxima fecha recién puede entrar en el segundo tiempo: rinde un final o durmió la mona. */
+  llegaTarde?: 'final' | 'resaca';
+  /** Finales que aprobó con vos y en qué temporada se recibió. */
+  estudio?: { finales: number; recibido?: number };
+  /** Ya se casó (no se casa dos veces). */
+  casado?: boolean;
   /** Sueldo por fecha. */
   sueldo: number;
   /** Partidos con la Selección. */
@@ -405,6 +413,8 @@ export interface GameState {
   vestuario?: VestuarioEvento | null;
   /** Cuándo salió la última nota del periodista. */
   ultimaNota?: { temporada: number; round: number };
+  /** Casamientos, viajes, finales y recibidas del plantel. */
+  vida?: import('./vida').Vida;
   /** Minutos que le prometiste a alguien (tiene que jugar antes de la fecha "hasta"). */
   promesas?: { playerId: string; hasta: number; partidos: number }[];
   /** Conferencia de prensa antes de un partido grande. */

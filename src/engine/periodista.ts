@@ -5,7 +5,7 @@ import { ELIGE_FIGURA as PERIODISTA } from './names';
 import { isDerby } from './extras';
 import { userFixture } from './game';
 import { logMoney } from './market';
-import { BENCH_SHIRT, isAvailable, completarXV, slotRating } from './players';
+import { BENCH_SHIRT, puedeSerTitular, completarXV, slotRating } from './players';
 import { esPers } from './personalidad';
 import type { Fixture, GameState, Player, VestuarioEvento } from './types';
 
@@ -47,7 +47,7 @@ export function notaPeriodista(g: GameState, rng: Rng): boolean {
   const { contra, grande } = partido(g, f);
   if (!rng.chance(grande ? 0.55 : 0.15)) return false;
   const club = g.clubs[g.userClubId];
-  const titulares = club.xv.map((id) => (id ? g.players[id] : undefined)).filter(isAvailable);
+  const titulares = club.xv.map((id) => (id ? g.players[id] : undefined)).filter(puedeSerTitular);
   if (!titulares.length) return false;
   const p = rng.weighted(
     titulares,
@@ -126,6 +126,6 @@ export function terminarCastigo(g: GameState) {
     if (!c) continue;
     delete club.alBanco;
     if (club.id !== g.userClubId || c.slot < 0 || !c.reemplazo) continue;
-    if (club.xv[c.slot] === c.reemplazo && !club.xv.includes(c.id) && club.plantel.includes(c.id) && isAvailable(g.players[c.id])) club.xv[c.slot] = c.id;
+    if (club.xv[c.slot] === c.reemplazo && !club.xv.includes(c.id) && club.plantel.includes(c.id) && puedeSerTitular(g.players[c.id])) club.xv[c.slot] = c.id;
   }
 }
