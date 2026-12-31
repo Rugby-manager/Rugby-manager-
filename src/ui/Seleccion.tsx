@@ -1,3 +1,4 @@
+import { ELIGE_FIGURA } from '../engine/names';
 import { useState } from 'react';
 import { useGame } from './App';
 import { Ovr, Seg, Sheet } from './common';
@@ -199,7 +200,7 @@ function Partidos({ ultimo, onJugar }: { ultimo: PartidoSel | null; onJugar: (p:
           <h3>Último partido</h3>
           <Marcador p={ultimo} id={foco} />
           {ultimo.tries && ultimo.tries.length > 0 && <p className="small">🏉 Tries: {ultimo.tries.map((t) => `${t.nombre}${t.n > 1 ? ` (${t.n})` : ''}`).join(', ')}</p>}
-          {ultimo.mvp && <p className="small">⭐ Figura: {jugadorSel(g, ultimo.mvp)?.nombre} {jugadorSel(g, ultimo.mvp)?.apellido}</p>}
+          {ultimo.mvp && <p className="small">⭐ Figura: {jugadorSel(g, ultimo.mvp)?.nombre} {jugadorSel(g, ultimo.mvp)?.apellido} (elegida por {ELIGE_FIGURA})</p>}
         </section>
       )}
       {v && prox && pendiente && (

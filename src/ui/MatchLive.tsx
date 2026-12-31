@@ -1,3 +1,4 @@
+import { ELIGE_FIGURA } from '../engine/names';
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { useGame } from './App';
 import { COMP_NAME, DIV_NAME, type RoundReport } from '../engine/game';
@@ -294,6 +295,7 @@ export function Summary({ g, f }: { g: GameState; f: Fixture }) {
               {mvp.nombre} {mvp.apellido}
             </b>{' '}
             <span className="small muted">({mvp.clubId ? g.clubs[mvp.clubId].corto : ''})</span>
+            <div className="small">Elegida por {ELIGE_FIGURA}</div>
           </div>
         </div>
       )}
