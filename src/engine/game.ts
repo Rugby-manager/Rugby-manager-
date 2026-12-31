@@ -19,6 +19,7 @@ const formatPesos = (v: number) => `$${Math.round(v).toLocaleString('es-AR')}`;
 import { checkRecords, climaDe, convocatoria, isDerby, seasonRecords } from './extras';
 import { avanzarHasta, fechaClub, finDeTemporadaSel, inicioTemporadaSel, nuevaTemporadaSel, ventanaJulio } from './seleccion';
 import { rondaVentana } from './calendario';
+import { pumasQueVuelven } from './pumas';
 import { actualizarCircuito7, sumarPumas7 } from './circuito7';
 import { describirVida, generarVida, limpiarVida, pasarFechaVida, vencerVida } from './vida';
 import { corregirEdades, corregirTrayectorias, FECHAS_TOP14, pasarATop14, plantelUrba } from './top14';
@@ -417,6 +418,8 @@ export function playRound(g: GameState, userResult?: MatchResult): RoundReport {
   const rv = new Rng((rng.s ^ 0x0ca5a000) >>> 0 || 5);
   if (Number.isInteger(g.round)) for (const t of pasarFechaVida(g, rv)) addNews(g, '📚 Rindió el final', t);
   advanceCalendar(g, rng);
+  // Los Pumas que vuelven a su club (con su propio azar, para no cambiar el resto).
+  for (const n of pumasQueVuelven(g, new Rng((rng.s ^ 0x0a7e0a7e) >>> 0 || 15))) addNews(g, n.titulo, n.texto);
   avisarCircuito7(g);
   // El periodista: con el próximo partido ya definido (con su propio azar, para no cambiar el resto).
   if (uf) terminarCastigo(g);
@@ -844,7 +847,7 @@ export function startNextSeason(g: GameState): string[] {
       const prom = teamAverage(c, g.players);
       for (const id of [...c.plantel]) {
         const p = g.players[id];
-        if (!p.prestamo && !p.amigo && !p.pumas7 && overall(p) >= 84 && p.edad >= 23 && p.edad <= 31 && rng.chance(prom > 82 ? 0.4 : 0.15)) {
+        if (!p.prestamo && !p.amigo && !p.pumas7 && !p.puma && overall(p) >= 84 && p.edad >= 23 && p.edad <= 31 && rng.chance(prom > 82 ? 0.4 : 0.15)) {
           c.plantel = c.plantel.filter((x) => x !== id);
           c.xv = c.xv.map((x) => (x === id ? null : x));
           europa.push(`${p.nombre} ${p.apellido} (${c.corto})`);

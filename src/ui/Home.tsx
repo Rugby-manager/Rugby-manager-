@@ -1,3 +1,4 @@
+import { pumasEsperando } from '../engine/pumas';
 import { ELIGE_FIGURA } from '../engine/names';
 import { ofertasVigentes } from '../engine/offers';
 import { describirVida, iconoVida, textoVida } from '../engine/vida';
@@ -167,6 +168,11 @@ export function HomeScreen() {
           }}
         >
           🤝 {g.clubs[o.clubId].nombre} te quiere como entrenador. Tocá acá para contestar.
+        </button>
+      ))}
+      {pumasEsperando(g).map((x) => (
+        <button key={`puma-${x.jugador.id}`} className="notice block-notice" onClick={() => setPopN(popN + 1)}>
+          🇦🇷 {x.jugador.nombre} {x.jugador.apellido} volvió al club y espera tu respuesta. Tocá acá para contestarle.
         </button>
       ))}
       {ofertasVigentes(g).length > 0 && (
