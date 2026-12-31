@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { renew, renewalDemand } from '../engine/club';
 import { useGame } from './App';
 import { GestionBox } from './Gestion';
-import { ATTR_DESC, ATTR_GROUPS, ATTR_KEYS, ATTR_LABEL, POS_LABEL, POS_ORDER, W, marketValue, bancoEfectivo, overall, posText } from '../engine/players';
+import { ENERGIA_FRESCO, ATTR_DESC, ATTR_GROUPS, ATTR_KEYS, ATTR_LABEL, POS_LABEL, POS_ORDER, W, marketValue, SHIRT_POS, bancoEfectivo, desglose, motivosTexto, overall, posText } from '../engine/players';
 import { Ovr, Seg, Sheet, Stars, formatMoney, ovrColor, porAnio, toStars } from './common';
 import { apurarVuelta, parteKine } from '../engine/lesiones';
 import { CHARLA_CADA, charlar, puedeCharlar, type TipoCharla } from '../engine/vestuario';
@@ -335,6 +335,9 @@ export function PlayerSheet({ g, p, onClose, action, top, onTrain }: { g: GameSt
   const o = overall(p);
   const d = o - (p.ovrInicio ?? o);
   const club = p.clubId ? g.clubs[p.clubId] : null;
+  // En su puesto natural: solo puede bajar por cansancio o moral.
+  const camiseta = SHIRT_POS.indexOf(p.pos);
+  const motivos = motivosTexto(p, camiseta);
   const mine = p.clubId === g.userClubId;
   const keyAttrs = new Set(ATTR_KEYS.filter((k) => (W[p.pos][k] ?? 0) >= 0.1));
   return (
@@ -383,6 +386,11 @@ export function PlayerSheet({ g, p, onClose, action, top, onTrain }: { g: GameSt
           <div className="small muted">{p.potencial > o + 3 ? 'Todavía puede crecer' : 'Llegó a su techo'}</div>
         </div>
       </div>
+      {motivos && (
+        <div className="notice">
+          Si juega hoy rinde <b>{desglose(p, camiseta).hoy}</b> en vez de {o}: {motivos}. {p.energia < ENERGIA_FRESCO ? 'Descansando vuelve a su nivel.' : 'Cuando le suba la moral vuelve a su nivel.'}
+        </div>
+      )}
       {p.lesion > 0 && (
         <div className="notice">
           🩹 Lesionado: <b>{p.lesionTipo ?? 'lesión'}</b>. Le {p.lesion === 1 ? 'falta 1 fecha' : `faltan ${p.lesion} fechas`} para volver.

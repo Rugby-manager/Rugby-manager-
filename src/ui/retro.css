@@ -739,3 +739,6 @@ table.std.noche .badge { min-width: 1.55em; font-size: 0.98rem; }
 .ge-conf { display: grid; gap: 8px; }
 .plantel .lista { color: #1d53c0; font-weight: 700; }
 .contrato > .row:first-child { margin: 0; padding: 0; background: none; border: 0; }
+
+/* Por qué rinde menos que su media (cansancio, moral o puesto) */
+.pitch-cards .slot .pc-baja { position: absolute; right: -3px; top: -11px; z-index: 2; background: #ffe14d; color: #000; border: 1px solid #000; font-size: 0.68rem; line-height: 1; padding: 1px 3px; white-space: nowrap; }

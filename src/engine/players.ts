@@ -155,15 +155,50 @@ export function posText(p: Pick<Player, 'pos' | 'pos2'>): string {
   return p.pos2?.length ? `${POS_LABEL[p.pos]} (también ${p.pos2.map((x) => POS_LABEL[x].toLowerCase()).join(' y ')})` : POS_LABEL[p.pos];
 }
 
-/** Cuánto de su nivel rinde hoy (1 = todo): baja con el cansancio y la moral baja, nunca sube de su nivel. */
-export function condition(p: Player): number {
-  return (0.8 + 0.2 * (p.energia / 100)) * (0.94 + 0.06 * (p.moral / 100));
+/** Con esta energía o más está fresco y rinde todo lo que vale. */
+export const ENERGIA_FRESCO = 90;
+/** Con esta moral o más ("Normal") rinde todo lo que vale. */
+export const MORAL_BIEN = 50;
+const porEnergia = (e: number) => 0.8 + 0.2 * Math.min(1, e / ENERGIA_FRESCO);
+const porMoral = (m: number) => 0.92 + 0.08 * Math.min(1, m / MORAL_BIEN);
+
+/** Cuánto de su nivel rinde (1 = todo): baja con el cansancio y la moral baja, nunca sube de su nivel.
+ *  Es la misma cuenta en la pantalla del XV y en el partido (ahí con la energía del momento). */
+export function condition(p: Player, energia = p.energia): number {
+  return porEnergia(energia) * porMoral(p.moral);
 }
 
 /** Rendimiento real del jugador en una camiseta (ya con energía, moral y puesto). */
 export function slotRating(p: Player, shirtIdx: number): number {
   const slot = SHIRT_POS[shirtIdx];
   return ratingAs(p.attrs, slot) * familiarity(p, slot) * condition(p);
+}
+
+/** Por qué rinde distinto de su media en una camiseta: cuántos puntos mueve cada cosa (suman justo la diferencia). */
+export function desglose(p: Player, shirtIdx: number) {
+  const slot = SHIRT_POS[shirtIdx];
+  const enPuesto = ratingAs(p.attrs, slot) * familiarity(p, slot);
+  const conEnergia = enPuesto * porEnergia(p.energia);
+  const media = overall(p);
+  const hoy = Math.round(slotRating(p, shirtIdx));
+  return {
+    media,
+    hoy,
+    puesto: Math.round(enPuesto) - media,
+    cansancio: Math.round(conEnergia) - Math.round(enPuesto),
+    moral: hoy - Math.round(conEnergia),
+  };
+}
+
+/** Las bajas en palabras: "−3 por cansancio, −1 por moral baja". Vacío si rinde lo que vale. */
+export function motivosTexto(p: Player, shirtIdx: number): string {
+  const d = desglose(p, shirtIdx);
+  const n = (x: number) => (x > 0 ? `+${x}` : `−${-x}`);
+  return [
+    d.puesto && `${n(d.puesto)} por jugar de ${POS_LABEL[SHIRT_POS[shirtIdx]].toLowerCase()}`,
+    d.cansancio && `${n(d.cansancio)} por cansancio`,
+    d.moral && `${n(d.moral)} por moral baja`,
+  ].filter(Boolean).join(', ');
 }
 
 /** Valor en el mercado. Una media 70 vale unos $400 mil; una 80, cerca de $1 millón. */
