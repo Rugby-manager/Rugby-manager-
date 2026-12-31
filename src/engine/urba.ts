@@ -454,6 +454,7 @@ export const EDADES_URBA: Record<string, Record<string, number>> = {
     'Tomás Bivort': 29,
     'Santiago Alduncin': 30,
     'Ignacio Cubilla': 24,
+    'Bautista Canzani': 28,
   },
   NEW: {
     'Luciano Borio': 38,
@@ -551,6 +552,7 @@ export const EDADES_URBA: Record<string, Record<string, number>> = {
     'Marcelo Toledo': 25,
     'Agustín García Campos': 21,
     'Enrique Camerlinckx': 30,
+    'José de la Torre': 35,
   },
   BCR: {
     'Francisco Sluga': 23,
@@ -568,6 +570,7 @@ export const EDADES_URBA: Record<string, Record<string, number>> = {
     'Bautista Estellés': 25,
     'Santiago Vitola': 19,
     'Pedro de Haro': 23,
+    'Tomás Cornejo': 25,
   },
   SLU: {
     'Santiago Bonavento': 26,
@@ -650,11 +653,15 @@ export const EDADES_POR_ANIO: Record<string, Record<string, number>> = {
     'Ramiro Costa': 26,
     'Agustín Lamensa': 27,
   },
+  ROS: {
+    'Ramiro Rubio': 22,
+  },
   SLU: {
     'Benjamín Marban': 26,
     'Valentino Quattrochi': 24,
     'Felipe Crispo': 21,
     'Santiago Canal': 25,
+    'Franco De Gaetano': 20,
   },
   SCI: {
     'Agustín Ramírez': 26,
