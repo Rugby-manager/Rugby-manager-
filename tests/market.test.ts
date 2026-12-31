@@ -1,10 +1,12 @@
 import { isDerby } from '../src/engine/extras';
 import { describe, it, expect } from 'vitest';
-import { createGame, playRound, startNextSeason, migrate } from '../src/engine/game';
-import { buyPlayer, canBuy, canSell, freeAgents, sellPlayer, askingPrice, salePrice, MAX_SQUAD } from '../src/engine/market';
+import { createGame, playRound, startNextSeason, startUserMatch, migrate } from '../src/engine/game';
+import { buyPlayer, canBuy, canSell, freeAgents, sellPlayer, askingPrice, salePrice, MAX_SQUAD, MIN_SQUAD } from '../src/engine/market';
 import { marketValue, overall } from '../src/engine/players';
 import { partidaVieja } from './vieja';
 import { trainClub } from '../src/engine/training';
+import { loanOut } from '../src/engine/loans';
+import { acceptOffer } from '../src/engine/offers';
 import { Rng } from '../src/engine/rng';
 import type { GameState } from '../src/engine/types';
 
@@ -55,12 +57,36 @@ describe('mercado de pases', () => {
     expect(p.clubId).not.toBe(user.id);
   });
 
-  it('no deja quedarse sin jugadores en un puesto', () => {
-    const g = createGame({ seed: 15 });
+  it('podés quedarte sin nadie en un puesto (vendiendo, prestando o por una oferta) y se juega igual', () => {
+    const g = createGame({ seed: 15, userClubIndex: 2, modo: 'libre' });
     const user = g.clubs[g.userClubId];
-    const hookers = user.plantel.filter((id) => g.players[id].pos === 'HOO');
-    sellPlayer(g, hookers[0], new Rng(1));
-    expect(canSell(g, hookers[1]).ok).toBe(false);
+    const de = (pos: string) => user.plantel.filter((id) => g.players[id].pos === pos);
+    for (const id of de('HOO')) sellPlayer(g, id, new Rng(1));
+    for (const id of de('MSC').slice(1)) loanOut(g, id, new Rng(1));
+    const [ful, ...otros] = de('FUL');
+    for (const id of otros) sellPlayer(g, id, new Rng(1));
+    g.ofertas = [{ id: 'x1', playerId: ful, clubId: '', exterior: 'Harrowgate RFC (Inglaterra)', monto: 1e8, max: 1e8, fecha: g.round, contra: true }];
+    acceptOffer(g, 'x1');
+    expect(de('HOO').length + de('FUL').length).toBe(0);
+    // El mínimo total sigue: 15 titulares y 8 suplentes.
+    while (user.plantel.length > MIN_SQUAD) sellPlayer(g, user.plantel.find((id) => g.players[id].pos !== 'MSC')!, new Rng(2));
+    expect(canSell(g, user.plantel[0]).ok).toBe(false);
+    expect(user.xv.every((id) => id && user.plantel.includes(id))).toBe(true);
+    expect(new Set(user.xv).size).toBe(15);
+    const { live } = startUserMatch(g)!;
+    for (let i = 0; i < 800 && !live.finished; i++) {
+      live.step();
+      if (live.pause?.kind === 'penal') live.decidePenalty('palos');
+      else if (live.pause) live.resume();
+    }
+    expect(live.finished).toBe(true);
+    playRound(g, live.result());
+    for (let i = 0; i < 80 && g.phase !== 'fin'; i++) playRound(g);
+    expect(g.phase).toBe('fin');
+    startNextSeason(g);
+    // En la temporada nueva la cantera cubre los puestos vacíos.
+    expect(de('HOO').length).toBeGreaterThan(0);
+    expect(de('FUL').length).toBeGreaterThan(0);
   });
 
   it('entran entradas y cuotas, y salen los sueldos', () => {
