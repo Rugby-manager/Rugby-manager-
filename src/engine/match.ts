@@ -1,5 +1,5 @@
 import { Rng, clamp } from './rng';
-import { SHIRT_POS, actitudMult, familiarity, ratingAs, isForward, benchOf } from './players';
+import { SHIRT_POS, actitudMult, condition, familiarity, ratingAs, isForward, benchOf } from './players';
 import { captainOf, type Charla, type Clima } from './extras';
 import type { Club, Formacion, MatchEvent, MatchResult, Player, ScoringEntry, SideStats, Tactics, EventKind } from './types';
 
@@ -235,8 +235,7 @@ export class LiveMatch {
   }
   /** Estado físico en vivo (energía y moral). */
   cond(p: Player) {
-    const e = this.energia.get(p.id) ?? p.energia;
-    return (0.8 + 0.2 * (e / 100)) * (0.96 + 0.08 * (p.moral / 100));
+    return condition(p, this.energia.get(p.id) ?? p.energia);
   }
   /** Cuánto rinde ahora un jugador en una camiseta. */
   liveRating(p: Player, i: number) {
