@@ -1,10 +1,10 @@
 // La primera división es el Top 14 de la URBA: planteles reales y el pase de las partidas viejas.
 import { addClub, divisionClubs } from './game';
 import { CLUB_SEEDS_URBA } from './names';
-import { assignDorsal, generatePlayer, overall, ratingAs } from './players';
+import { assignDorsal, ATTR_KEYS, generatePlayer, overall, ratingAs } from './players';
 import type { Rng } from './rng';
-import type { Club, GameState, Pos } from './types';
-import { edadUrba, PLANTELES_URBA } from './urba';
+import type { Attrs, Club, GameState, Pos } from './types';
+import { AJUSTE_TRAYECTORIA, edadUrba, PLANTELES_URBA } from './urba';
 
 export const FECHAS_TOP14 = 26;
 export const CLUBES_TOP14 = 14;
@@ -54,6 +54,31 @@ export function corregirEdades(g: GameState) {
     // Lo que puede crecer va con la edad: los pibes tienen margen y los grandes ya no.
     const o = overall(p);
     p.potencial = p.edad <= 25 ? Math.min(94, Math.max(p.potencial, Math.round(o + (26 - p.edad) * 2.2))) : Math.max(o, Math.min(p.potencial, o + 2));
+  }
+}
+
+/**
+ * Les suma a los jugadores de la URBA de una partida guardada lo que cambió su nivel por trayectoria y los otros
+ * puestos en los que juegan. Es una suma sobre lo que tienen hoy: lo que progresaron o bajaron en la partida queda.
+ */
+export function corregirTrayectorias(g: GameState) {
+  const datos = new Map<string, { pos2: Pos[]; delta: number }>();
+  for (const [clave, lista] of Object.entries(PLANTELES_URBA))
+    for (const [nombre, apellido, pos, pos2] of lista) datos.set(`${nombre} ${apellido}|${pos}`, { pos2, delta: AJUSTE_TRAYECTORIA[clave]?.[`${nombre} ${apellido}`] ?? 0 });
+  for (const p of Object.values(g.players)) {
+    const d = p.amigo ? undefined : datos.get(`${p.nombre} ${p.apellido}|${p.pos}`);
+    if (!d) continue;
+    p.pos2 = [...new Set([...(p.pos2 ?? []), ...d.pos2])];
+    if (!d.delta) continue;
+    const mover = (a: Attrs) => {
+      for (const k of ATTR_KEYS) if (k !== 'actitud') a[k] = Math.round(Math.min(97, Math.max(25, a[k] + d.delta)));
+    };
+    const antes = overall(p);
+    mover(p.attrs);
+    if (p.attrsInicio && p.attrsInicio !== p.attrs) mover(p.attrsInicio);
+    const cambio = overall(p) - antes;
+    p.ovrInicio += cambio;
+    p.potencial = Math.max(overall(p), Math.min(94, p.potencial + cambio));
   }
 }
 

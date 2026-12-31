@@ -18,7 +18,7 @@ const formatPesos = (v: number) => `$${Math.round(v).toLocaleString('es-AR')}`;
 import { checkRecords, climaDe, convocatoria, isDerby, seasonRecords } from './extras';
 import { avanzarHasta, fechaClub, finDeTemporadaSel, inicioTemporadaSel, nuevaTemporadaSel, ventanaJulio } from './seleccion';
 import { rondaVentana } from './calendario';
-import { corregirEdades, FECHAS_TOP14, pasarATop14, plantelUrba } from './top14';
+import { corregirEdades, corregirTrayectorias, FECHAS_TOP14, pasarATop14, plantelUrba } from './top14';
 import { Rng, clamp } from './rng';
 import { CLUB_SEEDS, CLUB_SEEDS_C, CLUB_SEEDS_URBA, type ClubSeed } from './names';
 import { LiveMatch, simulateMatch } from './match';
@@ -36,7 +36,7 @@ import type {
   Club, Comp, DivId, Fixture, GameState, MatchResult, Player, Pos, SeasonRecord, StandingRow, Tactics,
 } from './types';
 
-export const SAVE_VERSION = 32;
+export const SAVE_VERSION = 33;
 /** Cuántas fechas tiene la liga esta temporada (26 con el Top 14; las temporadas viejas, 18). */
 export const fechasLiga = (g: Pick<GameState, 'fechas'>) => g.fechas ?? 18;
 /** La última ronda del año: la final y la vuelta de los repechajes. */
@@ -1220,6 +1220,13 @@ export function migrate(g: GameState): GameState {
     // Luca: más edades de la URBA (publicadas, por año de nacimiento o deducidas del debut).
     corregirEdades(g);
     g.version = 32;
+  }
+  if (g.version < 33) {
+    // Luca: puntajes según la trayectoria, los otros puestos en los que juegan y más edades.
+    // Las de antes de la 30 ya recibieron a los de la URBA con los puntajes nuevos.
+    if (orig >= 30) corregirTrayectorias(g);
+    corregirEdades(g);
+    g.version = 33;
   }
   // Presupuesto anual: las partidas viejas arman el presupuesto de lo que queda de la temporada.
   saldarGastos(g);

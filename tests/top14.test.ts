@@ -4,7 +4,7 @@ import { createGame, divisionClubs, fechasLiga, migrate, playRound, standings, s
 import { AMIGOS } from '../src/engine/amigos';
 import { CLUB_SEEDS, CLUB_SEEDS_C, CLUB_SEEDS_URBA } from '../src/engine/names';
 import { MIN_BY_POS, POS_ORDER } from '../src/engine/players';
-import { edadUrba, PLANTELES_URBA } from '../src/engine/urba';
+import { AJUSTE_TRAYECTORIA, edadUrba, PLANTELES_URBA } from '../src/engine/urba';
 import { partidaVieja } from './vieja';
 import type { GameState } from '../src/engine/types';
 
@@ -102,11 +102,40 @@ it('los jugadores de la URBA tienen su edad real, también en las partidas guard
     }
     const bcr = Object.values(v.clubs).find((c) => c.codigo === 'U-BCR')!;
     Object.assign(bcr, { colores: ['#1b2a5c', '#ffffff'], patron: 'aros' });
-    const antes = Object.values(v.players).map((p) => overall(p));
     const m = migrate(v);
     reales(m, mas);
     if (!mas) expect(m.clubs[bcr.id].patron).toBe('lisa');
-    expect(Object.values(m.players).map((p) => overall(p))).toEqual(antes);
     for (const p of Object.values(m.players)) expect(p.potencial).toBeGreaterThanOrEqual(overall(p) - 1);
   }
+});
+
+it('los puntajes por trayectoria y los otros puestos llegan a la partida guardada sin borrar lo que progresaron', () => {
+  const g = createGame({ seed: 5, userClubIndex: 30 });
+  const v: GameState = JSON.parse(JSON.stringify(g));
+  v.version = 32;
+  for (const p of Object.values(v.players)) if (!p.amigo) p.pos2 = [];
+  const buscar = (x: GameState, n: string) => Object.values(x.players).find((p) => `${p.nombre} ${p.apellido}` === n)!;
+  buscar(v, 'Santiago Cordero').pos2 = ['CEN'];
+  const antes = new Map(Object.values(v.players).map((p) => [p.id, overall(p)]));
+  const m = migrate(v);
+  const ajuste = new Map(Object.entries(PLANTELES_URBA).flatMap(([k, l]) => l.map(([n, a, pos]) => [`${n} ${a}|${pos}`, AJUSTE_TRAYECTORIA[k]?.[`${n} ${a}`] ?? 0] as const)));
+  for (const p of Object.values(m.players)) {
+    const d = p.amigo ? 0 : (ajuste.get(`${p.nombre} ${p.apellido}|${p.pos}`) ?? 0);
+    const cambio = overall(p) - antes.get(p.id)!;
+    if (!d) expect(cambio).toBe(0);
+    else if (antes.get(p.id)! + d < 84) expect(Math.abs(cambio - d)).toBeLessThanOrEqual(1);
+    expect(p.potencial).toBeGreaterThanOrEqual(overall(p) - 1);
+  }
+  expect(buscar(m, 'Santiago Cordero').pos2).toEqual(['CEN', 'WIN']);
+  expect(buscar(m, 'Santiago González Iglesias').pos2).toEqual(['APE']);
+  // Volver a abrirla no suma dos veces.
+  const otra = migrate(JSON.parse(JSON.stringify(m)));
+  expect(overall(buscar(otra, 'Santiago Cordero'))).toBe(overall(buscar(m, 'Santiago Cordero')));
+});
+
+it('los que tienen más trayectoria son los mejores del Top 14', () => {
+  const g = createGame({ seed: 9, userClubIndex: 30 });
+  const de = (n: string) => overall(Object.values(g.players).find((p) => `${p.nombre} ${p.apellido}` === n)!);
+  const media = Object.values(g.players).filter((p) => p.clubId && esUrba(g.clubs[p.clubId])).reduce((s, p, _, a) => s + overall(p) / a.length, 0);
+  for (const n of ['Santiago Cordero', 'Sebastián Cancelliere', 'Felipe Ezcurra', 'Joaquín Tuculet', 'Santiago González Iglesias']) expect(de(n)).toBeGreaterThan(media + 7);
 });
