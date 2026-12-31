@@ -16,7 +16,7 @@ export const PLANTELES_URBA: Record<string, JugadorUrba[]> = {
     ['Lautaro', 'Bávaro', 'TER', [], 6],
     ['Nicolás', 'Amaya', 'TER', [], 3],
     ['Felipe', 'Ezcurra', 'MSC', [], 10, 1],
-    ['Ramón', 'Fernández Miranda', 'APE', ['CEN'], 5],
+    ['Ramón', 'Fernández Miranda', 'APE', ['CEN'], 6],
     ['Tomás', 'Amher', 'WIN', ['FUL'], 3],
     ['Bautista', 'Farisé', 'CEN', ['APE'], 6],
     ['Federico', 'Graglia', 'CEN', ['WIN'], 3],
@@ -283,7 +283,7 @@ export const PLANTELES_URBA: Record<string, JugadorUrba[]> = {
     ['Bautista', 'Solveyra', 'PIL', [], -2],
     ['Francisco', 'Pisani', 'CEN', ['WIN'], 3],
     ['Santiago', 'Cordero', 'FUL', ['WIN'], 17],
-    ['Marcos', 'Camerlinckx', 'PIL', [], 5],
+    ['Marcos', 'Camerlinckx', 'PIL', ['HOO'], 8],
     ['Agustín', 'García Campos', 'TER', [], -2],
     ['Marcos', 'Ferro', 'TER', [], -2],
     ['Rafael', 'Santa Ana', 'WIN', [], -2],
@@ -346,7 +346,7 @@ export const PLANTELES_URBA: Record<string, JugadorUrba[]> = {
   ],
   SLU: [
     ['Joaquín', 'Napolitano', 'PIL', [], 3],
-    ['Mateo', 'Caffaro', 'HOO', [], 3],
+    ['Mateo', 'Caffaro', 'HOO', [], 6],
     ['Facundo', 'Suárez', 'PIL', [], 3],
     ['Fernando', 'Ibáñez', 'SEG', [], 3],
     ['Lahuen', 'Argemi', 'SEG', ['PIL'], 1],
@@ -354,12 +354,12 @@ export const PLANTELES_URBA: Record<string, JugadorUrba[]> = {
     ['Matías', 'Perissinotto', 'TER', [], 3],
     ['Agustín', 'Febrero', 'TER', [], 3],
     ['Juan Cruz', 'Vaca', 'MSC', [], 3],
-    ['Valentino', 'Quattrochi', 'APE', [], 3],
+    ['Valentino', 'Quattrochi', 'APE', [], 7],
     ['Facundo', 'De Landaburu', 'WIN', [], 3],
-    ['Segundo', 'Blanco Fresco', 'CEN', [], 3, 1],
+    ['Segundo', 'Blanco Fresco', 'CEN', [], 8, 1],
     ['Facundo', 'Gibert', 'CEN', [], 3],
-    ['Felipe', 'Hernández', 'WIN', [], 3],
-    ['Felipe', 'Crispo', 'FUL', [], 3],
+    ['Felipe', 'Hernández', 'WIN', [], 7],
+    ['Felipe', 'Crispo', 'FUL', [], 6],
     ['Santiago', 'Canal', 'SEG', [], 1],
     ['Agustín', 'Fitzimons', 'HOO', [], -2],
     ['Santiago', 'Bonavento', 'HOO', [], -2],
@@ -401,7 +401,7 @@ export const PLANTELES_URBA: Record<string, JugadorUrba[]> = {
  * Lo usan las partidas que ya tenían a estos jugadores.
  */
 export const AJUSTE_TRAYECTORIA: Record<string, Record<string, number>> = {
-  HIN: { 'Agustín Capurro': 2, 'Carlos Repetto': 1, 'Lautaro Bávaro': 1, 'Felipe Ezcurra': 4, 'Ramón Fernández Miranda': 2, 'Bautista Farisé': 3, 'Sebastián Cancelliere': 8, 'Pascal Senillosa': 2, "Nicolás D'Amorim": 10, 'Fermín Ormaechea': 2, 'Santino Trivellini': 5, 'Ramiro Herrera': 10 },
+  HIN: { 'Agustín Capurro': 2, 'Carlos Repetto': 1, 'Lautaro Bávaro': 1, 'Felipe Ezcurra': 4, 'Ramón Fernández Miranda': 3, 'Bautista Farisé': 3, 'Sebastián Cancelliere': 8, 'Pascal Senillosa': 2, "Nicolás D'Amorim": 10, 'Fermín Ormaechea': 2, 'Santino Trivellini': 5, 'Ramiro Herrera': 10 },
   ALU: { 'Tomás Bivort': 3, 'Santiago Neyra': 2, 'Santiago Montagner': 9, 'Bautista Canzani': 2, 'Tomás Cubilla': 4, 'Santiago Pernas': 6, 'Franco Cozzi': 2, 'Ignacio Cubilla': 1, 'Rocco Testoni': 2, 'Tobías Wade': 8, 'Santiago González Iglesias': 12 },
   NEW: { 'Jerónimo Ulloa': 2, 'Beltrán Salese': 3, 'Lucas Marguery': 1, 'Alejandro Urtubey': 1, 'Gonzalo Gutiérrez Taboada': 1, 'Faustino Santarelli': 6, 'Santiago Marolda': 6 },
   CASI: { 'Juan Bautista Torres Obeid': 2, 'Ignacio Torrado': 2 },
@@ -410,9 +410,10 @@ export const AJUSTE_TRAYECTORIA: Record<string, Record<string, number>> = {
   CUBA: { 'Santos Cayol': 7, 'Agustín Fraga': 9, 'Joaquín Yakiche': 4, 'Rafael Benedit': 7 },
   TIL: { 'Hipólito San Sebastián': 2, 'Ramiro Berardi': 6, 'Felipe Bares': 3, 'Gastón Martínez Salgado': 2, 'Segundo Tuculet': 2, 'Bautista Santamarina': 4, 'Eliseo Chiavassa': 3, 'Joaquín Tuculet': 12 },
   LPR: { 'Juan Pedro Bernasconi': 10, 'Santino Di Lucca': 4, 'Pedro Addiechi': 4, 'Tomás Suárez Folch': 8 },
-  RBV: { 'Fabrizio Cebron': 8, 'Beltrán Landivar': 4, 'Marcelo Toledo': 5, 'José de la Torre': 3, 'Mateo Camerlinckx': 3, 'Juan Cruz Corso': 8, 'Santiago Cordero': 19, 'Marcos Camerlinckx': 7 },
+  RBV: { 'Fabrizio Cebron': 8, 'Beltrán Landivar': 4, 'Marcelo Toledo': 5, 'José de la Torre': 3, 'Mateo Camerlinckx': 3, 'Juan Cruz Corso': 8, 'Santiago Cordero': 19, 'Marcos Camerlinckx': 10 },
   BCR: { 'Francisco Sluga': 13, 'Tomás Bunge': 8, 'Alfonso Latorre': 9, 'Renzo Zanella': 7 },
   ROS: { 'Jerónimo Gómez Vara': 8, 'Manuel Nogués': 7, 'Bautista Estellés': 8, 'Juan Cruz Bertero': 3, 'Lisandro Dipierri': 10, 'Tomás Cornejo': 5, 'Santiago Vitola': 8 },
+  SLU: { 'Mateo Caffaro': 3, 'Valentino Quattrochi': 4, 'Segundo Blanco Fresco': 5, 'Felipe Hernández': 4, 'Felipe Crispo': 3 },
 };
 
 /**
@@ -481,6 +482,8 @@ export const EDADES_URBA: Record<string, Record<string, number>> = {
     'Ignacio Torrado': 22,
     'Santiago David': 25,
     'Juan Akemeier': 29,
+    'Eugenio Sartori': 29,
+    'Juan Bautista Torres Obeid': 26,
   },
   SIC: {
     'Lucas Rocha': 37,
@@ -578,6 +581,7 @@ export const EDADES_URBA: Record<string, Record<string, number>> = {
     'Martín Aereboe': 29,
     'Facundo Gibert': 29,
     'Felipe Hernández': 28,
+    'Valentino Quattrochi': 23,
   },
 };
 
@@ -599,8 +603,9 @@ export const EDADES_POR_ANIO: Record<string, Record<string, number>> = {
     'Francisco Lascombes': 26,
   },
   CASI: {
-    'Felipe Hileman': 30,
+    'Felipe Hileman': 25,
     'Tomás Phelan': 22,
+    'Pedro Repetto': 22,
   },
   SIC: {
     'Tomás Legarre Matera': 24,
@@ -655,15 +660,17 @@ export const EDADES_POR_ANIO: Record<string, Record<string, number>> = {
   },
   ROS: {
     'Ramiro Rubio': 22,
+    'Bruno Montenegro': 22,
+    'Felipe Rubio': 21,
   },
   SLU: {
     'Benjamín Marban': 26,
-    'Valentino Quattrochi': 24,
     'Felipe Crispo': 21,
     'Santiago Canal': 25,
     'Franco De Gaetano': 20,
   },
   SCI: {
+    'Bautista Liporaci': 22,
     'Agustín Ramírez': 26,
     'Joaquín Lértora': 25,
   },
@@ -712,6 +719,7 @@ export const EDADES_DEDUCIDAS: Record<string, Record<string, number>> = {
   },
   TIL: {
     'Thiago Bassagaisteguy': 26,
+    'Ignacio Guichon': 22,
   },
   LPR: {
     'Carlos Mendieta': 31,
@@ -733,6 +741,7 @@ export const EDADES_DEDUCIDAS: Record<string, Record<string, number>> = {
     'José Cáceres': 25,
     'Lucas Malanos': 32,
     'Matías Malanos': 30,
+    'Juan Cruz Bertero': 22,
   },
   SLU: {
     'Lahuen Argemi': 25,
