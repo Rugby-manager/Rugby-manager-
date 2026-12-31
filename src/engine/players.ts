@@ -340,7 +340,9 @@ export function puedeSerTitular(p: Player | undefined): p is Player {
 }
 
 /** Arma el mejor XV disponible (rápido y "suficientemente bueno"). */
-export function bestXV(club: Club, players: Record<string, Player>, fixed: (string | null)[] = [], puede: (p: Player | undefined) => p is Player = puedeSerTitular): (string | null)[] {
+export function bestXV(club: Club, players: Record<string, Player>, fixed: (string | null)[] = [], disponible: (p: Player | undefined) => p is Player = puedeSerTitular): (string | null)[] {
+  // El castigado no puede ser titular (para medir el nivel del club, que usa otro criterio, no cuenta).
+  const puede = (p: Player | undefined): p is Player => disponible(p) && !(disponible === puedeSerTitular && club.alBanco?.id === p.id);
   const xv: (string | null)[] = Array(15).fill(null);
   const used = new Set<string>();
   fixed.forEach((id, i) => {
@@ -372,7 +374,7 @@ export function bestXV(club: Club, players: Record<string, Player>, fixed: (stri
 
 /** Devuelve el XV listo para jugar: reemplaza lesionados o huecos. */
 export function readyXV(club: Club, players: Record<string, Player>): { xv: (string | null)[]; cambios: number } {
-  const keep = club.xv.map((id) => (id && puedeSerTitular(players[id]) ? id : null));
+  const keep = club.xv.map((id) => (id && puedeSerTitular(players[id]) && club.alBanco?.id !== id ? id : null));
   const cambios = keep.filter((x) => x === null).length;
   const filled = cambios ? bestXV(club, players, keep) : keep;
   return { xv: filled, cambios };

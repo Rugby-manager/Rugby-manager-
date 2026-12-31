@@ -9,6 +9,7 @@ import { logrosPartido, logrosTemporada } from './logros';
 import { chequearRecaidas } from './lesiones';
 import { aplicarAyuda, ponerEnXV, type AyudaInicial } from './ayuda';
 import { eventosVestuario } from './vestuario';
+import { PERIODISTA, notaPeriodista, terminarCastigo } from './periodista';
 import { HINCHADA_INICIAL, hinchadaTrasPartido } from './hinchada';
 import { cerrarPrensa, editarDiario, premiosTemporada } from './diario';
 import { refreshTransferibles, returnLoans } from './loans';
@@ -420,6 +421,9 @@ export function playRound(g: GameState, userResult?: MatchResult): RoundReport {
   // Los Pumas que vuelven a su club (con su propio azar, para no cambiar el resto).
   for (const n of pumasQueVuelven(g, new Rng((rng.s ^ 0x0a7e0a7e) >>> 0 || 15))) addNews(g, n.titulo, n.texto);
   avisarCircuito7(g);
+  // El periodista: con el próximo partido ya definido (con su propio azar, para no cambiar el resto).
+  if (uf) terminarCastigo(g);
+  if (uf && notaPeriodista(g, new Rng((rng.s ^ 0x0a1e3e00) >>> 0 || 11))) addNews(g, `📰 ${PERIODISTA}`, 'Un jugador tuyo habló de más con el periodista. Decidí qué hacer con él.');
   if (userFixture(g)) generarVida(g, rv, fechasLiga(g));
   g.rng = rng.s;
   return report;
@@ -1343,6 +1347,7 @@ function playFriendly(g: GameState, userResult?: MatchResult): RoundReport {
   for (const id of g.clubs[me].plantel) g.players[id].moral = clamp(g.players[id].moral + delta, 20, 100);
   trainAll(g, rng);
   weeklyRecovery(g, [f], rng);
+  terminarCastigo(g);
   if (p.partidos.every((x) => x.result)) {
     p.terminada = true;
     const user = g.clubs[me];

@@ -2,6 +2,7 @@
 import { Rng, clamp } from './rng';
 import { overall } from './players';
 import { ajusteVestuario, esPers } from './personalidad';
+import { describirNota, resolverNota } from './periodista';
 import type { GameState, Player, VestuarioEvento } from './types';
 
 export interface OpcionVestuario {
@@ -14,6 +15,7 @@ const nom = (p: Player) => `${p.nombre} ${p.apellido}`;
 /** Qué dice el evento y qué podés contestar. */
 export function describirEvento(g: GameState, e: VestuarioEvento): { titulo: string; texto: string; opciones: OpcionVestuario[] } {
   const [a, b] = e.players.map((id) => g.players[id]);
+  if (e.tipo === 'periodista') return describirNota(g, e);
   if (e.tipo === 'minutos')
     return {
       titulo: `${a.apellido} quiere jugar más`,
@@ -120,6 +122,7 @@ export function resolverEvento(g: GameState, opcion: number, rng = new Rng(g.rng
   const [a, b] = e.players.map((id) => g.players[id]).filter(Boolean);
   if (!a || a.clubId !== club.id) return 'El asunto se resolvió solo.';
   const mov = (p: Player, d: number) => (p.moral = clamp(p.moral + d, 20, 100));
+  if (e.tipo === 'periodista') return resolverNota(g, a, opcion);
   if (e.tipo === 'minutos') {
     if (opcion === 0) {
       mov(a, 15);

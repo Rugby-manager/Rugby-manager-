@@ -89,3 +89,6 @@ export const APELLIDOS = [
   'Etchart', 'Frías', 'Giménez', 'Irigoyen', 'Lucero', 'Medina', 'Núñez', 'Oviedo', 'Ponce', 'Romero',
   'Sanz', 'Torres', 'Vera', 'Zárate', 'Albornoz', 'Bravo', 'Cornejo', 'Duarte', 'Espósito', 'Fontana',
 ];
+
+/** El que elige la figura de cada partido (nombre que pidió Luca, sin tilde). */
+export const ELIGE_FIGURA = 'Federico Almejun';

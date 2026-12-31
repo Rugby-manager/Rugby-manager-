@@ -1,11 +1,12 @@
 // Ventanas emergentes para los momentos importantes, más el escudo de cada club y la carita del DT.
 import { useState, type ReactNode } from 'react';
 import type { Club, GameState } from '../engine/types';
+import { ELIGE_FIGURA } from '../engine/names';
 import { useGame } from './App';
 import { formatMoney, porAnio } from './common';
 import { describirVida, resolverVida } from '../engine/vida';
 import { describirEvento, resolverEvento } from '../engine/vestuario';
-import { RESPUESTAS_PRENSA, conferenciaPendiente, responderPrensa } from '../engine/diario';
+import { DIARIO_NOMBRE, RESPUESTAS_PRENSA, conferenciaPendiente, responderPrensa } from '../engine/diario';
 import { hacerTercer, opcionesTercer, tercerPendiente } from '../engine/tercer';
 import { SEVEN_NOMBRE, jugarSeven, rechazarSeven, sevenPendiente } from '../engine/seven';
 import { acceptOffer, nombreOfertante, rejectOffer } from '../engine/offers';
@@ -323,9 +324,9 @@ function eventos(g: GameState): Evento[] {
     const d = describirEvento(g, g.vestuario);
     out.push({
       key: `vest-${g.vestuario.id}`,
-      banda: 'Vestuario',
+      banda: g.vestuario.tipo === 'periodista' ? 'Salió en el diario' : 'Vestuario',
       color: '#7b3fb5',
-      icono: '🗣',
+      icono: g.vestuario.tipo === 'periodista' ? '📰' : '🗣',
       titulo: d.titulo,
       club: yo,
       texto: d.texto,
@@ -355,7 +356,7 @@ function eventos(g: GameState): Evento[] {
       icono: '🎤',
       titulo: `Antes de jugar con ${rival.nombre}`,
       club: rival,
-      texto: '"¿Qué le dice a la gente?"',
+      texto: `${ELIGE_FIGURA}, el periodista de ${DIARIO_NOMBRE}, te pregunta: "¿Qué le dice a la gente?"`,
       opciones: RESPUESTAS_PRENSA.map((r, i) => ({ texto: `"${r.texto}"`, sub: r.efecto, hacer: () => responderPrensa(g, i) })),
     });
   }

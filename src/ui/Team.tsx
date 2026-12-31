@@ -57,6 +57,10 @@ export function TeamScreen() {
   };
   /** Para arrancar en el XV: además tiene que llegar a horario. */
   const noArranca = (id: string) => {
+    if (club.alBanco?.id === id) {
+      toast(`${g.players[id].apellido} está castigado: el próximo partido va al banco`);
+      return true;
+    }
     if (lesionado(id)) return true;
     const p = g.players[id];
     if (p.llegaTarde) toast(`${p.apellido} llega para el segundo tiempo: va al banco`);
@@ -502,7 +506,7 @@ function PickPlayer({ slot, onClose, onPick }: { slot: number; onClose: () => vo
   const list = club.plantel
     .map((id) => g.players[id])
     // Solo los que no están en cancha: suplentes y resto del plantel.
-    .filter((p) => !club.xv.includes(p.id))
+    .filter((p) => !club.xv.includes(p.id) && club.alBanco?.id !== p.id)
     .map((p) => ({ p, r: slotRating(p, slot) }))
     .sort((a, b) => (puedeSerTitular(a.p) ? 0 : 1) - (puedeSerTitular(b.p) ? 0 : 1) || b.r - a.r);
   return (
