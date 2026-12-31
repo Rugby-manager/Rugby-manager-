@@ -53,6 +53,14 @@ export function TeamScreen() {
     else if (p.en7) toast(`${p.apellido} está con los Pumas 7 en ${p.en7}`);
     return !isAvailable(p);
   };
+  /** Para entrar al XV: ni lesionado ni castigado por hablar con el periodista. */
+  const noPuedeEntrar = (id: string | null | undefined) => {
+    if (id && club.alBanco?.id === id) {
+      toast(`${g.players[id].apellido} está castigado: el próximo partido va al banco`);
+      return true;
+    }
+    return lesionado(id);
+  };
   const done = (msg: string) => {
     toast(msg);
     setSel(null);
@@ -62,7 +70,7 @@ export function TeamScreen() {
   const swapXVBanco = (i: number, k: number) => {
     const sid = banco[k].id;
     if (!sid) return done('Ese lugar del banco está vacío');
-    if (lesionado(sid)) return;
+    if (noPuedeEntrar(sid)) return;
     const tit = club.xv[i];
     putInBanco(k, tit);
     putInSlot(i, sid);
@@ -85,7 +93,7 @@ export function TeamScreen() {
     }
     if (sel.banco !== undefined) return swapXVBanco(i, sel.banco);
     if (sel.bench) {
-      if (lesionado(sel.bench)) return;
+      if (noPuedeEntrar(sel.bench)) return;
       const out = ape(club.xv[i]);
       putInSlot(i, sel.bench);
       return done(`Entra ${ape(sel.bench)} por ${out}`);
@@ -113,7 +121,7 @@ export function TeamScreen() {
   };
   const tapBench = (id: string) => {
     if (sel?.slot !== undefined) {
-      if (lesionado(id)) return;
+      if (noPuedeEntrar(id)) return;
       const out = ape(club.xv[sel.slot]);
       putInSlot(sel.slot, id);
       return done(`Entra ${ape(id)} por ${out}`);
@@ -492,7 +500,7 @@ function PickPlayer({ slot, onClose, onPick }: { slot: number; onClose: () => vo
   const list = club.plantel
     .map((id) => g.players[id])
     // Solo los que no están en cancha: suplentes y resto del plantel.
-    .filter((p) => !club.xv.includes(p.id))
+    .filter((p) => !club.xv.includes(p.id) && club.alBanco?.id !== p.id)
     .map((p) => ({ p, r: slotRating(p, slot) }))
     .sort((a, b) => (isAvailable(a.p) ? 0 : 1) - (isAvailable(b.p) ? 0 : 1) || b.r - a.r);
   return (

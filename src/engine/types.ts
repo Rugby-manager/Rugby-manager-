@@ -75,6 +75,8 @@ export interface Player {
   conClub?: { clubId: string; partidos: number; tries: number; temporadas: number };
   /** Fecha de la última charla individual con el DT. */
   ultimaCharla?: number;
+  /** Cuántas veces le perdonaste hablar de más con el periodista. */
+  perdones?: number;
   /** Temporada en que ya decidiste dejarlo ir (no te vuelve a avisar del contrato). */
   avisoContrato?: number;
   /** Volvió apurado de una lesión: puede recaer en los próximos partidos. */
@@ -162,6 +164,8 @@ export interface Club {
   xv: (string | null)[];
   /** Banco elegido por el DT (8 lugares: 16 a 23). null = lo completa el ayudante. Sin esto, lo arma solo. */
   banco?: (string | null)[];
+  /** Castigado por hablar con el periodista: no puede ser titular en el próximo partido (y quién ocupa su lugar). */
+  alBanco?: { id: string; slot: number; reemplazo: string | null };
   tactica: Tactics;
   presupuesto: number;
   entrenamiento: Training;
@@ -354,9 +358,12 @@ export interface SeasonRecord {
 
 export interface VestuarioEvento {
   id: string;
-  tipo: 'minutos' | 'irse' | 'pelea' | 'aumento';
+  tipo: 'minutos' | 'irse' | 'pelea' | 'aumento' | 'periodista';
   players: string[];
   round: number;
+  /** Nota del periodista: qué contó y antes de qué partido. */
+  tema?: number;
+  contra?: string;
 }
 
 export interface Edicion {
@@ -394,6 +401,8 @@ export interface GameState {
   diario?: Edicion[];
   /** Algo que pasó en el vestuario y espera tu respuesta. */
   vestuario?: VestuarioEvento | null;
+  /** Cuándo salió la última nota del periodista. */
+  ultimaNota?: { temporada: number; round: number };
   /** Minutos que le prometiste a alguien (tiene que jugar antes de la fecha "hasta"). */
   promesas?: { playerId: string; hasta: number; partidos: number }[];
   /** Conferencia de prensa antes de un partido grande. */

@@ -1,3 +1,4 @@
+import { ELIGE_FIGURA } from '../engine/names';
 import { ofertasVigentes } from '../engine/offers';
 import { describirEvento, resolverEvento } from '../engine/vestuario';
 import { DIARIO_NOMBRE, RESPUESTAS_PRENSA, conferenciaPendiente, responderPrensa } from '../engine/diario';
@@ -911,7 +912,7 @@ function PressConference() {
     <section className="card stack press">
       <h3>🎤 Conferencia de prensa</h3>
       <p className="small" style={{ margin: 0 }}>
-        Antes {motivo}, un periodista de {DIARIO_NOMBRE} te pregunta: <i>"¿Qué le dice a la gente?"</i>
+        Antes {motivo}, {ELIGE_FIGURA}, el periodista de {DIARIO_NOMBRE}, te pregunta: <i>"¿Qué le dice a la gente?"</i>
       </p>
       {RESPUESTAS_PRENSA.map((r, i) => (
         <button
@@ -979,7 +980,7 @@ function VestuarioCard() {
   const d = describirEvento(g, e);
   return (
     <section className="card stack press">
-      <h3>🗣 {d.titulo}</h3>
+      <h3>{e.tipo === 'periodista' ? '📰' : '🗣'} {d.titulo}</h3>
       <p className="small" style={{ margin: 0 }}>{d.texto}</p>
       {d.opciones.map((o, i) => (
         <button

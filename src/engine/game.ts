@@ -9,6 +9,7 @@ import { logrosPartido, logrosTemporada } from './logros';
 import { chequearRecaidas } from './lesiones';
 import { aplicarAyuda, ponerEnXV, type AyudaInicial } from './ayuda';
 import { eventosVestuario } from './vestuario';
+import { PERIODISTA, notaPeriodista, terminarCastigo } from './periodista';
 import { HINCHADA_INICIAL, hinchadaTrasPartido } from './hinchada';
 import { cerrarPrensa, editarDiario, premiosTemporada } from './diario';
 import { refreshTransferibles, returnLoans } from './loans';
@@ -403,6 +404,9 @@ export function playRound(g: GameState, userResult?: MatchResult): RoundReport {
   weeklyRecovery(g, fixtures, rng);
   advanceCalendar(g, rng);
   avisarCircuito7(g);
+  // El periodista: con el próximo partido ya definido (con su propio azar, para no cambiar el resto).
+  if (uf) terminarCastigo(g);
+  if (uf && notaPeriodista(g, new Rng((rng.s ^ 0x0a1e3e00) >>> 0 || 11))) addNews(g, `📰 ${PERIODISTA}`, 'Un jugador tuyo habló de más con el periodista. Decidí qué hacer con él.');
   g.rng = rng.s;
   return report;
 }
@@ -1306,6 +1310,7 @@ function playFriendly(g: GameState, userResult?: MatchResult): RoundReport {
   for (const id of g.clubs[me].plantel) g.players[id].moral = clamp(g.players[id].moral + delta, 20, 100);
   trainAll(g, rng);
   weeklyRecovery(g, [f], rng);
+  terminarCastigo(g);
   if (p.partidos.every((x) => x.result)) {
     p.terminada = true;
     const user = g.clubs[me];
