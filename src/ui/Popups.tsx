@@ -168,7 +168,7 @@ function eventos(g: GameState): Evento[] {
   for (const o of propuestasVigentes(g).filter((x) => !x.vista)) {
     const club = g.clubs[o.clubId];
     const estrella = yo.plantel.map((id) => g.players[id]).find((p) => p?.estrella);
-    const quedan = PROPUESTA_FECHAS - Math.floor(g.round - o.fecha) + 1;
+    const quedan = o.fecha + PROPUESTA_FECHAS - Math.ceil(g.round) + 1;
     if (o.confirmar) {
       out.push({
         key: `dt-${o.clubId}-${o.fecha}-si`,
@@ -201,7 +201,7 @@ function eventos(g: GameState): Evento[] {
       texto: (
         <>
           {isDerby(yo, club) && <><b>¡Es tu clásico rival!</b> </>}
-          Va {puesto}.º en {DIV_NAME[club.division]}. Su mejor XV vale <b>{Math.round(teamAverage(club, g.players))}</b> (el tuyo, {Math.round(teamAverage(yo, g.players))}).
+          Va {puesto}.º en {club.division === 'A' ? 'el ' : 'la '}{DIV_NAME[club.division]}. Su mejor XV vale <b>{Math.round(teamAverage(club, g.players))}</b> (el tuyo, {Math.round(teamAverage(yo, g.players))}).
           <br />
           Te piden: <b>{makeObjective(g, club).texto.toLowerCase()}</b>.
           <br />
