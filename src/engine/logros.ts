@@ -1,3 +1,4 @@
+import { deudaBanco } from './banco';
 // Logros del DT y Salón de la Fama del club.
 import { isDerby } from './extras';
 import { POS_LABEL } from './players';
@@ -67,7 +68,7 @@ export function logrosPartido(g: GameState, f: Fixture): Logro[] {
   if (dt.partidos >= 50) dar(g, 'dt50', nuevos);
   if (dt.partidos >= 150) dar(g, 'dt150', nuevos);
   const c = g.clubs[me];
-  if (c.presupuesto >= 100_000_000) dar(g, 'caja100', nuevos);
+  if (c.presupuesto - deudaBanco(c) >= 100_000_000) dar(g, 'caja100', nuevos);
   if ((c.hinchada ?? 0) >= 90) dar(g, 'hinchada90', nuevos);
   return nuevos;
 }
@@ -76,7 +77,9 @@ export function logrosPartido(g: GameState, f: Fixture): Logro[] {
 export function logrosSueltos(g: GameState): Logro[] {
   const nuevos: Logro[] = [];
   if (g.seven?.campeon && g.seven.temporada === g.temporada) dar(g, 'seven', nuevos);
-  if (g.clubs[g.userClubId]?.presupuesto >= 100_000_000) dar(g, 'caja100', nuevos);
+  const club = g.clubs[g.userClubId];
+  // La plata prestada por el banco no cuenta.
+  if (club && club.presupuesto - deudaBanco(club) >= 100_000_000) dar(g, 'caja100', nuevos);
   return nuevos;
 }
 
