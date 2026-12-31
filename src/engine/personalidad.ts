@@ -38,7 +38,7 @@ export function conflictivosEnojados(g: GameState): Player[] {
   const xv = new Set(club.xv);
   return club.plantel
     .map((id) => g.players[id])
-    .filter((p) => esPers(p, 'conflictivo') && !p.prestamo && (p.moral < 55 || (!xv.has(p.id) && p.lesion === 0 && !p.en7)));
+    .filter((p) => esPers(p, 'conflictivo') && !p.prestamo && (p.moral < 55 || (!xv.has(p.id) && p.lesion === 0 && !p.en7 && !p.ausente)));
 }
 
 /** Líderes que están en el XV (como mucho cuentan 3). */

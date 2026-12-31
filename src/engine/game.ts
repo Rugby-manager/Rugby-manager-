@@ -20,6 +20,7 @@ import { avanzarHasta, fechaClub, finDeTemporadaSel, inicioTemporadaSel, nuevaTe
 import { rondaVentana } from './calendario';
 import { pumasQueVuelven } from './pumas';
 import { actualizarCircuito7, sumarPumas7 } from './circuito7';
+import { describirVida, generarVida, limpiarVida, pasarFechaVida, vencerVida } from './vida';
 import { corregirEdades, corregirTrayectorias, FECHAS_TOP14, pasarATop14, plantelUrba } from './top14';
 import { Rng, clamp } from './rng';
 import { CLUB_SEEDS, CLUB_SEEDS_C, CLUB_SEEDS_URBA, type ClubSeed } from './names';
@@ -277,6 +278,14 @@ export function userFixture(g: GameState, round = g.round) {
   return roundFixtures(g, round).find((f) => f.home === g.userClubId || f.away === g.userClubId);
 }
 
+/** Si jugás sin contestarle al que avisó que no viene, se va nomás. */
+function cerrarVida(g: GameState) {
+  if (preseasonPending(g) || !g.vida?.evento) return;
+  const d = describirVida(g, g.vida.evento);
+  const t = vencerVida(g);
+  if (t) addNews(g, `${d.icono} ${d.banda}`, `No contestaste. ${t}`);
+}
+
 /** Los Pumas 7 se van o vuelven según el día, y te avisa si son tuyos. */
 export function avisarCircuito7(g: GameState) {
   const n = actualizarCircuito7(g);
@@ -302,6 +311,7 @@ export function startUserMatch(g: GameState): { fixture: Fixture; live: LiveMatc
   if (g.phase === 'fin' || g.career?.despedido) return null;
   const f = userFixture(g);
   if (!f || f.result) return null;
+  cerrarVida(g);
   prepareLineups(g);
   const home = g.clubs[f.home];
   const away = g.clubs[f.away];
@@ -332,6 +342,7 @@ export function playRound(g: GameState, userResult?: MatchResult): RoundReport {
     addNews(g, 'La directiva eligió sponsor', `Como no elegiste, la comisión directiva firmó con ${nombre}.`);
   }
   saldarGastos(g);
+  cerrarVida(g);
   prepareLineups(g);
   const fixtures = roundFixtures(g);
   let autoCambios = 0;
@@ -402,10 +413,14 @@ export function playRound(g: GameState, userResult?: MatchResult): RoundReport {
   if (campana) addNews(g, '🗳 Elecciones en el club', campana);
   const report: RoundReport = { round: g.round, fixtures, userFixture: fixtures.find((f) => f.home === user.id || f.away === user.id), autoCambios };
   weeklyRecovery(g, fixtures, rng);
+  // Casamientos, viajes y finales (con su propio azar, para no cambiar el resto).
+  const rv = new Rng((rng.s ^ 0x0ca5a000) >>> 0 || 5);
+  if (Number.isInteger(g.round)) for (const t of pasarFechaVida(g, rv)) addNews(g, '📚 Rindió el final', t);
   advanceCalendar(g, rng);
   // Los Pumas que vuelven a su club (con su propio azar, para no cambiar el resto).
   for (const n of pumasQueVuelven(g, new Rng((rng.s ^ 0x0a7e0a7e) >>> 0 || 15))) addNews(g, n.titulo, n.texto);
   avisarCircuito7(g);
+  if (userFixture(g)) generarVida(g, rv, fechasLiga(g));
   g.rng = rng.s;
   return report;
 }
@@ -681,6 +696,7 @@ export function promoAggregate(g: GameState, cual: 'A' | 'C' = 'A', serie = 0) {
 }
 
 function closeSeason(g: GameState, rng: Rng) {
+  limpiarVida(g);
   const tA = standings(g, 'A');
   const tB = standings(g, 'B');
   const final = g.fixtures.find((f) => f.comp === 'FINAL')!;

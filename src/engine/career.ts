@@ -360,6 +360,7 @@ export function switchClub(g: GameState, clubId: string) {
   old.cuentaAnual = undefined;
   g.ofertas = [];
   g.vestuario = null;
+  if (g.vida) g.vida.evento = null;
   g.promesas = [];
   g.userClubId = clubId;
   g.clubs[clubId].hinchada ??= 55;
