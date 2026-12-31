@@ -331,15 +331,15 @@ export const MIN_BY_POS: Record<Pos, number> = {
 const PICK_ORDER = [8, 9, 1, 14, 0, 2, 3, 4, 7, 5, 6, 11, 12, 10, 13];
 
 export function isAvailable(p: Player | undefined): p is Player {
-  return !!p && p.lesion === 0;
+  return !!p && p.lesion === 0 && !p.en7;
 }
 
 /** Arma el mejor XV disponible (rápido y "suficientemente bueno"). */
-export function bestXV(club: Club, players: Record<string, Player>, fixed: (string | null)[] = []): (string | null)[] {
+export function bestXV(club: Club, players: Record<string, Player>, fixed: (string | null)[] = [], puede: (p: Player | undefined) => p is Player = isAvailable): (string | null)[] {
   const xv: (string | null)[] = Array(15).fill(null);
   const used = new Set<string>();
   fixed.forEach((id, i) => {
-    if (id && isAvailable(players[id]) && !used.has(id)) {
+    if (id && puede(players[id]) && !used.has(id)) {
       xv[i] = id;
       used.add(id);
     }
@@ -351,7 +351,7 @@ export function bestXV(club: Club, players: Record<string, Player>, fixed: (stri
     for (const id of club.plantel) {
       if (used.has(id)) continue;
       const p = players[id];
-      if (!isAvailable(p)) continue;
+      if (!puede(p)) continue;
       // Preferimos jugadores del puesto aunque otro rinda un poquito más.
       const r = slotRating(p, i) + (p.pos === SHIRT_POS[i] ? 3 : p.pos2?.includes(SHIRT_POS[i]) ? 1.5 : 0);
       if (r > bestR) {
@@ -374,7 +374,8 @@ export function readyXV(club: Club, players: Record<string, Player>): { xv: (str
 }
 
 export function teamAverage(club: Club, players: Record<string, Player>): number {
-  const xv = bestXV(club, players);
+  // El nivel del club no cambia porque los Pumas 7 estén unos días de viaje.
+  const xv = bestXV(club, players, [], (p): p is Player => !!p && p.lesion === 0);
   const vals = xv.filter(Boolean).map((id) => overall(players[id!]));
   return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : 0;
 }

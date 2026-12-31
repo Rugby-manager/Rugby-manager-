@@ -1,4 +1,5 @@
 import { isDerby } from '../src/engine/extras';
+import { PUMAS7 } from '../src/engine/circuito7';
 import { describe, it, expect } from 'vitest';
 import { createGame, playRound, startNextSeason, startUserMatch, migrate } from '../src/engine/game';
 import { buyPlayer, canBuy, canSell, freeAgents, sellPlayer, askingPrice, salePrice, MAX_SQUAD, MIN_SQUAD } from '../src/engine/market';
@@ -13,7 +14,7 @@ import type { GameState } from '../src/engine/types';
 describe('mercado de pases', () => {
   it('hay jugadores libres y los precios tienen sentido', () => {
     const g = createGame({ seed: 11 });
-    expect(freeAgents(g).length).toBe(30);
+    expect(freeAgents(g).length).toBe(30 + PUMAS7.length);
     const p = Object.values(g.players).find((x) => x.clubId && overall(x) >= 68 && overall(x) <= 72)!;
     expect(marketValue(p)).toBeGreaterThan(20_000_000);
     expect(marketValue(p)).toBeLessThan(90_000_000);
@@ -183,7 +184,7 @@ describe('partidas viejas', () => {
     }
     for (const p of Object.values(old.players) as any[]) delete p.ovrInicio;
     const m = migrate(old);
-    expect(m.version).toBe(33);
+    expect(m.version).toBe(34);
     expect(m.libres.length).toBeGreaterThan(0);
     expect(m.clubs[m.userClubId].presupuesto).toBeGreaterThan(0);
     while (m.phase !== 'fin') playRound(m);
@@ -210,7 +211,7 @@ describe('partidas viejas', () => {
     }
     old.fixtures = old.fixtures.filter((f: any) => f.comp !== 'C');
     const m = migrate(old);
-    expect(m.version).toBe(33);
+    expect(m.version).toBe(34);
     expect(Object.values(m.clubs).filter((c) => c.division === 'C').length).toBe(10);
     expect(m.fixtures.some((f) => f.comp === 'C')).toBe(false);
     // Galera RC quedó en la A y Uvita bajó a la C.
@@ -231,7 +232,7 @@ describe('partidas viejas', () => {
     delete old.clubs.c0.codigo;
     delete old.clubs.c4.codigo;
     const m = migrate(old);
-    expect(m.version).toBe(33);
+    expect(m.version).toBe(34);
     expect(m.clubs.c0.nombre).toBe('Club Lobos de Mar');
     expect(m.clubs.c0.corto).toBe('LOB');
     expect(m.clubs.c4.nombre).toBe('Lagartos RC');

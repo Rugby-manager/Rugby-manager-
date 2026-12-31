@@ -2,6 +2,7 @@ import { ofertasVigentes } from '../engine/offers';
 import { describirEvento, resolverEvento } from '../engine/vestuario';
 import { DIARIO_NOMBRE, RESPUESTAS_PRENSA, conferenciaPendiente, responderPrensa } from '../engine/diario';
 import { preseasonPending, skipPreseason } from '../engine/preseason';
+import { etapaActual, vuelta } from '../engine/circuito7';
 import { hacerTercer, opcionesTercer, tercerPendiente } from '../engine/tercer';
 import { PLANES_POST, destinoGira, elegirPostemporada } from '../engine/postemporada';
 import { DecisionM19 } from './Cantera';
@@ -15,7 +16,7 @@ import { roundName } from '../engine/cup';
 import { IcoLibro, IcoPelota, IcoPesas, IcoCaja, IcoCamisetas, IcoContrato, IcoCopa, IcoDiario, IcoEntrada, IcoEstadio, IcoFormacion, IcoMarcador, IcoRival, IcoSilbato, IcoTabla, IcoTactica, IcoCalendario, IcoBandera } from './icons';
 import { useGame } from './App';
 import { FichaDT, PopupEventos } from './Popups';
-import { choosePreseason, COMP_NAME, DIV_NAME, matchWinner, playRound, promoSeries, standings, startNextSeason, startUserMatch, userFixture, type RoundReport } from '../engine/game';
+import { avisarCircuito7, choosePreseason, COMP_NAME, DIV_NAME, matchWinner, playRound, promoSeries, standings, startNextSeason, startUserMatch, userFixture, type RoundReport } from '../engine/game';
 import { bestXV, overall, posText, readyXV, slotRating } from '../engine/players';
 import { ClubJersey, Ovr, Sheet, Stars, formatMoney } from './common';
 import { staffEstrellas } from '../engine/club';
@@ -173,6 +174,11 @@ export function HomeScreen() {
       {club.plantel.some((id) => g.players[id].lesion > 0) && (
         <button className="notice block-notice" onClick={() => go('plantel', 'lesionados')}>
           🩹 Lesionados: {club.plantel.map((id) => g.players[id]).filter((p) => p.lesion > 0).map((p) => `${p.apellido} (${p.lesion} ${p.lesion === 1 ? 'fecha' : 'fechas'})`).join(', ')}.
+        </button>
+      )}
+      {club.plantel.some((id) => g.players[id].en7) && (
+        <button className="notice block-notice" onClick={() => go('plantel')}>
+          ✈️ Con los Pumas 7 en {etapaActual(g)?.sede}: {club.plantel.map((id) => g.players[id]).filter((p) => p.en7).map((p) => p.apellido).join(', ')}. {vuelta(g)}
         </button>
       )}
       {club.presupuesto < 0 && (
@@ -809,8 +815,10 @@ function PreseasonPicker() {
   const p = g.pretemporada!;
   const user = g.clubs[g.userClubId];
   const elegir = async (i: number | null) => {
-    if (i === null) skipPreseason(g);
-    else choosePreseason(g, i);
+    if (i === null) {
+      skipPreseason(g);
+      avisarCircuito7(g);
+    } else choosePreseason(g, i);
     refresh();
     await saveNow();
     window.scrollTo(0, 0);

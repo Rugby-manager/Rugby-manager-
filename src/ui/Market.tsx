@@ -51,8 +51,8 @@ export function MarketScreen() {
   const precio = (p: Player) => (mode === 'vender' ? salePrice(p, g) : mode === 'prestamos' ? costoPrestamo(p) : askingPrice(p, g));
   const conClub = mode === 'comprar' || mode === 'transferibles' || mode === 'prestamos';
   const buscando = f.nombre.trim() !== '';
-  const filtros: Filtros = conClub ? f : { ...f, club: null };
-  const hayFiltros = buscando || !!filtros.club || f.pos !== 'ALL' || f.edad !== 'all';
+  const filtros: Filtros = conClub ? { ...f, pumas7: false } : { ...f, club: null, pumas7: mode === 'libres' && f.pumas7 };
+  const hayFiltros = buscando || !!filtros.pumas7 || !!filtros.club || f.pos !== 'ALL' || f.edad !== 'all';
   const base = deModo(mode);
   const encontrados = ordenar(filtrar(base, filtros), orden ?? (mode === 'vender' ? 'puesto' : 'media'), precio);
   const alcanza = (p: Player) => mode === 'vender' || precio(p) <= user.presupuesto;
@@ -134,6 +134,11 @@ export function MarketScreen() {
           <div className="mk-res small">
             <b aria-live="polite">{list.length === 1 ? '1 jugador' : `${list.length} jugadores`}</b>
             {hayFiltros && <button className="chip" onClick={() => { setF(SIN_FILTROS); setSoloPago(null); setLimit(40); }}>Borrar</button>}
+            {mode === 'libres' && (
+              <button className="chip" aria-pressed={!!f.pumas7} onClick={() => cambiar({ pumas7: !f.pumas7 })}>
+                Pumas 7
+              </button>
+            )}
             {mode === 'comprar' && (
               <button className="chip" aria-pressed={soloPuedo} onClick={() => { setSoloPago(!soloPuedo); setLimit(40); }}>
                 Los que puedo pagar
@@ -162,6 +167,7 @@ export function MarketScreen() {
                       <div className="small muted">
                         {club && mode !== 'vender' && <div className="mk-club">{club.nombre}</div>}
                         {posText(p)} · {p.edad} años
+                        {p.pumas7 ? ' · 🇦🇷 Pumas 7' : ''}
                         {p.transferible && mode === 'vender' ? ' · 🏷️ transferible' : ''}
                         {p.listaPrestamo && mode === 'vender' ? ' · 🔁 lista de préstamos' : ''}
                         {p.prestamo && mode === 'vender' ? ' · a préstamo' : ''}
@@ -191,7 +197,7 @@ export function MarketScreen() {
         <summary>¿Cómo funciona esta sección?</summary>
         <p style={{ margin: '4px 0 0' }}>
         {mode === 'comprar' && 'Jugadores de otros clubes. Piden un 85% de lo que valen y siempre te los venden si te alcanza la plata.'}
-        {mode === 'libres' && 'Jugadores sin club. Solo pagás una prima por firmar (el 20% de lo que valen) y siempre hay algunos buenos. La lista se renueva cada temporada.'}
+        {mode === 'libres' && 'Jugadores sin club. Solo pagás una prima por firmar (el 20% de lo que valen) y siempre hay algunos buenos. También están los Pumas 7, que se van cuando hay circuito de seven y después vuelven. La lista se renueva cada temporada.'}
         {mode === 'transferibles' && 'Jugadores que sus clubes ponen en venta porque les sobran. Salen más baratos que en Comprar (menos de lo que valen). La lista cambia cada 3 fechas.'}
         {mode === 'prestamos' && 'Jugadores que sus clubes prestan hasta fin de temporada. Pagás el 10% de lo que valen más su sueldo, y después vuelven a su club.'}
         {mode === 'vender' && `Tocá a un jugador para venderlo al instante (te pagan el 80% de lo que vale), ponerlo transferible (te llegan más ofertas) o cederlo a préstamo. Tenés ${user.plantel.length} jugadores (mínimo 23, máximo ${MAX_SQUAD}).`}
@@ -202,7 +208,7 @@ export function MarketScreen() {
       {elegirClub && (
         <ElegirClub
           valor={f.club}
-          cuantos={(id) => filtrar(base, { ...f, club: id }).length}
+          cuantos={(id) => filtrar(base, { ...filtros, club: id }).length}
           onClose={() => setElegirClub(false)}
           onPick={(club) => { cambiar({ club }); setElegirClub(false); }}
         />

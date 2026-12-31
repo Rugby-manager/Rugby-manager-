@@ -1,5 +1,6 @@
 // La primera división es el Top 14 de la URBA: planteles reales y el pase de las partidas viejas.
 import { addClub, divisionClubs } from './game';
+import { marcarPumas7 } from './circuito7';
 import { CLUB_SEEDS_URBA } from './names';
 import { assignDorsal, ATTR_KEYS, generatePlayer, overall, ratingAs } from './players';
 import type { Rng } from './rng';
@@ -103,5 +104,6 @@ export function pasarATop14(g: GameState, rng: Rng): string {
   const lugaresB = CLUBES_B - (enA || user.division === 'B' ? 1 : 0);
   orden.forEach((c, i) => (c.division = i < lugaresB ? 'B' : 'C'));
   g.fechas = FECHAS_TOP14;
+  marcarPumas7(g);
   return `La primera división ahora es el Top 14, con los clubes y jugadores de la URBA, y la liga tiene ${FECHAS_TOP14} fechas. Los clubes que estaban en Primera siguen en el juego: pasaron a la Primera B.${enA ? ` ${user.nombre} se ganó su lugar y juega el Top 14; San Cirano arranca en la B.` : ''}`;
 }

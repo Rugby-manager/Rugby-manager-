@@ -4,6 +4,7 @@ import { PERSONALIDAD } from '../engine/personalidad';
 import { useEffect, useState } from 'react';
 import { renew, renewalDemand } from '../engine/club';
 import { useGame } from './App';
+import { fechasSin7, vuelta } from '../engine/circuito7';
 import { GestionBox } from './Gestion';
 import { ENERGIA_FRESCO, ATTR_DESC, ATTR_GROUPS, ATTR_KEYS, ATTR_LABEL, POS_LABEL, POS_ORDER, W, marketValue, SHIRT_POS, bancoEfectivo, desglose, motivosTexto, overall, posText } from '../engine/players';
 import { Ovr, Seg, Sheet, Stars, formatMoney, ovrColor, porAnio, toStars } from './common';
@@ -109,10 +110,10 @@ function PlanBoard({ club, onChange }: { club: Club; onChange: () => void }) {
           const plan = x.entreno ?? t.foco;
           const up = subas.get(x.id) ?? 0;
           return (
-            <button key={x.id} className={`plancard ${x.entreno ? 'propio' : ''}`} onClick={() => setEdit(x.id)} style={{ opacity: x.lesion > 0 ? 0.55 : 1 }}>
+            <button key={x.id} className={`plancard ${x.entreno ? 'propio' : ''}`} onClick={() => setEdit(x.id)} style={{ opacity: x.lesion > 0 || x.en7 ? 0.55 : 1 }}>
               <span className="pc-dor num">{x.dorsal || '–'}</span>
               <span className="pc-main">
-                <b>{x.estrella ? '⭐ ' : ''}{x.apellido}{x.lesion > 0 ? ' ✚' : ''}</b>
+                <b>{x.estrella ? '⭐ ' : ''}{x.apellido}{x.lesion > 0 ? ' ✚' : x.en7 ? ' ✈️' : ''}</b>
                 <small>
                   {POS_LABEL[x.pos]} · {x.edad} años
                 </small>
@@ -227,6 +228,8 @@ export function SquadScreen() {
                     <small>
                       {p.lesion > 0 ? (
                         <span className="mal">✚ {p.lesion} {p.lesion === 1 ? 'fecha' : 'fechas'}</span>
+                      ) : p.en7 ? (
+                        <span className="mal">✈️ Pumas 7</span>
                       ) : shirt !== undefined ? (
                         <span className="tit">Titular {shirt + 1}</span>
                       ) : banco.has(p.id) ? (
@@ -394,6 +397,11 @@ export function PlayerSheet({ g, p, onClose, action, top, onTrain }: { g: GameSt
       {p.lesion > 0 && (
         <div className="notice">
           🩹 Lesionado: <b>{p.lesionTipo ?? 'lesión'}</b>. Le {p.lesion === 1 ? 'falta 1 fecha' : `faltan ${p.lesion} fechas`} para volver.
+        </div>
+      )}
+      {p.pumas7 && (
+        <div className="notice">
+          {p.en7 ? <>✈️ Está con los Pumas 7 en <b>{p.en7}</b>. {vuelta(g)}</> : <>🇦🇷 Juega en los Pumas 7: cuando hay circuito de seven se va y después vuelve. Esta temporada se pierde las fechas {fechasSin7(g).join(', ')}.</>}
         </div>
       )}
       {p.prestamo && <div className="small muted">A préstamo: es de {g.clubs[p.prestamo.clubId]?.nombre} y {hastaTexto(g, p)}.</div>}
