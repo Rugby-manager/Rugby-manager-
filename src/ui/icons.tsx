@@ -183,6 +183,17 @@ export const IcoLibro = (p: P) => (
   </Svg>
 );
 
+export const IcoBanco = (p: P) => (
+  <Svg {...p}>
+    <path d="M4 18L24 6l20 12z" fill="#ffcc1a" />
+    <rect x="9" y="20" width="6" height="16" fill="#ffffff" />
+    <rect x="21" y="20" width="6" height="16" fill="#ffffff" />
+    <rect x="33" y="20" width="6" height="16" fill="#ffffff" />
+    <rect x="4" y="36" width="40" height="6" rx="1" fill="#2a5bd7" />
+    <circle cx="24" cy="13.5" r="2.4" fill="#26904a" strokeWidth="1.4" />
+  </Svg>
+);
+
 export const IcoPelota = (p: P) => (
   <Svg {...p}>
     <ellipse cx="24" cy="24" rx="19" ry="12" transform="rotate(-30 24 24)" fill="#a5682a" />
