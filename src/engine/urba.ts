@@ -397,8 +397,7 @@ export const PLANTELES_URBA: Record<string, JugadorUrba[]> = {
 };
 
 /**
- * Edades publicadas, a fin de 2026 (It's Rugby, Americas Rugby News, guías de Los Pumitas de la UAR, ESPN y La Nación).
- * El que no está acá no tiene edad publicada y se la estima el juego.
+ * Edades publicadas, a fin de 2026 (It's Rugby, Americas Rugby News, guías de Los Pumitas de la UAR, ESPN, La Nación y diarios locales).
  */
 export const EDADES_URBA: Record<string, Record<string, number>> = {
   HIN: {
@@ -430,6 +429,12 @@ export const EDADES_URBA: Record<string, Record<string, number>> = {
     'Bautista Vidal': 24,
     'Manuel Mora': 41,
     'Santiago González Iglesias': 38,
+    'Federico Lucca Ibos': 32,
+    'Joaquín Díaz Luzzi': 31,
+    'Patricio Anderson': 30,
+    'Tomás Bivort': 29,
+    'Santiago Alduncin': 30,
+    'Ignacio Cubilla': 24,
   },
   NEW: {
     'Luciano Borio': 38,
@@ -470,6 +475,7 @@ export const EDADES_URBA: Record<string, Record<string, number>> = {
     'Mateo Albanese': 24,
     'Carlos Pirán': 29,
     'Bernabé López Fleming': 25,
+    'Marcos Piccinini': 33,
   },
   BAC: {
     'Francisco Lusarreta': 25,
@@ -505,6 +511,7 @@ export const EDADES_URBA: Record<string, Record<string, number>> = {
     'Eliseo Chiavassa': 23,
     'Felipe Bares': 23,
     'Bautista Santamarina': 29,
+    'Martín Leiva': 24,
   },
   LPR: {
     'Ariel del Cerro': 32,
@@ -549,6 +556,170 @@ export const EDADES_URBA: Record<string, Record<string, number>> = {
     'Facundo Gibert': 29,
     'Felipe Hernández': 28,
   },
+};
+
+/**
+ * Edades a fin de 2026 sacadas del año de nacimiento: listas juveniles por categoría de la URBA y la UAR, o la camada publicada.
+ * Pueden errar por un año.
+ */
+export const EDADES_POR_ANIO: Record<string, Record<string, number>> = {
+  ALU: {
+    'Rocco Testoni': 21,
+    'Máximo Lamelas': 23,
+  },
+  NEW: {
+    'Fermín Perkins': 26,
+    'Cruz Ulloa': 26,
+    'Rodrigo Díaz de Vivar': 26,
+    'Beltrán Salese': 25,
+    'Benjamín Lanfranco': 26,
+    'Francisco Lascombes': 26,
+  },
+  CASI: {
+    'Felipe Hileman': 30,
+    'Tomás Phelan': 22,
+  },
+  SIC: {
+    'Tomás Legarre Matera': 24,
+    'Ciro Plorutti': 24,
+    'Ignacio Pietranera': 24,
+    'Agustín García Herdt': 21,
+    'Ignacio Noel': 27,
+    'Franco Delger': 24,
+    'Agustín Sascaro': 23,
+    'Nicanor Acosta': 23,
+  },
+  BAC: {
+    'Francisco Gradin': 25,
+    'Augusto Vaccarino': 27,
+    'Félix Ceñal': 25,
+    'Pedro Arana': 25,
+    'Pedro Tramezzani': 21,
+  },
+  CUBA: {
+    'Juan Pedro Garoby': 25,
+    'Pedro Castro Nevares': 25,
+    'Agustín Peres': 20,
+  },
+  TIL: {
+    'Facundo Maffei': 25,
+    'Marcos Albina': 24,
+    'Luciano Torboli': 21,
+    'Tomás Vardé': 21,
+    'Isidro Cortés': 21,
+  },
+  LPR: {
+    'Ignacio Luna': 25,
+    'Martín Patat': 27,
+    'Manuel Arteche': 24,
+    'Luca Juliano': 24,
+    'Juan Francisco Soto': 24,
+    'Gino Festa': 19,
+    'Manuel de la Fuente': 22,
+    'Francisco Paz Rizzoli': 22,
+    'Francisco Ringuelet': 22,
+    'Segundo Pineda': 24,
+  },
+  RBV: {
+    'Felipe Galli': 26,
+    'Mateo Camerlinckx': 25,
+  },
+  BCR: {
+    'Mateo Capalbo': 26,
+    'Tomás Gallo': 25,
+    'Ramiro Costa': 26,
+    'Agustín Lamensa': 27,
+  },
+  SLU: {
+    'Benjamín Marban': 26,
+    'Valentino Quattrochi': 24,
+    'Felipe Crispo': 21,
+    'Santiago Canal': 25,
+  },
   SCI: {
+    'Agustín Ramírez': 26,
+    'Joaquín Lértora': 25,
   },
 };
+
+/**
+ * Edades deducidas, no publicadas: año de debut en la primera del club (se cuentan 20 años) o rango de edad de una nota.
+ * Pueden errar por dos o tres años.
+ */
+export const EDADES_DEDUCIDAS: Record<string, Record<string, number>> = {
+  HIN: {
+    'Juan Comolli': 29,
+    'Santino Trivellini': 21,
+  },
+  ALU: {
+    'Franco Cozzi': 36,
+    'Antonio Wagener': 22,
+  },
+  NEW: {
+    'Florencio Llerena': 34,
+    'Tomás Keena': 32,
+    'Justo Ortiz Basualdo': 28,
+    'Manuel Lozano': 29,
+    'Alejandro Urtubey': 29,
+    'Mateo Montoya': 25,
+  },
+  CASI: {
+    'Luis Briatore': 30,
+    'Benjamín Rocca Rivarola': 24,
+  },
+  SIC: {
+    'Santos Rubio': 30,
+    'Jacinto Campbell': 25,
+  },
+  BAC: {
+    'Theo Blacksley': 26,
+    'Juan Brescia': 26,
+    'Mateo Gasparotti': 24,
+  },
+  CUBA: {
+    'Santiago Uriarte': 35,
+    'Segundo Pisani': 31,
+    'Bautista Casaurang': 26,
+    'Tomás Anderlic': 25,
+    'Esteban Iribarne': 25,
+  },
+  TIL: {
+    'Thiago Bassagaisteguy': 26,
+  },
+  LPR: {
+    'Carlos Mendieta': 31,
+  },
+  RBV: {
+    'Beltrán Landivar': 26,
+    'Marcos Joseph': 29,
+    'Tomás Barbaccia': 29,
+    'Valentín Sanguinetti': 22,
+  },
+  BCR: {
+    'Tomás Rosasco': 26,
+    'Blas Coria': 26,
+    'Nicolás Pizzo': 25,
+    'Mateo Freire': 24,
+  },
+  ROS: {
+    'Santiago Casals': 33,
+    'José Cáceres': 25,
+    'Lucas Malanos': 32,
+    'Matías Malanos': 30,
+  },
+  SLU: {
+    'Lahuen Argemi': 25,
+  },
+  SCI: {
+    'Nicolás Sánchez': 30,
+    'Santiago Taborda': 25,
+    'Juan Ignacio Sánchez': 25,
+    'Juan Antonio Romano': 25,
+    'Patricio Crovella': 25,
+    'Ramiro Fasano': 25,
+  },
+};
+
+/** Edad a fin de 2026: publicada, por año de nacimiento o deducida. Sin dato, la estima el juego. */
+export const edadUrba = (club: string, nombre: string): number | undefined =>
+  EDADES_URBA[club]?.[nombre] ?? EDADES_POR_ANIO[club]?.[nombre] ?? EDADES_DEDUCIDAS[club]?.[nombre];

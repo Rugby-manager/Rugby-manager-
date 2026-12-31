@@ -36,7 +36,7 @@ import type {
   Club, Comp, DivId, Fixture, GameState, MatchResult, Player, Pos, SeasonRecord, StandingRow, Tactics,
 } from './types';
 
-export const SAVE_VERSION = 31;
+export const SAVE_VERSION = 32;
 /** Cuántas fechas tiene la liga esta temporada (26 con el Top 14; las temporadas viejas, 18). */
 export const fechasLiga = (g: Pick<GameState, 'fechas'>) => g.fechas ?? 18;
 /** La última ronda del año: la final y la vuelta de los repechajes. */
@@ -1215,6 +1215,11 @@ export function migrate(g: GameState): GameState {
     const s = CLUB_SEEDS_URBA.find((x) => x.codigo === 'U-BCR')!;
     for (const c of Object.values(g.clubs)) if (c.codigo === s.codigo) Object.assign(c, { colores: s.colores, patron: s.patron });
     g.version = 31;
+  }
+  if (g.version < 32) {
+    // Luca: más edades de la URBA (publicadas, por año de nacimiento o deducidas del debut).
+    corregirEdades(g);
+    g.version = 32;
   }
   // Presupuesto anual: las partidas viejas arman el presupuesto de lo que queda de la temporada.
   saldarGastos(g);

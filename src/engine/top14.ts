@@ -4,7 +4,7 @@ import { CLUB_SEEDS_URBA } from './names';
 import { assignDorsal, generatePlayer, overall, ratingAs } from './players';
 import type { Rng } from './rng';
 import type { Club, GameState, Pos } from './types';
-import { EDADES_URBA, PLANTELES_URBA } from './urba';
+import { edadUrba, PLANTELES_URBA } from './urba';
 
 export const FECHAS_TOP14 = 26;
 export const CLUBES_TOP14 = 14;
@@ -17,7 +17,7 @@ export function plantelUrba(g: GameState, rng: Rng, club: Club, nuevoId: () => s
   const lista = PLANTELES_URBA[clave];
   if (!lista) return null;
   for (const [nombre, apellido, pos, pos2, nivel, capitan] of lista) {
-    const p = generatePlayer(rng, nuevoId(), pos, club.reputacion + nivel + rng.normal(0, 2), EDADES_URBA[clave]?.[`${nombre} ${apellido}`]);
+    const p = generatePlayer(rng, nuevoId(), pos, club.reputacion + nivel + rng.normal(0, 2), edadUrba(clave, `${nombre} ${apellido}`));
     Object.assign(p, { nombre, apellido, pos2: [...pos2], clubId: club.id });
     if (capitan) {
       p.attrs.liderazgo = Math.max(p.attrs.liderazgo, 88);
@@ -42,7 +42,7 @@ export function corregirEdades(g: GameState) {
   const reales = new Map<string, number>();
   for (const [clave, lista] of Object.entries(PLANTELES_URBA))
     for (const [nombre, apellido, pos] of lista) {
-      const edad = EDADES_URBA[clave]?.[`${nombre} ${apellido}`];
+      const edad = edadUrba(clave, `${nombre} ${apellido}`);
       if (edad) reales.set(`${nombre} ${apellido}|${pos}`, edad);
     }
   for (const p of Object.values(g.players)) {

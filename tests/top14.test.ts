@@ -4,7 +4,7 @@ import { createGame, divisionClubs, fechasLiga, migrate, playRound, standings, s
 import { AMIGOS } from '../src/engine/amigos';
 import { CLUB_SEEDS, CLUB_SEEDS_C, CLUB_SEEDS_URBA } from '../src/engine/names';
 import { MIN_BY_POS, POS_ORDER } from '../src/engine/players';
-import { EDADES_URBA, PLANTELES_URBA } from '../src/engine/urba';
+import { edadUrba, PLANTELES_URBA } from '../src/engine/urba';
 import { partidaVieja } from './vieja';
 import type { GameState } from '../src/engine/types';
 
@@ -82,7 +82,10 @@ it('los jugadores de la URBA tienen su edad real, también en las partidas guard
   const reales = (g: GameState, mas = 0) => {
     for (const s of CLUB_SEEDS_URBA) {
       const c = Object.values(g.clubs).find((x) => x.codigo === s.codigo)!;
-      for (const [n, edad] of Object.entries(EDADES_URBA[s.codigo!.slice(2)] ?? {})) {
+      for (const [nombre, apellido] of PLANTELES_URBA[s.codigo!.slice(2)]) {
+        const n = `${nombre} ${apellido}`;
+        const edad = edadUrba(s.codigo!.slice(2), n);
+        if (!edad) continue;
         const p = c.plantel.map((id) => g.players[id]).find((x) => `${x.nombre} ${x.apellido}` === n)!;
         expect([n, p.edad]).toEqual([n, edad + mas]);
       }
@@ -92,7 +95,7 @@ it('los jugadores de la URBA tienen su edad real, también en las partidas guard
   reales(g);
   for (const mas of [0, 2]) {
     const v: GameState = JSON.parse(JSON.stringify(g));
-    v.version = 30;
+    v.version = mas ? 31 : 30;
     for (const p of Object.values(v.players)) {
       if (!p.amigo) p.edad = 27;
       if (mas) p.historia = Array.from({ length: mas }, (_, i) => ({ temporada: 2027 + i, ovr: 70, partidos: 0, tries: 0, clubId: p.clubId! }));
@@ -102,7 +105,7 @@ it('los jugadores de la URBA tienen su edad real, también en las partidas guard
     const antes = Object.values(v.players).map((p) => overall(p));
     const m = migrate(v);
     reales(m, mas);
-    expect(m.clubs[bcr.id].patron).toBe('lisa');
+    if (!mas) expect(m.clubs[bcr.id].patron).toBe('lisa');
     expect(Object.values(m.players).map((p) => overall(p))).toEqual(antes);
     for (const p of Object.values(m.players)) expect(p.potencial).toBeGreaterThanOrEqual(overall(p) - 1);
   }
