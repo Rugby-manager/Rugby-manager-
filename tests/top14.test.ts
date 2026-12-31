@@ -120,6 +120,7 @@ it('los puntajes por trayectoria y los otros puestos llegan a la partida guardad
   const m = migrate(v);
   const ajuste = new Map(Object.entries(PLANTELES_URBA).flatMap(([k, l]) => l.map(([n, a, pos]) => [`${n} ${a}|${pos}`, AJUSTE_TRAYECTORIA[k]?.[`${n} ${a}`] ?? 0] as const)));
   for (const p of Object.values(m.players)) {
+    if (p.joya) continue; // la joya de la M19 llega con la v35: antes no existía
     const d = p.amigo ? 0 : (ajuste.get(`${p.nombre} ${p.apellido}|${p.pos}`) ?? 0);
     const cambio = overall(p) - antes.get(p.id)!;
     if (!d) expect(cambio).toBe(0);

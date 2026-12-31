@@ -1,6 +1,6 @@
 // Divisiones juveniles: la M19 del club. Juega sola cada fecha; vos elegís entrenador, cuánta plata ponés y qué pibes suben.
 import { Rng, clamp } from './rng';
-import { ATTR_KEYS, POS_ORDER, W, assignDorsal, generatePlayer, overall, ratingAs } from './players';
+import { ATTR_KEYS, POS_ORDER, W, assignDorsal, generatePlayer, makeAttrs, overall, posText, ratingAs, teamAverage } from './players';
 import { costoDiv, staffEstrellas } from './club';
 import type { AttrKey, Club, GameState, Player } from './types';
 
@@ -26,6 +26,8 @@ export interface M19 {
   partidos: { round: number; rival: string; pf: number; pc: number }[];
   /** Pibes que cediste desde la M19 esta temporada (para no repetir). */
   cedidos?: string[];
+  /** Temporadas seguidas sin que aparezca una joya. */
+  sinJoya?: number;
 }
 
 export const INVERSION: Record<Inversion, { label: string; texto: string; costo: number; nivel: number }> = {
@@ -59,6 +61,30 @@ function nuevoPibe(g: GameState, rng: Rng, edad: number): Player {
   g.players[id] = p;
   return p;
 }
+
+/** Cada cuánto aparece una joya: más seguido con buen entrenador y más inversión, y nunca pasan 3 temporadas sin una. */
+export function chanceJoya(g: GameState): number {
+  return (g.m19?.sinJoya ?? 0) >= 2 ? 1 : 0.28 + empuje(g) * 0.03;
+}
+
+/** Un pibe que ya está cerca del nivel de tu Primera: hoy pelea un lugar en el plantel, en un par de años es figura. */
+export function nuevaJoya(g: GameState, rng: Rng): Player {
+  const p = nuevoPibe(g, rng, rng.int(17, 18));
+  const primera = teamAverage(g.clubs[g.userClubId], g.players);
+  const mejor = Math.max(0, ...pibesM19(g).filter((x) => !x.joya).map(overall));
+  const nivel = clamp(Math.max(primera - rng.int(7, 11), mejor + 3), 50, 80);
+  p.attrs = { ...makeAttrs(rng, p.pos, nivel), actitud: Math.max(70, p.attrs.actitud) };
+  const o = overall(p);
+  p.potencial = Math.round(clamp(Math.max(primera + rng.int(3, 9), o + 10, 78), o, 94));
+  p.ovrInicio = o;
+  p.attrsInicio = { ...p.attrs };
+  p.joya = true;
+  g.m19!.sinJoya = 0;
+  return p;
+}
+
+export const textoJoya = (p: Player) =>
+  `${p.nombre} ${p.apellido} (${posText(p)}, ${p.edad} años) juega mucho mejor que los demás pibes de la M19 y ya está cerca del nivel de Primera. Está en Club > Juveniles: subilo antes de que cumpla 20, porque si no se va.`;
 
 function tablaNueva(g: GameState): FilaM19[] {
   const user = g.clubs[g.userClubId];
@@ -224,7 +250,7 @@ export function destacadosM19(g: GameState): Player[] {
 }
 
 /** Al arrancar la temporada nueva: cumplen años, los de 20 se van si no los subiste y suben chicos de Infantiles. */
-export function nuevaTemporadaM19(g: GameState, rng: Rng): string | null {
+export function nuevaTemporadaM19(g: GameState, rng: Rng, alSalirJoya?: (p: Player) => void): string | null {
   initM19(g);
   const m = g.m19!;
   const sevan: string[] = [];
@@ -242,7 +268,14 @@ export function nuevaTemporadaM19(g: GameState, rng: Rng): string | null {
   const nivel = INVERSION[m.inversion].nivel;
   const n = Math.min(3 + nivel + (staffEstrellas(g.clubs[g.userClubId], 'juveniles') >= 4 ? 1 : 0), MAX_M19 - m.plantel.length);
   const llegan: string[] = [];
-  for (let i = 0; i < n; i++) {
+  // Cada tanto, uno de los que llegan es una joya.
+  const joya = n > 0 && rng.chance(chanceJoya(g));
+  if (joya) {
+    const p = nuevaJoya(g, rng);
+    m.plantel.push(p.id);
+    alSalirJoya?.(p);
+  } else m.sinJoya = (m.sinJoya ?? 0) + 1;
+  for (let i = joya ? 1 : 0; i < n; i++) {
     const p = nuevoPibe(g, rng, 16);
     m.plantel.push(p.id);
     llegan.push(p.apellido);
