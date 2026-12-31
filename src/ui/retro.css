@@ -729,3 +729,13 @@ table.std.noche .badge { min-width: 1.55em; font-size: 0.98rem; }
 .mk-clubes button small { font-size: 0.72rem; color: var(--muted); }
 .mk-clubes button[data-vacio='true'] { opacity: 0.6; }
 .mk-clubes button[aria-pressed='true'] { background: #ffe680; border-color: #000; }
+
+/* Vender, prestar o liberar desde la ficha */
+.gestion { display: grid; gap: 8px; }
+.gestion .btn[aria-expanded='true'] { background: linear-gradient(180deg, #4a6ee0, var(--bar-2)); color: #fff; }
+.gestion .btn small { display: block; font-family: var(--font-body); font-size: 0.75rem; font-weight: 500; letter-spacing: 0; text-transform: none; }
+.ge-panel { color: var(--fg); display: grid; gap: 8px; padding: 10px; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius); }
+.ge-panel p { margin: 0; }
+.ge-conf { display: grid; gap: 8px; }
+.plantel .lista { color: #1d53c0; font-weight: 700; }
+.contrato > .row:first-child { margin: 0; padding: 0; background: none; border: 0; }

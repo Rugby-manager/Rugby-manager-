@@ -4,6 +4,7 @@ import { PERSONALIDAD } from '../engine/personalidad';
 import { useEffect, useState } from 'react';
 import { renew, renewalDemand } from '../engine/club';
 import { useGame } from './App';
+import { GestionBox } from './Gestion';
 import { ATTR_DESC, ATTR_GROUPS, ATTR_KEYS, ATTR_LABEL, POS_LABEL, POS_ORDER, W, marketValue, bancoEfectivo, overall, posText } from '../engine/players';
 import { Ovr, Seg, Sheet, Stars, formatMoney, ovrColor, porAnio, toStars } from './common';
 import { apurarVuelta, parteKine } from '../engine/lesiones';
@@ -235,6 +236,8 @@ export function SquadScreen() {
                       )}
                       {' '}<span>· {p.temporada.partidos} PJ</span> <span>· {p.temporada.tries} T</span>
                       {d !== 0 && <span className={d > 0 ? 'tit' : 'mal'}> {d > 0 ? `▲${d}` : `▼${-d}`}</span>}
+                      {p.transferible && <>{' '}<span className="lista">· 🏷️ en venta</span></>}
+                      {p.listaPrestamo && <>{' '}<span className="lista">· 🔁 para prestar</span></>}
                       {p.contrato <= 1 && <>{' '}<span className="mal">· últ. año</span></>}
                       {p.personalidad && <> {PERSONALIDAD[p.personalidad].icono}</>}
                     </small>
@@ -251,11 +254,11 @@ export function SquadScreen() {
           </tbody>
         </table>
         <p className="small muted" style={{ marginTop: 8 }}>
-          Tocá el título de una columna para ordenar, y a un jugador para ver su ficha. PJ: partidos jugados. T: tries. Ene: energía. Mor: moral. Med: media. ▲▼: cuánto cambió su media en la temporada.
+          Tocá el título de una columna para ordenar, y a un jugador para ver su ficha, venderlo, prestarlo o liberarlo. PJ: partidos jugados. T: tries. Ene: energía. Mor: moral. Med: media. ▲▼: cuánto cambió su media en la temporada.
         </p>
       </section>
       <TrainingCard onChange={refresh} />
-      {open && <PlayerSheet g={g} p={g.players[open]} onClose={() => setOpen(null)} onTrain={refresh} />}
+      {open && <PlayerSheet g={g} p={g.players[open]} onClose={() => setOpen(null)} onTrain={refresh} top={<GestionBox key={open} id={open} onGone={() => setOpen(null)} />} />}
     </>
   );
 }
@@ -328,7 +331,7 @@ export function potentialStars(p: Player) {
   return toStars(p.potencial);
 }
 
-export function PlayerSheet({ g, p, onClose, action, onTrain }: { g: GameState; p: Player; onClose: () => void; action?: ReactNode; onTrain?: () => void }) {
+export function PlayerSheet({ g, p, onClose, action, top, onTrain }: { g: GameState; p: Player; onClose: () => void; action?: ReactNode; top?: ReactNode; onTrain?: () => void }) {
   const o = overall(p);
   const d = o - (p.ovrInicio ?? o);
   const club = p.clubId ? g.clubs[p.clubId] : null;
@@ -363,6 +366,7 @@ export function PlayerSheet({ g, p, onClose, action, onTrain }: { g: GameState; 
           <Ovr v={o} />
         </div>
       </div>
+      {top}
       <div className="grid2">
         <div className="card" style={{ padding: 10 }}>
           <div className="label">Nivel</div>
@@ -469,7 +473,7 @@ function ContractBox({ g, p, mine, onChange }: { g: GameState; p: Player; mine: 
   const pide = renewalDemand(p, g);
   const maxAnios = p.edad >= 32 ? 1 : 3;
   return (
-    <div className="card stack" style={{ padding: 10 }}>
+    <div className="card stack contrato" style={{ padding: 10 }}>
       <div className="row">
         <div className="grow">
           <div className="label">Contrato</div>

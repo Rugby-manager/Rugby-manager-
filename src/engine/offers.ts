@@ -1,6 +1,6 @@
 import { Rng } from './rng';
 import { assignDorsal, marketValue, overall, completarXV } from './players';
-import { MAX_SQUAD, canSell, logMoney, marketOpen } from './market';
+import { MAX_SQUAD, canSell, logMoney, marketOpen, sacarDeListas } from './market';
 import type { GameState, Oferta } from './types';
 import { canLoanOut, loanOut, pagoCesion } from './loans';
 
@@ -133,7 +133,7 @@ export function acceptOffer(g: GameState, id: string): string {
   buyer.presupuesto -= o.monto;
   user.presupuesto += o.monto;
   p.clubId = buyer.id;
-  p.entreno = null;
+  sacarDeListas(g, p);
   assignDorsal(buyer, g.players, p);
   g.ofertas = g.ofertas!.filter((x) => x.playerId !== p.id);
   logMoney(g, `Venta de ${p.nombre} ${p.apellido} (${buyer.corto})`, o.monto);

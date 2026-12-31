@@ -114,6 +114,7 @@ export function sellPlayer(g: GameState, id: string, rng: Rng): string {
   user.plantel = user.plantel.filter((x) => x !== id);
   user.xv = user.xv.map((x) => (x === id ? null : x));
   completarXV(user, g.players);
+  sacarDeListas(g, p);
   user.presupuesto += chk.price;
   // Lo compra el club al que más le falta ese puesto.
   const buyers = Object.values(g.clubs)
@@ -135,6 +136,44 @@ export function sellPlayer(g: GameState, id: string, rng: Rng): string {
   return buyer ? `Vendiste a ${nombre} a ${buyer.nombre}.` : `Vendiste a ${nombre}.`;
 }
 
+/** El jugador deja tu club: se borra todo lo que tenía pendiente ahí (listas, ofertas, capitán, entrenamiento propio). */
+export function sacarDeListas(g: GameState, p: Player) {
+  const user = g.clubs[g.userClubId];
+  p.transferible = false;
+  p.listaPrestamo = false;
+  p.entreno = null;
+  if (user.capitan === p.id) user.capitan = null;
+  g.ofertas = (g.ofertas ?? []).filter((o) => o.playerId !== p.id);
+}
+
+/** Liberar a un jugador: le pagás la mitad del sueldo que le quedaba de la temporada (lo demás te lo ahorrás). */
+export function canRelease(g: GameState, id: string): { ok: boolean; reason?: string; price: number } {
+  const p = g.players[id];
+  const price = Math.round((p.sueldo * fechasRestantes(g)) / 2);
+  const chk = canSell(g, id);
+  return { ok: chk.ok, reason: p.prestamo && p.clubId === g.userClubId ? 'Está a préstamo en tu club: no lo podés liberar.' : chk.reason, price };
+}
+
+/** Rescindís su contrato: queda libre y no entra plata por el pase. */
+export function releasePlayer(g: GameState, id: string): string {
+  const chk = canRelease(g, id);
+  if (!chk.ok) throw new Error(chk.reason);
+  const p = g.players[id];
+  const user = g.clubs[g.userClubId];
+  user.plantel = user.plantel.filter((x) => x !== id);
+  user.xv = user.xv.map((x) => (x === id ? null : x));
+  sacarDeListas(g, p);
+  completarXV(user, g.players);
+  p.clubId = null;
+  g.libres.push(id);
+  const nombre = `${p.nombre} ${p.apellido}`;
+  if (chk.price) {
+    user.presupuesto -= chk.price;
+    logMoney(g, `Indemnización de ${nombre}`, -chk.price);
+  }
+  return `Liberaste a ${nombre}. Ahora es jugador libre.`;
+}
+
 /** Sueldo que pide para firmar con vos (los libres piden un poco más). */
 export function signingWage(p: Player, g?: GameState) {
   return Math.round((wageFor(p) * (p.clubId ? 1 : 1.05) * factorSueldo(g)) / 1000) * 1000;
@@ -151,6 +190,7 @@ export function refreshFreeAgents(g: GameState, rng: Rng) {
   g.libres = g.libres.filter((id) => {
     const p = g.players[id];
     if (!p) return false;
+    if (p.amigo) return true; // los amigos de Luca nunca desaparecen
     if (p.edad >= 35 || rng.chance(0.45)) {
       delete g.players[id];
       return false;
