@@ -678,3 +678,21 @@ table.std.noche .badge { min-width: 1.55em; font-size: 0.98rem; }
 .dir-line { font-size: 0.85rem; margin-top: 6px; opacity: 0.9; }
 
 .aviso-version { position: fixed; left: 8px; right: 8px; top: calc(env(safe-area-inset-top, 0px) + 6px); z-index: 70; background: var(--accent); color: var(--accent-fg); border: 2px solid #000; border-radius: 10px; padding: 10px 12px; font: inherit; font-size: 0.9rem; box-shadow: 0 4px 0 rgba(0,0,0,0.4); cursor: pointer; }
+
+/* Plantel en lista: una fila por jugador, se ordena tocando el título de la columna. */
+.plantel th { padding: 0; }
+.plantel th button { all: unset; box-sizing: border-box; cursor: pointer; width: 100%; min-height: 40px; display: flex; align-items: center; justify-content: center; gap: 2px; white-space: nowrap; }
+.plantel th.l button { justify-content: flex-start; }
+.plantel th button:focus-visible { outline: 2px solid var(--bar); }
+.plantel th[aria-sort] { color: var(--fg); }
+.plantel th i { font-size: 0.55rem; font-style: normal; }
+.plantel td { padding-top: 6px; padding-bottom: 6px; }
+.plantel th:not(.l), .plantel td.n { min-width: 34px; }
+.plantel td.ps { font-family: var(--font-display); font-weight: 600; font-size: 1.15rem; letter-spacing: 0.04em; text-align: left; padding-right: 8px; }
+.plantel td.n { font-weight: 600; font-size: 0.95rem; }
+.plantel td.nm small { font-size: 0.75rem; white-space: normal; }
+.plantel .mal, .plantel td.mal { color: #b91f1f; font-weight: 700; }
+.plantel td.ojo { color: #8a6500; font-weight: 700; }
+.plantel .tit { color: #14702f; font-weight: 700; }
+.plantel td.nm b { white-space: normal; line-height: 1.2; }
+.plantel td.nm small span { white-space: nowrap; }

@@ -4,7 +4,7 @@ import { PERSONALIDAD } from '../engine/personalidad';
 import { useEffect, useState } from 'react';
 import { renew, renewalDemand } from '../engine/club';
 import { useGame } from './App';
-import { ATTR_DESC, ATTR_GROUPS, ATTR_KEYS, ATTR_LABEL, POS_LABEL, POS_ORDER, W, marketValue, overall, posText } from '../engine/players';
+import { ATTR_DESC, ATTR_GROUPS, ATTR_KEYS, ATTR_LABEL, POS_LABEL, POS_ORDER, W, marketValue, bancoEfectivo, overall, posText } from '../engine/players';
 import { Ovr, Seg, Sheet, Stars, formatMoney, ovrColor, porAnio, toStars } from './common';
 import { apurarVuelta, parteKine } from '../engine/lesiones';
 import { CHARLA_CADA, charlar, puedeCharlar, type TipoCharla } from '../engine/vestuario';
@@ -13,14 +13,24 @@ import type { ReactNode } from 'react';
 import type { AttrKey, FocoEntreno, Intensidad, PlanEntreno } from '../engine/types';
 import type { Club, GameState, Player, Pos } from '../engine/types';
 
-const UNITS: { name: string; pos: Pos[] }[] = [
-  { name: 'Primera línea', pos: ['PIL', 'HOO'] },
-  { name: 'Segunda línea', pos: ['SEG'] },
-  { name: 'Tercera línea', pos: ['TER'] },
-  { name: 'Medios', pos: ['MSC', 'APE'] },
-  { name: 'Centros', pos: ['CEN'] },
-  { name: 'Wings y fullback', pos: ['WIN', 'FUL'] },
+type Col = 'pos' | 'nombre' | 'edad' | 'energia' | 'moral' | 'media';
+const COLS: { k: Col; l: string; largo: string }[] = [
+  { k: 'pos', l: 'Pos', largo: 'posición' },
+  { k: 'nombre', l: 'Jugador', largo: 'apellido' },
+  { k: 'edad', l: 'Edad', largo: 'edad' },
+  { k: 'energia', l: 'Ene', largo: 'energía' },
+  { k: 'moral', l: 'Mor', largo: 'moral' },
+  { k: 'media', l: 'Med', largo: 'media' },
 ];
+const VALOR: Record<'edad' | 'energia' | 'moral' | 'media', (p: Player) => number> = {
+  edad: (p) => p.edad, energia: (p) => p.energia, moral: (p) => p.moral, media: overall,
+};
+/** Para dónde ordena el primer toque: la media de mayor a menor; energía y moral, primero los que están peor. */
+const DIR_INICIAL: Record<Col, 1 | -1> = { pos: 1, nombre: 1, edad: 1, energia: 1, moral: 1, media: -1 };
+/** Un color por línea del equipo. */
+const POS_COLOR: Record<Pos, string> = {
+  PIL: '#a8321f', HOO: '#a8321f', SEG: '#8f5300', TER: '#6d6000', MSC: '#17703a', APE: '#17703a', CEN: '#1d53c0', WIN: '#7a2fa3', FUL: '#7a2fa3',
+};
 
 const FOCO_TAG: Record<FocoEntreno, string> = { auto: 'AUT', ataque: 'ATQ', defensa: 'DEF', fijas: 'FIJ', pateo: 'PAT', fisico: 'FIS' };
 const ATTR_TAG: Record<AttrKey, string> = {
@@ -160,17 +170,21 @@ export function SquadScreen() {
   useEffect(() => {
     if (sub === 'entreno' || sub === 'lesionados') document.getElementById(sub)?.scrollIntoView({ block: 'start' });
   }, [sub]);
-  const [sort, setSort] = useState<'pos' | 'ovr' | 'edad'>('pos');
+  const [sort, setSort] = useState<{ col: Col; dir: 1 | -1 }>({ col: 'pos', dir: 1 });
   const [open, setOpen] = useState<string | null>(null);
   const club = g.clubs[g.userClubId];
   const xvIdx = new Map(club.xv.map((id, i) => [id, i]));
   const all = club.plantel.map((id) => g.players[id]);
   const injured = all.filter((p) => p.lesion > 0).length;
-  const sorter = (a: Player, b: Player) =>
-    sort === 'ovr' ? overall(b) - overall(a) : sort === 'edad' ? a.edad - b.edad : POS_ORDER.indexOf(a.pos) - POS_ORDER.indexOf(b.pos) || (a.dorsal || 99) - (b.dorsal || 99);
-  const groups = sort === 'pos'
-    ? UNITS.map((u) => ({ name: u.name, list: all.filter((p) => u.pos.includes(p.pos)).sort(sorter) }))
-    : [{ name: sort === 'ovr' ? 'Por media' : 'Por edad', list: [...all].sort(sorter) }];
+  const banco = new Map(bancoEfectivo(club, g.players, club.xv).map((l, i) => [l.id, 16 + i]));
+  const rol = (p: Player) => (xvIdx.has(p.id) ? 0 : banco.has(p.id) ? 1 : 2);
+  const porPuesto = (a: Player, b: Player) => POS_ORDER.indexOf(a.pos) - POS_ORDER.indexOf(b.pos);
+  const list = [...all].sort(
+    (a, b) =>
+      sort.dir * (sort.col === 'pos' ? porPuesto(a, b) : sort.col === 'nombre' ? a.apellido.localeCompare(b.apellido, 'es') : VALOR[sort.col](a) - VALOR[sort.col](b)) ||
+      porPuesto(a, b) || rol(a) - rol(b) || overall(b) - overall(a),
+  );
+  const ordenar = (col: Col) => setSort((s) => (s.col === col ? { col, dir: s.dir === 1 ? -1 : 1 } : { col, dir: DIR_INICIAL[col] }));
 
   return (
     <>
@@ -181,87 +195,63 @@ export function SquadScreen() {
         </span>
       </div>
       {injured > 0 && <Lesionados onOpen={setOpen} />}
-      <div className="row small">
-        <span className="muted">Ordenar:</span>
-        {(['pos', 'ovr', 'edad'] as const).map((s) => (
-          <button key={s} className="chip" aria-pressed={sort === s} onClick={() => setSort(s)}>
-            {s === 'pos' ? 'Por línea' : s === 'ovr' ? 'Media' : 'Edad'}
-          </button>
-        ))}
-      </div>
       <section className="card" style={{ padding: '4px 10px 8px' }}>
-        <div style={{ overflowX: 'auto' }}>
-          <table className="sq">
-            <thead>
-              <tr>
-                <th title="Número de camiseta">Nº</th>
-                <th className="l">Jugador</th>
-                <th>Nivel</th>
-                <th title="Estado de forma (energía)">EF</th>
-                <th title="Actitud">AC</th>
-                <th title="Media">ME</th>
-                <th title="Entrenamiento">Ent.</th>
-              </tr>
-            </thead>
-            <tbody>
-              {groups.map((gr) => [
-                <tr key={gr.name} className="grp">
-                  <td colSpan={7}>{gr.name}</td>
-                </tr>,
-                ...gr.list.map((p) => {
-                  const o = overall(p);
-                  const shirt = xvIdx.get(p.id);
-                  const d = o - (p.ovrInicio ?? o);
-                  return (
-                    <tr key={p.id} className="pl" onClick={() => setOpen(p.id)} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && setOpen(p.id)}>
-                      <td>
-                        <span className={`dor num ${shirt !== undefined ? 'tit' : ''}`} title={shirt !== undefined ? `Titular con la ${shirt + 1}` : 'Suplente'}>
-                          {p.dorsal || '–'}
-                        </span>
-                      </td>
-                      <td className="nm">
-                        <b>
-                          {p.apellido}
-                          {p.lesion > 0 && <span style={{ color: 'var(--loss)' }}> ✚{p.lesion}</span>}
-                          {d !== 0 && <span style={{ color: d > 0 ? 'var(--win)' : 'var(--loss)', fontSize: '0.75rem' }}> {d > 0 ? `▲${d}` : `▼${-d}`}</span>}
-                        </b>
-                        <small>
-                          {POS_LABEL[p.pos]}
-                          {p.pos2.length ? ` / ${p.pos2.map((x) => POS_LABEL[x]).join(' / ')}` : ''} · {p.edad}
-                          {p.contrato <= 1 && <span style={{ color: 'var(--loss)', fontWeight: 700 }}> · último año</span>}
-                          {p.personalidad && <> {PERSONALIDAD[p.personalidad].icono}</>}
-                        </small>
-                      </td>
-                      <td>
-                        <Stars n={toStars(o)} />
-                      </td>
-                      <td>
-                        <span className="cell-num num" style={{ color: p.energia < 60 ? 'var(--loss)' : p.energia < 80 ? 'var(--draw)' : 'var(--win)' }}>
-                          {p.energia}
-                        </span>
-                      </td>
-                      <td>
-                        <span className="cell-num num" style={{ color: p.attrs.actitud >= 75 ? 'var(--win)' : p.attrs.actitud < 55 ? 'var(--loss)' : 'var(--draw)' }}>
-                          {p.attrs.actitud}
-                        </span>
-                      </td>
-                      <td>
-                        <span className="cell-num num" style={{ background: ovrColor(o), color: '#fff' }}>
-                          {o}
-                        </span>
-                      </td>
-                      <td>
-                        <span className={`tag ${p.entreno ? 'on' : ''}`}>{planTag(p.entreno ?? club.entrenamiento.foco)}</span>
-                      </td>
-                    </tr>
-                  );
-                }),
-              ])}
-            </tbody>
-          </table>
-        </div>
+        <table className="sq plantel">
+          <thead>
+            <tr>
+              {COLS.map((c) => (
+                <th key={c.k} className={c.k === 'pos' || c.k === 'nombre' ? 'l' : ''} aria-sort={sort.col === c.k ? (sort.dir === 1 ? 'ascending' : 'descending') : undefined}>
+                  <button onClick={() => ordenar(c.k)} aria-label={`Ordenar por ${c.largo}`}>
+                    {c.l}
+                    {sort.col === c.k && <i aria-hidden="true">{sort.dir === 1 ? '▲' : '▼'}</i>}
+                  </button>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {list.map((p) => {
+              const o = overall(p);
+              const shirt = xvIdx.get(p.id);
+              const d = o - (p.ovrInicio ?? o);
+              const completo = `${p.nombre} ${p.apellido}`;
+              return (
+                <tr key={p.id} className="pl" onClick={() => setOpen(p.id)} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && setOpen(p.id)}>
+                  <td className="ps" style={{ color: POS_COLOR[p.pos] }} title={posText(p)}>{p.pos}</td>
+                  <td className="nm">
+                    <b>
+                      {p.estrella ? '⭐ ' : ''}
+                      {completo.length > 19 ? `${p.nombre[0]}. ${p.apellido}` : completo}
+                    </b>
+                    <small>
+                      {p.lesion > 0 ? (
+                        <span className="mal">✚ {p.lesion} {p.lesion === 1 ? 'fecha' : 'fechas'}</span>
+                      ) : shirt !== undefined ? (
+                        <span className="tit">Titular {shirt + 1}</span>
+                      ) : banco.has(p.id) ? (
+                        `Suplente ${banco.get(p.id)}`
+                      ) : (
+                        'Reserva'
+                      )}
+                      {' '}<span>· {p.temporada.partidos} PJ</span> <span>· {p.temporada.tries} T</span>
+                      {d !== 0 && <span className={d > 0 ? 'tit' : 'mal'}> {d > 0 ? `▲${d}` : `▼${-d}`}</span>}
+                      {p.contrato <= 1 && <>{' '}<span className="mal">· últ. año</span></>}
+                      {p.personalidad && <> {PERSONALIDAD[p.personalidad].icono}</>}
+                    </small>
+                  </td>
+                  <td className="n">{p.edad}</td>
+                  <td className={`n ${p.energia < 60 ? 'mal' : p.energia < 80 ? 'ojo' : ''}`}>{Math.round(p.energia)}</td>
+                  <td className={`n ${p.moral < 40 ? 'mal' : p.moral < 55 ? 'ojo' : ''}`}>{Math.round(p.moral)}</td>
+                  <td>
+                    <span className="cell-num num" style={{ background: ovrColor(o), color: '#fff' }}>{Math.round(o)}</span>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
         <p className="small muted" style={{ marginTop: 8 }}>
-          Nº en verde: titular. EF: estado de forma. ME: media. Ent.: qué entrena (resaltado si tiene entrenamiento propio).
+          Tocá el título de una columna para ordenar, y a un jugador para ver su ficha. PJ: partidos jugados. T: tries. Ene: energía. Mor: moral. Med: media. ▲▼: cuánto cambió su media en la temporada.
         </p>
       </section>
       <TrainingCard onChange={refresh} />
