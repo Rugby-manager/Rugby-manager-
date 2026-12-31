@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react';
 import type { Club, GameState } from '../engine/types';
 import { useGame } from './App';
 import { formatMoney, porAnio } from './common';
+import { describirVida, resolverVida } from '../engine/vida';
 import { describirEvento, resolverEvento } from '../engine/vestuario';
 import { RESPUESTAS_PRENSA, conferenciaPendiente, responderPrensa } from '../engine/diario';
 import { hacerTercer, opcionesTercer, tercerPendiente } from '../engine/tercer';
@@ -301,6 +302,19 @@ function eventos(g: GameState): Evento[] {
       club: yo,
       texto: d.texto,
       opciones: d.opciones.map((op, i) => ({ texto: op.texto, sub: op.efecto, hacer: () => resolverEvento(g, i) })),
+    });
+  }
+  if (g.vida?.evento) {
+    const d = describirVida(g, g.vida.evento);
+    out.push({
+      key: g.vida.evento.id,
+      banda: d.banda,
+      color: '#0f7c8c',
+      icono: d.icono,
+      titulo: d.titulo,
+      club: yo,
+      texto: d.texto,
+      opciones: d.opciones.map((op, i) => ({ texto: op.texto, sub: op.efecto, tono: i === 0 ? 'si' : undefined, hacer: () => resolverVida(g, i) })),
     });
   }
   const fp = conferenciaPendiente(g);

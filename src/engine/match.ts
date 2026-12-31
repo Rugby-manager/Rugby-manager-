@@ -311,12 +311,18 @@ export class LiveMatch {
 
   // ---------- Órdenes del entrenador ----------
 
+  /** Todavía no llegó a la cancha (viene para el segundo tiempo). */
+  noLlego(p: Player) {
+    return !!p.llegaTarde && !this.halftimeDone;
+  }
+
   /** Hace un cambio. Devuelve un error en palabras, o null si salió bien. */
   substitute(k: SideKey, slot: number, benchId: string, motivo?: string): string | null {
     const s = this.side(k);
     if (this.finished) return 'El partido terminó';
     const bi = s.bench.findIndex((p) => p.id === benchId);
     if (bi < 0) return 'Ese jugador no está en el banco';
+    if (this.noLlego(s.bench[bi])) return `${s.bench[bi].apellido} ${s.bench[bi].llegaTarde === 'final' ? 'está rindiendo un final' : 'sigue durmiendo'}: llega para el segundo tiempo`;
     if (s.rojas.includes(slot)) return 'No se puede reemplazar a un expulsado';
     if (s.binned.some((b) => b.slot === slot)) return 'No se puede reemplazar a un amonestado mientras cumple la amarilla';
     const sub = s.bench.splice(bi, 1)[0];
@@ -368,6 +374,7 @@ export class LiveMatch {
       }
       this.refresh();
       this.push(40, 'entretiempo', null, `Entretiempo. ${this.marcador()}.`);
+      for (const s of [this.H, this.A]) for (const p of s.bench) if (p.llegaTarde) this.push(40, 'jugada', s, p.llegaTarde === 'final' ? `📚 Llegó ${full(p)}: rindió el final y ya está en el banco, listo para entrar.` : `😵 Llegó ${full(p)}, con anteojos negros. Ya está en el banco, listo para entrar.`);
       this.t = Math.max(this.t, 40.5);
       if (this.input.interactive) {
         this.pause = { kind: 'entretiempo' };
@@ -433,6 +440,7 @@ export class LiveMatch {
       let best = -1;
       let bestR = cur + 1;
       s.bench.forEach((b, bi) => {
+        if (this.noLlego(b)) return;
         const r = this.liveRating(b, i);
         if (r > bestR) {
           bestR = r;
@@ -696,6 +704,7 @@ export class LiveMatch {
     let best = -1;
     let bestR = -1;
     s.bench.forEach((b, i) => {
+      if (this.noLlego(b)) return;
       const r = this.liveRating(b, slot);
       if (r > bestR) {
         bestR = r;

@@ -93,7 +93,7 @@ export function trainClub(club: Club, players: Record<string, Player>, rng: Rng,
   const lesionF = Math.max(0.2, 1 - 0.12 * gim - 0.15 * (club.staff?.medico ?? 0));
   for (const id of club.plantel) {
     const p = players[id];
-    if (p.lesion > 0 || p.en7) continue;
+    if (p.lesion > 0 || p.en7 || p.ausente) continue;
     let plan: PlanEntreno = p.entreno ?? club.entrenamiento.foco ?? 'auto';
     if (!(plan in FOCO_ATTRS) && !(plan in p.attrs)) plan = 'auto';
     const grupo = plan in FOCO_ATTRS;

@@ -331,11 +331,16 @@ export const MIN_BY_POS: Record<Pos, number> = {
 const PICK_ORDER = [8, 9, 1, 14, 0, 2, 3, 4, 7, 5, 6, 11, 12, 10, 13];
 
 export function isAvailable(p: Player | undefined): p is Player {
-  return !!p && p.lesion === 0 && !p.en7;
+  return !!p && p.lesion === 0 && !p.en7 && !p.ausente;
+}
+
+/** Puede arrancar en el XV (el que rinde un final llega recién para el segundo tiempo). */
+export function puedeSerTitular(p: Player | undefined): p is Player {
+  return isAvailable(p) && !p.llegaTarde;
 }
 
 /** Arma el mejor XV disponible (rápido y "suficientemente bueno"). */
-export function bestXV(club: Club, players: Record<string, Player>, fixed: (string | null)[] = [], puede: (p: Player | undefined) => p is Player = isAvailable): (string | null)[] {
+export function bestXV(club: Club, players: Record<string, Player>, fixed: (string | null)[] = [], puede: (p: Player | undefined) => p is Player = puedeSerTitular): (string | null)[] {
   const xv: (string | null)[] = Array(15).fill(null);
   const used = new Set<string>();
   fixed.forEach((id, i) => {
@@ -367,7 +372,7 @@ export function bestXV(club: Club, players: Record<string, Player>, fixed: (stri
 
 /** Devuelve el XV listo para jugar: reemplaza lesionados o huecos. */
 export function readyXV(club: Club, players: Record<string, Player>): { xv: (string | null)[]; cambios: number } {
-  const keep = club.xv.map((id) => (id && isAvailable(players[id]) ? id : null));
+  const keep = club.xv.map((id) => (id && puedeSerTitular(players[id]) ? id : null));
   const cambios = keep.filter((x) => x === null).length;
   const filled = cambios ? bestXV(club, players, keep) : keep;
   return { xv: filled, cambios };
@@ -401,6 +406,17 @@ export function bancoEfectivo(club: Club, players: Record<string, Player>, xv: (
       used.add(id);
     }
   });
+  // El que llega para el segundo tiempo tiene su lugar en el banco, aunque no lo hayas puesto.
+  for (const id of club.plantel) {
+    const p = players[id];
+    if (!p?.llegaTarde || !isAvailable(p) || used.has(id)) continue;
+    const libre = (i: number, k: number) => !players[out[k].id ?? '']?.llegaTarde && (p.pos === SHIRT_POS[i] || p.pos2?.includes(SHIRT_POS[i]));
+    let k = BENCH_SHIRT.findIndex(libre);
+    if (k < 0) k = BENCH_SHIRT.length - 1;
+    if (out[k].id) used.delete(out[k].id!);
+    out[k] = { id, auto: true };
+    used.add(id);
+  }
   BENCH_SHIRT.forEach((i, k) => {
     if (out[k].id) return;
     let best: string | null = null;

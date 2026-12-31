@@ -1,4 +1,5 @@
 import { ofertasVigentes } from '../engine/offers';
+import { describirVida, iconoVida, textoVida } from '../engine/vida';
 import { describirEvento, resolverEvento } from '../engine/vestuario';
 import { DIARIO_NOMBRE, RESPUESTAS_PRENSA, conferenciaPendiente, responderPrensa } from '../engine/diario';
 import { preseasonPending, skipPreseason } from '../engine/preseason';
@@ -181,6 +182,20 @@ export function HomeScreen() {
           ✈️ Con los Pumas 7 en {etapaActual(g)?.sede}: {club.plantel.map((id) => g.players[id]).filter((p) => p.en7).map((p) => p.apellido).join(', ')}. {vuelta(g)}
         </button>
       )}
+      {g.vida?.evento && (
+        <button className="notice block-notice" onClick={() => setPopN(popN + 1)}>
+          {describirVida(g, g.vida.evento).icono} {describirVida(g, g.vida.evento).titulo}. Tocá acá para contestar.
+        </button>
+      )}
+      {club.plantel.some((id) => iconoVida(g.players[id])) && (
+        <button className="notice block-notice" onClick={() => go('equipo')}>
+          {club.plantel.map((id) => g.players[id]).filter((p) => iconoVida(p)).map((p) => (
+            <span key={p.id} style={{ display: 'block' }}>
+              {iconoVida(p)} <b>{p.apellido}</b>: {textoVida(p).replace(/^./, (c) => c.toLowerCase())}.
+            </span>
+          ))}
+        </button>
+      )}
       {club.presupuesto < 0 && (
         <button className="notice block-notice" onClick={() => go('club', 'caja')}>
           ⚠ La caja está en rojo. Tocá acá para ver los números.
@@ -271,7 +286,7 @@ export function HomeScreen() {
 
       {xvState.cambios > 0 && (
         <div className="notice">
-          Tenés {xvState.cambios} {xvState.cambios === 1 ? 'lugar' : 'lugares'} del XV sin jugador o con un lesionado. Si jugás así, el ayudante completa el equipo automáticamente.{' '}
+          Tenés {xvState.cambios} {xvState.cambios === 1 ? 'lugar' : 'lugares'} del XV sin jugador o con alguien que no puede arrancar. Si jugás así, el ayudante completa el equipo automáticamente.{' '}
           <button className="btn small" onClick={() => go('equipo')}>
             Ver el XV
           </button>

@@ -82,8 +82,8 @@ export function eventosVestuario(g: GameState, rng: Rng): string[] {
   if (pend && g.round - pend.round >= 2) {
     avisos.push(`No contestaste: ${resolverEvento(g, pend.tipo === 'pelea' ? 2 : 1, rng)}`);
   }
-  if (g.vestuario || !rng.chance(clamp(0.22 + ajusteVestuario(g), 0.08, 0.45))) return avisos;
-  const ps = club.plantel.map((id) => g.players[id]).filter((p) => p && p.lesion === 0 && !p.en7 && !p.prestamo);
+  if (g.vestuario || g.vida?.evento || !rng.chance(clamp(0.22 + ajusteVestuario(g), 0.08, 0.45))) return avisos;
+  const ps = club.plantel.map((id) => g.players[id]).filter((p) => p && p.lesion === 0 && !p.en7 && !p.ausente && !p.prestamo);
   const xv = new Set(club.xv);
   const tipo = rng.weighted(['minutos', 'irse', 'pelea', 'aumento'] as const, [3, 1.5, 2, 2]);
   let players: string[] = [];
