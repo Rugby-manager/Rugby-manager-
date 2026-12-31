@@ -186,7 +186,7 @@ function NewGame({ onCancel, onOpen }: { onCancel: () => void; onOpen: (g: GameS
         </button>
         <button aria-pressed={modo === 'libre'} onClick={() => { setModo('libre'); setClub(null); }}>
           <b>Elegí tu club</b>
-          <span>Dirigís al club que quieras, del Top 14, la Primera B o la C. No te echan nunca.</span>
+          <span>Dirigís al club que quieras, del Top 14, la Primera B o la C. No te echan nunca, y otros clubes te pueden querer como entrenador.</span>
         </button>
       </div>
       {modo === 'carrera' ? (
