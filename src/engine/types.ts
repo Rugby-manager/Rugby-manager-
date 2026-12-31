@@ -150,7 +150,9 @@ export interface Club {
   /** Gasto fijo por fecha que ya está pagado para esta temporada (sueldos, empleados, mantenimiento). */
   pagadoFecha?: number;
   /** Cuentas de la temporada, cobradas y pagadas de una al arrancar. */
-  cuentaAnual?: { temporada: number; fechas: number; socios: number; tv: number; sueldos: number; empleados: number; mant: number };
+  cuentaAnual?: { temporada: number; fechas: number; socios: number; tv: number; sueldos: number; empleados: number; mant: number; banco?: number };
+  /** Préstamo del banco: lo que pidió, en cuántas temporadas lo devuelve y las cuotas que faltan. */
+  credito?: { monto: number; plazo: number; cuota: number; quedan: number; desde: number };
   colores: [string, string];
   /** Tercer color (los aros alternan el segundo y este). */
   color3?: string;

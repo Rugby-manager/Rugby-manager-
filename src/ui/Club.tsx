@@ -6,15 +6,17 @@ import {
 } from '../engine/club';
 import { userFixture } from '../engine/game';
 import { ANIO, formatMoney, porAnio } from './common';
-import { IcoCaja, IcoContrato, IcoEntrada, IcoEstadio, IcoPelota, IcoSilbato } from './icons';
+import { IcoBanco, IcoCaja, IcoContrato, IcoEntrada, IcoEstadio, IcoPelota, IcoSilbato } from './icons';
 import { Juveniles } from './Cantera';
+import { Banco } from './Banco';
 import { Sheet, Stars } from './common';
 import type { Club, StaffKey } from '../engine/types';
 import { estadoHinchada, humor } from '../engine/hinchada';
 
-type Sec = 'caja' | 'entradas' | 'estadio' | 'empleados' | 'sponsor' | 'juveniles';
+type Sec = 'caja' | 'banco' | 'entradas' | 'estadio' | 'empleados' | 'sponsor' | 'juveniles';
 const SECS: { v: Sec; l: string; i: JSX.Element }[] = [
   { v: 'caja', l: 'Caja', i: <IcoCaja size={28} /> },
+  { v: 'banco', l: 'Banco', i: <IcoBanco size={28} /> },
   { v: 'entradas', l: 'Entradas', i: <IcoEntrada size={28} /> },
   { v: 'estadio', l: 'Estadio', i: <IcoEstadio size={28} /> },
   { v: 'empleados', l: 'Empleados', i: <IcoSilbato size={28} /> },
@@ -39,6 +41,7 @@ export function ClubScreen() {
         ))}
       </div>
       {sec === 'caja' && <Caja />}
+      {sec === 'banco' && <Banco />}
       {sec === 'entradas' && <Entradas />}
       {sec === 'estadio' && <Estadio />}
       {sec === 'empleados' && <Empleados />}
@@ -77,7 +80,7 @@ function Caja() {
             ✅ Los sueldos y gastos de toda la temporada <b>ya están pagados</b>. Esta plata es tuya: para fichajes, obras o empleados. No te van a descontar nada por fecha.
           </div>
         ) : (
-          <div className="notice">La caja está en rojo. No podés fichar, y la comisión directiva pierde confianza cada fecha. Vendé jugadores o bajá empleados.</div>
+          <div className="notice">La caja está en rojo. No podés fichar, y la comisión directiva pierde confianza cada fecha. Vendé jugadores, bajá empleados o pedí un préstamo en Banco.</div>
         )}
         {ca && (
           <>
@@ -90,10 +93,14 @@ function Caja() {
                 <tr><td>Sueldos del plantel</td><td><Money v={-ca.sueldos} sign /></td></tr>
                 <tr><td>Sueldos de empleados</td><td><Money v={-ca.empleados} sign /></td></tr>
                 <tr><td>Mantenimiento{gas.cantera ? " y cantera M19" : ""}</td><td><Money v={-ca.mant} sign /></td></tr>
-                <tr className="tot"><td>Saldo del año</td><td><Money v={ca.socios + ca.tv - ca.sueldos - ca.empleados - ca.mant} sign /></td></tr>
+                {ca.banco ? <tr><td>Cuota del préstamo del banco</td><td><Money v={-ca.banco} sign /></td></tr> : null}
+                <tr className="tot"><td>Saldo del año</td><td><Money v={ca.socios + ca.tv - ca.sueldos - ca.empleados - ca.mant - (ca.banco ?? 0)} sign /></td></tr>
               </tbody>
             </table>
           </>
+        )}
+        {c.credito && (
+          <div className="notice">Le debés al banco. Al empezar la temporada {g.temporada + 1} pagás una cuota de {formatMoney(c.credito.cuota)}: guardá esa plata.</div>
         )}
         <h3>Lo que todavía puede entrar</h3>
         <ul className="small" style={{ margin: 0, paddingLeft: 18 }}>
