@@ -133,7 +133,7 @@ export function MarketScreen() {
           </div>
           <div className="mk-res small">
             <b aria-live="polite">{list.length === 1 ? '1 jugador' : `${list.length} jugadores`}</b>
-            {hayFiltros && <button className="chip" onClick={() => { setF(SIN_FILTROS); setSoloPago(null); setLimit(40); }}>Borrar filtros</button>}
+            {hayFiltros && <button className="chip" onClick={() => { setF(SIN_FILTROS); setSoloPago(null); setLimit(40); }}>Borrar</button>}
             {mode === 'comprar' && (
               <button className="chip" aria-pressed={soloPuedo} onClick={() => { setSoloPago(!soloPuedo); setLimit(40); }}>
                 Los que puedo pagar
@@ -141,7 +141,7 @@ export function MarketScreen() {
             )}
           </div>
           {enOtras.map(({ m, n }) => (
-            <button key={m} className="btn small block" onClick={() => { setMode(m); setF({ ...SIN_FILTROS, nombre: f.nombre }); setLimit(40); }}>
+            <button key={m} className="btn block" onClick={() => { setMode(m); setF({ ...SIN_FILTROS, nombre: f.nombre }); setLimit(40); }}>
               {n === 1 ? 'Hay 1' : `Hay ${n}`} con ese nombre {m === 'libres' ? 'en Libres' : m === 'vender' ? 'en tu plantel' : 'en otros clubes'}
             </button>
           ))}
