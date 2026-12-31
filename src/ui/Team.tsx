@@ -1,7 +1,7 @@
 import { captainOf } from '../engine/extras';
 import { useEffect, useState } from 'react';
 import { useGame } from './App';
-import { BENCH_SHIRT, POS_LABEL, POS_ORDER, SHIRT_LABEL, SHIRT_POS, bancoEfectivo, bestXV, fitKind, overall, posText, slotRating } from '../engine/players';
+import { BENCH_SHIRT, POS_LABEL, POS_ORDER, SHIRT_LABEL, SHIRT_POS, bancoEfectivo, bestXV, desglose, fitKind, motivosTexto, overall, posText, slotRating } from '../engine/players';
 import { Ovr, Seg, Sheet, Stars, ovrColor, toStars } from './common';
 import type { Ataque, Defensa, JuegoPie, Player, JugadaLine, JugadaScrum, JugadaSalida } from '../engine/types';
 
@@ -156,13 +156,14 @@ export function TeamScreen() {
         🧠 Que el ayudante ponga el mejor XV
       </button>
       <p className="small muted" style={{ margin: 0 }}>
-        Tocá un jugador y después otro titular para que cambien de puesto, o un suplente para que entre. El banco (16 a 23) lo elegís vos: tocá un lugar del banco y después a quien querés poner. Las estrellas (de 1 a 5) muestran cuánto rinde cada uno en ese puesto, y la barrita es su energía.
+        Tocá un jugador y después otro titular para que cambien de puesto, o un suplente para que entre. El banco (16 a 23) lo elegís vos: tocá un lugar del banco y después a quien querés poner. El número es cuánto rinde hoy en ese puesto: fresco y en su puesto, es su media. Si baja, al lado dice por qué: 🔋 cansado, 😟 moral baja, ↔ fuera de su puesto. La barrita es su energía.
       </p>
       {sel && (
         <div className="swapbar" role="status">
           <span>
+            {sel.slot !== undefined && players[sel.slot] && <Rinde p={players[sel.slot]!} slot={sel.slot} />}
             {sel.slot !== undefined
-              ? `Elegiste a ${players[sel.slot]?.apellido ?? 'la camiseta ' + (sel.slot + 1)}. Tocá otro titular para cambiarlos de puesto, o un suplente para que entre.`
+              ? `${players[sel.slot] ? '' : `Elegiste la camiseta ${sel.slot + 1}. `}Tocá otro titular para cambiarlos de puesto, o un suplente para que entre.`
               : sel.banco !== undefined
                 ? `Elegiste la ${16 + sel.banco} del banco (${ape(banco[sel.banco].id)}). Tocá un jugador del resto del plantel para ponerlo, otro del banco para cambiarles el número, o una camiseta del XV para que entre de titular.`
                 : `Elegiste a ${g.players[sel.bench!].apellido}. Ahora tocá la camiseta del XV o el lugar del banco donde va.`}
@@ -194,9 +195,12 @@ export function TeamScreen() {
         {SPOTS.map(([x, y], i) => {
           const p = players[i];
           const r = p ? Math.round(slotRating(p, i)) : 0;
+          const d = p ? desglose(p, i) : null;
+          const baja = d ? `${d.puesto < 0 ? '↔' : ''}${d.cansancio < 0 ? '🔋' : ''}${d.moral < 0 ? '😟' : ''}` : '';
           const warn = !p || p.lesion > 0 || fitKind(p, SHIRT_POS[i]) === 'fuera';
           return (
-            <button key={i} className={`slot ${warn ? 'warn' : ''} ${sel?.slot === i ? 'picked' : ''} ${sel?.bench || sel?.banco !== undefined ? 'target' : ''}`} style={{ left: `${x}%`, top: `${y}%` }} onClick={() => tapSlot(i)} aria-label={`Camiseta ${i + 1}, ${SHIRT_LABEL[i]}: ${p ? p.apellido : 'vacía'}`}>
+            <button key={i} className={`slot ${warn ? 'warn' : ''} ${sel?.slot === i ? 'picked' : ''} ${sel?.bench || sel?.banco !== undefined ? 'target' : ''}`} style={{ left: `${x}%`, top: `${y}%` }} onClick={() => tapSlot(i)} aria-label={`Camiseta ${i + 1}, ${SHIRT_LABEL[i]}: ${p ? `${p.apellido}, rinde ${r}${motivosTexto(p, i) ? ` (${motivosTexto(p, i)})` : ''}` : 'vacía'}`}>
+              {d && baja && d.hoy < d.media && <span className="pc-baja num" aria-hidden="true">{baja} −{d.media - d.hoy}</span>}
               <span className="pc-top">
                 <span className="pc-n num">{i + 1}</span>
                 <span className="pc-name">
@@ -303,7 +307,7 @@ export function TeamScreen() {
                       {p.lesion > 0 && <span style={{ color: 'var(--loss)' }}> ✚{p.lesion}</span>}
                     </b>
                     <small>
-                      {fit ? (fit === 'natural' ? '✓ Su puesto' : fit === 'secundario' ? '✓ Puesto secundario' : 'Fuera de puesto') + ` · rinde ${r}` : `${POS_LABEL[p.pos]}${p.pos2.length ? ' / ' + p.pos2.map((x) => POS_LABEL[x]).join(' / ') : ''}`}
+                      {fit ? (fit === 'natural' ? '✓ Su puesto' : fit === 'secundario' ? '✓ Puesto secundario' : 'Fuera de puesto') + ` · rinde ${r}${motivosTexto(p, sel!.slot!) ? ` (${motivosTexto(p, sel!.slot!)})` : ''}` : `${POS_LABEL[p.pos]}${p.pos2.length ? ' / ' + p.pos2.map((x) => POS_LABEL[x]).join(' / ') : ''}`}
                     </small>
                   </td>
                   <td>
@@ -465,6 +469,17 @@ export function TeamScreen() {
   );
 }
 
+/** "Media 86. Hoy rinde 83: −3 por cansancio." */
+function Rinde({ p, slot }: { p: Player; slot: number }) {
+  const d = desglose(p, slot);
+  const m = motivosTexto(p, slot);
+  return (
+    <b style={{ display: 'block' }}>
+      {p.apellido}: media {d.media}. {m ? `Hoy rinde ${d.hoy}: ${m}.` : 'Hoy rinde todo lo que vale.'}
+    </b>
+  );
+}
+
 function avg(a: number[]) {
   return a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
 }
@@ -495,7 +510,7 @@ function PickPlayer({ slot, onClose, onPick }: { slot: number; onClose: () => vo
                   {p.nombre} {p.apellido}
                 </div>
                 <div className="small muted">
-                  {fitKind(p, SHIRT_POS[slot]) === 'natural' ? '✓ Su puesto' : fitKind(p, SHIRT_POS[slot]) === 'secundario' ? '✓ Puesto secundario' : posText(p)} · Media {overall(p)} · Energía {p.energia}%
+                  {fitKind(p, SHIRT_POS[slot]) === 'natural' ? '✓ Su puesto' : fitKind(p, SHIRT_POS[slot]) === 'secundario' ? '✓ Puesto secundario' : posText(p)} · Media {overall(p)}{motivosTexto(p, slot) ? ` (${motivosTexto(p, slot)})` : ''} · Energía {p.energia}%
                   {p.lesion > 0 ? ' · Lesionado' : ''}
                 </div>
               </div>
