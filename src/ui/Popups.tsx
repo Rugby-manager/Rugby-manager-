@@ -9,9 +9,10 @@ import { hacerTercer, opcionesTercer, tercerPendiente } from '../engine/tercer';
 import { SEVEN_NOMBRE, jugarSeven, rechazarSeven, sevenPendiente } from '../engine/seven';
 import { acceptOffer, nombreOfertante, rejectOffer } from '../engine/offers';
 import { LOGROS } from '../engine/logros';
-import { prestigioTexto } from '../engine/career';
+import { PROPUESTA_FECHAS, aceptarPropuesta, makeObjective, prestigioTexto, propuestasVigentes, rechazarPropuesta } from '../engine/career';
+import { DIV_NAME, standings } from '../engine/game';
 import { isDerby } from '../engine/extras';
-import { overall, posText } from '../engine/players';
+import { overall, posText, teamAverage } from '../engine/players';
 import { contratosPorVencer, dejarIr, renew, renewalDemand, STAFF } from '../engine/club';
 import { ESTILO_DIR, apoyar, directivaDe, hayCampana } from '../engine/elecciones';
 import { PUESTOS_IDOLO, contratarIdolo, homenajeIdolo, idolosPendientes, sueldoIdolo } from '../engine/idolos';
@@ -161,6 +162,57 @@ function eventos(g: GameState): Evento[] {
       titulo: info.titulo,
       texto: info.desc,
       opciones: [{ texto: '¡Vamos!', tono: 'si', hacer: () => ((l.nuevo = false), '') }],
+    });
+  }
+  // Otro club te quiere como entrenador.
+  for (const o of propuestasVigentes(g).filter((x) => !x.vista)) {
+    const club = g.clubs[o.clubId];
+    const estrella = yo.plantel.map((id) => g.players[id]).find((p) => p?.estrella);
+    const quedan = PROPUESTA_FECHAS - Math.floor(g.round - o.fecha) + 1;
+    if (o.confirmar) {
+      out.push({
+        key: `dt-${o.clubId}-${o.fecha}-si`,
+        banda: 'Te vas a otro club',
+        color: '#1d8f3d',
+        icono: '🤝',
+        titulo: `¿Seguro que dejás ${yo.nombre}?`,
+        club,
+        texto: (
+          <>
+            Pasás a dirigir a <b>{club.nombre}</b> desde la próxima fecha, con su plantel y su caja. Lo que armaste en {yo.nombre} se queda ahí
+            {estrella ? <>, también tu figura, <b>{estrella.nombre} {estrella.apellido}</b></> : ''}.
+          </>
+        ),
+        opciones: [
+          { texto: `Sí, me voy a ${club.nombre}`, tono: 'si', hacer: () => aceptarPropuesta(g, o.clubId) },
+          { texto: 'No, volver', tono: 'neutro', hacer: () => ((o.confirmar = false), '') },
+        ],
+      });
+      continue;
+    }
+    const puesto = standings(g, club.division).findIndex((r) => r.clubId === club.id) + 1;
+    out.push({
+      key: `dt-${o.clubId}-${o.fecha}`,
+      banda: 'Oferta para vos',
+      color: '#1d8f3d',
+      icono: '🤝',
+      titulo: `${club.nombre} te quiere como entrenador`,
+      club,
+      texto: (
+        <>
+          {isDerby(yo, club) && <><b>¡Es tu clásico rival!</b> </>}
+          Va {puesto}.º en {DIV_NAME[club.division]}. Su mejor XV vale <b>{Math.round(teamAverage(club, g.players))}</b> (el tuyo, {Math.round(teamAverage(yo, g.players))}).
+          <br />
+          Te piden: <b>{makeObjective(g, club).texto.toLowerCase()}</b>.
+          <br />
+          {quedan === 1 ? 'Es la última fecha para contestar.' : `Tenés ${quedan} fechas para contestar.`}
+        </>
+      ),
+      opciones: [
+        { texto: 'Aceptar', tono: 'si', hacer: () => ((o.confirmar = true), '') },
+        { texto: 'Rechazar', sub: 'La comisión directiva lo valora', tono: 'no', hacer: () => rechazarPropuesta(g, o.clubId) },
+        { texto: 'Pensarlo (queda en Inicio)', tono: 'neutro', hacer: () => ((o.vista = true), '') },
+      ],
     });
   }
   // Ofertas por tus jugadores.

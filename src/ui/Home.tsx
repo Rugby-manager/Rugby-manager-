@@ -21,7 +21,7 @@ import { ClubJersey, Ovr, Sheet, Stars, formatMoney } from './common';
 import { staffEstrellas } from '../engine/club';
 import { INTENSIDAD_LABEL } from '../engine/training';
 import { LiveMatchScreen, MatchLive } from './MatchLive';
-import { makeObjective, prestigioTexto, switchClub } from '../engine/career';
+import { makeObjective, prestigioTexto, propuestasVigentes, switchClub } from '../engine/career';
 import type { Club, Fixture, GameState, Player } from '../engine/types';
 import { estadoHinchada, humor, precioCaro } from '../engine/hinchada';
 import { nombrePais, paisDe, proximoSel, ventanaActual, ventanaPendiente } from '../engine/seleccion';
@@ -33,6 +33,7 @@ export function HomeScreen() {
   const [report, setReport] = useState<RoundReport | null>(null);
   const [rivalOpen, setRivalOpen] = useState(false);
   const [careerOpen, setCareerOpen] = useState(false);
+  const [popN, setPopN] = useState(0);
   const [quick, setQuick] = useState(false);
   const [live, setLive] = useState<ReturnType<typeof startUserMatch>>(null);
   const club = g.clubs[g.userClubId];
@@ -141,7 +142,7 @@ export function HomeScreen() {
   return (
     <>
       <FichaDT />
-      <PopupEventos />
+      <PopupEventos key={popN} />
       {aviso}
       <SevenCard />
       <TercerTiempo />
@@ -150,6 +151,20 @@ export function HomeScreen() {
           📝 Tenés {g.sponsorOfertas.length} ofertas de sponsors para esta temporada. Tocá acá para elegir una.
         </button>
       )}
+      {propuestasVigentes(g).map((o) => (
+        <button
+          key={`dt-${o.clubId}`}
+          className="notice block-notice"
+          onClick={() => {
+            // Vuelve a abrir la ventana, aunque la hayas dejado para después.
+            o.vista = false;
+            setPopN(popN + 1);
+            refresh();
+          }}
+        >
+          🤝 {g.clubs[o.clubId].nombre} te quiere como entrenador. Tocá acá para contestar.
+        </button>
+      ))}
       {ofertasVigentes(g).length > 0 && (
         <button className="notice block-notice" onClick={() => go('mercado', 'ofertas')}>
           💰 {ofertasVigentes(g).length === 1 ? 'Te llegó una oferta' : `Te llegaron ${ofertasVigentes(g).length} ofertas`} por tus jugadores. Tocá acá para responder.
@@ -650,6 +665,8 @@ function SeasonEnd() {
 function OfferList({ onPick }: { onPick: (id: string) => void }) {
   const { g } = useGame();
   const car = g.career;
+  // Si no te echaron, irte se confirma con un segundo toque.
+  const [seguro, setSeguro] = useState('');
   if (!car.ofertas.length) return <p className="small muted">No te llegó ninguna oferta.</p>;
   return (
     <div>
@@ -665,8 +682,8 @@ function OfferList({ onPick }: { onPick: (id: string) => void }) {
                 {DIV_NAME[c.division]} · Objetivo: {obj.texto.toLowerCase()}
               </div>
             </div>
-            <button className="btn small" style={{ background: 'var(--turf)', color: 'var(--chalk)', borderColor: 'transparent' }} onClick={() => onPick(c.id)}>
-              Aceptar
+            <button className="btn small" style={{ background: 'var(--turf)', color: 'var(--chalk)', borderColor: 'transparent' }} onClick={() => (car.despedido || seguro === c.id ? onPick(c.id) : setSeguro(c.id))}>
+              {seguro === c.id ? '¿Seguro? Tocá de nuevo' : 'Aceptar'}
             </button>
           </div>
         );
@@ -691,9 +708,9 @@ function BoardVerdict() {
       <p className="small">
         Tu prestigio: <b>{prestigioTexto(car.prestigio)}</b> ({car.prestigio} de 100).
       </p>
-      {g.modo === 'carrera' && (
+      {(g.modo === 'carrera' || car.ofertas.length > 0) && (
         <>
-          <h3>Ofertas</h3>
+          <h3>Ofertas de otros clubes</h3>
           <OfferList
             onPick={async (id) => {
               switchClub(g, id);
@@ -777,7 +794,7 @@ function CareerSheet({ g, onClose }: { g: GameState; onClose: () => void }) {
                   {h.puesto}.º en {DIV_NAME[h.division]} · {h.objetivo}
                 </div>
               </div>
-              <span className={`pill ${h.despedido ? 'loss' : h.cumplido ? 'win' : 'draw'}`}>{h.despedido ? 'Echado' : h.cumplido ? 'Cumplió' : 'No cumplió'}</span>
+              <span className={`pill ${h.despedido ? 'loss' : h.cumplido ? 'win' : 'draw'}`}>{h.despedido ? 'Echado' : h.seFue ? 'Se fue' : h.cumplido ? 'Cumplió' : 'No cumplió'}</span>
             </div>
           ))}
         </div>

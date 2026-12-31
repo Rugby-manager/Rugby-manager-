@@ -31,7 +31,7 @@ import { ENERGIA_ENTRENO, planNuevo, trainAll } from './training';
 import { COPA_NOMBRE, CUP_ETAPA, advanceCup, drawCup, scoutYouth } from './cup';
 import { INTL_NOMBRE, INTL_PREMIO, avanzarIntl, elegirRivales, fixturesGrupo } from './internacional';
 import { asistencia, cobrarTemporada, initClubBusiness, saldarGastos, signSponsor, sponsorOffers, weeklyFinances } from './club';
-import { afterUserMatch, closeCareerSeason, makeObjective, newCareer, startCareerSeason } from './career';
+import { afterUserMatch, closeCareerSeason, generarPropuesta, makeObjective, newCareer, startCareerSeason } from './career';
 import type {
   Club, Comp, DivId, Fixture, GameState, MatchResult, Player, Pos, SeasonRecord, StandingRow, Tactics,
 } from './types';
@@ -385,6 +385,8 @@ export function playRound(g: GameState, userResult?: MatchResult): RoundReport {
     const t19 = jugarFechaM19(g, r19);
     if (t19) addNews(g, '🌱 M19', t19);
   }
+  // Otro club te puede querer como entrenador (con su propio azar, para no cambiar el resto).
+  generarPropuesta(g, new Rng((rng.s ^ 0x0d70d700) >>> 0 || 7));
   const campana = campanaElectoral(g);
   if (campana) addNews(g, '🗳 Elecciones en el club', campana);
   const report: RoundReport = { round: g.round, fixtures, userFixture: fixtures.find((f) => f.home === user.id || f.away === user.id), autoCambios };
