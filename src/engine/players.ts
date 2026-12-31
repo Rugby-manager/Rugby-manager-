@@ -398,7 +398,8 @@ export interface LugarBanco {
 /** El banco que va a jugar: respeta lo que eligió el DT (club.banco) y el ayudante
  *  completa los lugares vacíos o los de quienes no pueden jugar (lesionados, se fueron, están en el XV). */
 export function bancoEfectivo(club: Club, players: Record<string, Player>, xv: (string | null)[]): LugarBanco[] {
-  const used = new Set(xv.filter(Boolean) as string[]);
+  // El que llega tarde no arranca: aunque siga anotado en tu XV, hoy va al banco.
+  const used = new Set(xv.filter((id): id is string => !!id && !players[id]?.llegaTarde));
   const out: LugarBanco[] = BENCH_SHIRT.map(() => ({ id: null, auto: true }));
   (club.banco ?? []).slice(0, BENCH_SHIRT.length).forEach((id, k) => {
     if (id && !used.has(id) && club.plantel.includes(id) && isAvailable(players[id])) {
