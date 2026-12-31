@@ -2,11 +2,13 @@ import { useState } from 'react';
 import { useGame } from './App';
 import { fechasPorJugar, fechasRestantes } from '../engine/club';
 import { POS_LABEL, POS_ORDER, overall, posText } from '../engine/players';
-import { askingPrice, buyPlayer, canBuy, canSell, freeAgents, marketOpen, salePrice, sellPlayer, signingWage, MAX_SQUAD } from '../engine/market';
+import { askingPrice, buyPlayer, canBuy, canSell, freeAgents, marketOpen, salePrice, sellPlayer, topePropuesta, MAX_SQUAD } from '../engine/market';
 import { Rng } from '../engine/rng';
 import { canLoanIn, canLoanOut, costoPrestamo, hastaTexto, loanIn, loanOut, pagoCesion, prestables, toggleListaPrestamo, toggleTransferible, transferibles } from '../engine/loans';
-import { OFERTA_FECHAS, acceptOffer, counterOffer, nombreOfertante, ofertasVigentes, rejectOffer } from '../engine/offers';
+import { OFERTA_FECHAS, acceptOffer, counterOffer, nombreOfertante, ofertasVigentes, rejectOffer, tentado } from '../engine/offers';
 import { marketValue } from '../engine/players';
+import { CONVENCIDO, costoPropuesta, interesMaximo, revisar, sugerir, textoBen, type Propuesta } from '../engine/propuesta';
+import { ContactosClub, PropuestaBox } from './Propuesta';
 import { SIN_FILTROS, filtrar, ordenar, type Filtros, type Orden } from '../engine/buscar';
 import { DIV_NAME } from '../engine/game';
 import { ClubJersey, Ovr, Sheet, formatMoney, porAnio } from './common';
@@ -55,7 +57,9 @@ export function MarketScreen() {
   const hayFiltros = buscando || !!filtros.pumas7 || !!filtros.club || f.pos !== 'ALL' || f.edad !== 'all';
   const base = deModo(mode);
   const encontrados = ordenar(filtrar(base, filtros), orden ?? (mode === 'vender' ? 'puesto' : 'media'), precio);
-  const alcanza = (p: Player) => mode === 'vender' || precio(p) <= user.presupuesto;
+  const fichar = mode === 'comprar' || mode === 'transferibles' || mode === 'libres';
+  const quiere = (p: Player) => !fichar || interesMaximo(g, p) >= CONVENCIDO;
+  const alcanza = (p: Player) => mode === 'vender' || (precio(p) <= user.presupuesto && quiere(p));
   const soloPuedo = mode === 'comprar' && (soloPago ?? !(buscando || filtros.club));
   const list = soloPuedo ? encontrados.filter(alcanza) : encontrados;
   const ocultos = encontrados.length - list.length;
@@ -64,9 +68,9 @@ export function MarketScreen() {
     ? (['comprar', 'libres', 'vender'] as Mode[]).filter((m) => m !== mode).map((m) => ({ m, n: filtrar(deModo(m), { ...SIN_FILTROS, nombre: f.nombre }).length })).filter((x) => x.n)
     : [];
 
-  const act = (id: string, anios = 1) => {
+  const act = (id: string, anios = 1, prop?: Propuesta) => {
     try {
-      const msg = mode === 'vender' ? sellPlayer(g, id, new Rng(Date.now() & 0xffffffff)) : mode === 'prestamos' ? loanIn(g, id, anios) : buyPlayer(g, id);
+      const msg = mode === 'vender' ? sellPlayer(g, id, new Rng(Date.now() & 0xffffffff)) : mode === 'prestamos' ? loanIn(g, id, anios) : buyPlayer(g, id, prop);
       setOpen(null);
       refresh();
       toast(msg);
@@ -94,6 +98,7 @@ export function MarketScreen() {
           </button>
         ))}
       </div>
+      {fichar && <ContactosClub />}
       {mode === 'prestamos' && <MisPrestamos />}
       {mode === 'ofertas' && <Ofertas />}
       {mode !== 'ofertas' && (<>
@@ -141,7 +146,7 @@ export function MarketScreen() {
             )}
             {mode === 'comprar' && (
               <button className="chip" aria-pressed={soloPuedo} onClick={() => { setSoloPago(!soloPuedo); setLimit(40); }}>
-                Los que puedo pagar
+                Los que puedo fichar
               </button>
             )}
           </div>
@@ -152,7 +157,7 @@ export function MarketScreen() {
           ))}
           <section className="card" style={{ padding: '4px 12px' }}>
             {list.length === 0 && (
-              <p className="muted small">{ocultos ? 'Los que encontré no los podés pagar ahora.' : hayFiltros ? 'No hay jugadores con estos filtros.' : 'No hay jugadores en esta sección por ahora.'}</p>
+              <p className="muted small">{ocultos ? 'A los que encontré no los podés fichar ahora.' : hayFiltros ? 'No hay jugadores con estos filtros.' : 'No hay jugadores en esta sección por ahora.'}</p>
             )}
             <div className="list">
               {list.slice(0, limit).map((p) => {
@@ -176,7 +181,7 @@ export function MarketScreen() {
                     {club && mode !== 'vender' && <ClubJersey club={club} size={24} />}
                     <b className={`num mk-precio${alcanza(p) ? '' : ' no'}`}>
                       {formatMoney(precio(p))}
-                      {!alcanza(p) && <small>No te alcanza</small>}
+                      {!alcanza(p) && <small>{quiere(p) ? 'No te alcanza' : 'No quiere venir'}</small>}
                     </b>
                   </button>
                 );
@@ -189,19 +194,19 @@ export function MarketScreen() {
             )}
             {ocultos > 0 && (
               <button className="btn block small" style={{ margin: '8px 0' }} onClick={() => setSoloPago(false)}>
-                Ver también {ocultos === 1 ? 'el que no te alcanza' : `los ${ocultos} que no te alcanzan`}
+                Ver también {ocultos === 1 ? 'el que no podés fichar' : `los ${ocultos} que no podés fichar`}
               </button>
             )}
           </section>
       <details className="mk-info small">
         <summary>¿Cómo funciona esta sección?</summary>
         <p style={{ margin: '4px 0 0' }}>
-        {mode === 'comprar' && 'Jugadores de otros clubes. Piden un 85% de lo que valen y siempre te los venden si te alcanza la plata.'}
-        {mode === 'libres' && 'Jugadores sin club. Solo pagás una prima por firmar (el 20% de lo que valen) y siempre hay algunos buenos. También están los Pumas 7, que se van cuando hay circuito de seven y después vuelven. La lista se renueva cada temporada.'}
+        {mode === 'comprar' && 'Jugadores de otros clubes. Al club le pagás un pase chico (el 85% de lo que vale), pero lo importante es convencer al jugador: ofrecele trabajo, departamento, facultad o una marca de ropa.'}
+        {mode === 'libres' && 'Jugadores sin club. Pagás muy poco por firmar (el 20% de lo que valen) y son más fáciles de convencer. También están los Pumas 7, que se van cuando hay circuito de seven y después vuelven. La lista se renueva cada temporada.'}
         {mode === 'transferibles' && 'Jugadores que sus clubes ponen en venta porque les sobran. Salen más baratos que en Comprar (menos de lo que valen). La lista cambia cada 3 fechas.'}
-        {mode === 'prestamos' && 'Jugadores que sus clubes prestan hasta fin de temporada. Pagás el 10% de lo que valen más su sueldo, y después vuelven a su club.'}
+        {mode === 'prestamos' && 'Jugadores que sus clubes prestan hasta fin de temporada. Pagás el 10% de lo que valen más su viático, y después vuelven a su club.'}
         {mode === 'vender' && `Tocá a un jugador para venderlo al instante (te pagan el 80% de lo que vale), ponerlo transferible (te llegan más ofertas) o cederlo a préstamo. Tenés ${user.plantel.length} jugadores (mínimo 23, máximo ${MAX_SQUAD}).`}
-        {mode !== 'vender' && ` Además del precio, cada jugador cobra un sueldo por año (si fichás a mitad de temporada, pagás solo lo que queda).`}
+        {mode !== 'vender' && ` Un jugador mejor que tu plantel es más difícil de convencer. El viático, el depto y la facultad se pagan por año: si fichás a mitad de temporada, pagás solo lo que queda.`}
         </p>
       </details>
       </>)}
@@ -218,7 +223,7 @@ export function MarketScreen() {
           g={g}
           p={g.players[open]}
           onClose={() => setOpen(null)}
-          action={mode === 'prestamos' ? <LoanBox id={open} onDo={(n) => act(open, n)} /> : <DealBox id={open} mode={mode} onDo={() => act(open)} />}
+          action={mode === 'prestamos' ? <LoanBox id={open} onDo={(n) => act(open, n)} /> : <DealBox id={open} mode={mode} onDo={(x) => act(open, 1, x)} />}
         />
       )}
     </>
@@ -270,56 +275,64 @@ function ElegirClub({ valor, cuantos, onPick, onClose }: { valor: string | null;
   );
 }
 
-function DealBox({ id, mode, onDo }: { id: string; mode: Mode; onDo: () => void }) {
+function DealBox({ id, mode, onDo }: { id: string; mode: Mode; onDo: (x?: Propuesta) => void }) {
   const { g } = useGame();
   const [confirm, setConfirm] = useState(false);
-  const sell = mode === 'vender';
-  const chk = sell ? canSell(g, id) : canBuy(g, id);
   const p = g.players[id];
+  const sell = mode === 'vender';
+  // Arranca con la propuesta más barata que lo convence, y se puede cambiar.
+  const [x, setX] = useState<Propuesta>(() => sugerir(g, p, topePropuesta(g, askingPrice(p, g))));
+  const chk = sell ? canSell(g, id) : canBuy(g, id, x);
   const club = g.clubs[g.userClubId];
+  const n = fechasRestantes(g);
+  const porFecha = sell ? p.sueldo : costoPropuesta(g, p, x);
+  const imposible = !sell && interesMaximo(g, p) < CONVENCIDO;
   return (
     <div className="card stack">
+      {!sell && (
+        <>
+          <h3>Qué le ofrecés</h3>
+          <PropuestaBox p={p} x={x} onChange={(y) => { setX(y); setConfirm(false); }} />
+        </>
+      )}
       <div className="row">
         <div className="grow">
-          <div className="label">{sell ? 'Te pagan' : p.clubId ? 'Precio' : 'Prima por firmar'}</div>
+          <div className="label">{sell ? 'Te pagan' : p.clubId ? 'Pase para su club' : 'Por firmar'}</div>
           <b className="num" style={{ fontFamily: 'var(--font-display)', fontSize: '1.6rem' }}>{formatMoney(chk.price)}</b>
         </div>
         <div style={{ textAlign: 'right' }}>
-          <div className="label">Presupuesto después</div>
-          <b className="num">{formatMoney(club.presupuesto + (sell ? chk.price + p.sueldo * fechasRestantes(g) : -chk.price - signingWage(p, g) * fechasRestantes(g)))}</b>
+          <div className="label">Caja después</div>
+          <b className="num">{formatMoney(club.presupuesto + (sell ? chk.price + p.sueldo * n : -chk.price - porFecha * n))}</b>
         </div>
       </div>
       {!sell && (
         <div className="small">
-          Sueldo que pide: <b>{porAnio(signingWage(p, g))}</b> · Contrato por {p.edad >= 32 ? 1 : p.edad <= 26 ? 3 : 2} temporadas
-          {fechasRestantes(g) > 0 && (
-            <>
-              <br />
-              De esta temporada le pagás ahora solo lo que queda ({fechasPorJugar(g)} de {g.fechas ?? 18} fechas): <b>{formatMoney(signingWage(p, g) * fechasRestantes(g))}</b>. Total: <b>{formatMoney(chk.price + signingWage(p, g) * fechasRestantes(g))}</b>.
-            </>
+          Se compromete por {p.edad >= 32 ? '1 temporada' : p.edad <= 26 ? '3 temporadas' : '2 temporadas'}. Te cuesta <b>{formatMoney(porFecha * 18)}</b> por año.
+          {n > 0 && porFecha > 0 && (
+            <> Ahora pagás solo las {fechasPorJugar(g)} fechas que quedan: <b>{formatMoney(porFecha * n)}</b>. En total, <b>{formatMoney(chk.price + porFecha * n)}</b>.</>
           )}
         </div>
       )}
       {sell && (
         <div className="small muted">
-          {fechasRestantes(g) > 0 ? `Además te devuelven su sueldo de las ${fechasPorJugar(g)} fechas que quedan: ${formatMoney(p.sueldo * fechasRestantes(g))}.` : `Te ahorrás su sueldo de ${porAnio(p.sueldo)} desde la temporada que viene.`}
+          {n > 0 ? `Además te devuelven su viático de las ${fechasPorJugar(g)} fechas que quedan: ${formatMoney(p.sueldo * n)}.` : `Te ahorrás su viático de ${porAnio(p.sueldo)} desde la temporada que viene.`}
         </div>
       )}
       {sell && <SellExtras id={id} />}
-      {!chk.ok && <div className="notice">{chk.reason}</div>}
-      {chk.ok &&
-        (confirm ? (
+      {!chk.ok && (imposible || !revisar(g, p, x) || sell) && <div className="notice">{chk.reason}</div>}
+      {(chk.ok || (!sell && !imposible)) &&
+        (confirm && chk.ok ? (
           <div className="grid2">
             <button className="btn" onClick={() => setConfirm(false)}>
               Cancelar
             </button>
-            <button className="btn primary" onClick={onDo}>
+            <button className="btn primary" onClick={() => onDo(x)}>
               Confirmar
             </button>
           </div>
         ) : (
-          <button className="btn primary block" onClick={() => setConfirm(true)}>
-            {sell ? `Vender a ${p.apellido}` : `${p.clubId ? 'Comprar' : 'Fichar'} a ${p.apellido}`}
+          <button className="btn primary block" disabled={!chk.ok} onClick={() => setConfirm(true)}>
+            {sell ? `Vender a ${p.apellido}` : chk.ok ? `Fichar a ${p.apellido}` : revisar(g, p, x) ? 'Ofrecele algo más' : `Fichar a ${p.apellido}`}
           </button>
         ))}
     </div>
@@ -343,7 +356,7 @@ function Ofertas() {
   return (
     <>
       <p className="small muted" style={{ margin: 0 }}>
-        Otros clubes te ofrecen plata por tus jugadores. Cada oferta dura {OFERTA_FECHAS} fechas. Podés pedirles más una sola vez: si te pasás mucho, se levantan de la mesa.
+        Otros clubes te ofrecen un pase por tus jugadores y a ellos los tientan con trabajo, depto, facultad o una marca. Cada oferta dura {OFERTA_FECHAS} fechas. Podés pedirles más una sola vez: si te pasás mucho, se levantan de la mesa.
       </p>
       {list.length === 0 && (
         <section className="card">
@@ -359,7 +372,14 @@ function Ofertas() {
         return (
           <section key={o.id} className="card stack">
             <h3>{o.exterior ? '🌍 ' : o.prestamo ? '🔁 ' : ''}{o.prestamo ? 'Pedido de préstamo' : 'Oferta'} de {nombreOfertante(g, o)}</h3>
-            {o.prestamo && <div className="small">Se lo llevan cedido {o.prestamo >= 2 ? 'por dos temporadas' : 'hasta fin de temporada'}: ellos le pagan el sueldo y después vuelve.</div>}
+            {o.prestamo && <div className="small">Se lo llevan cedido {o.prestamo >= 2 ? 'por dos temporadas' : 'hasta fin de temporada'}: ellos le pagan el viático y después vuelve.</div>}
+            {o.ofrece && club && (
+              <div className="small">
+                A {p.apellido} le ofrecen: {textoBen(club, p, o.ofrece).join(' · ')}.
+                <br />
+                <b>{tentado(g, o) ? '😟 Está tentado: si lo rechazás se bajonea (−12 de moral). Lo podés evitar mejorándole lo que tiene, desde su ficha en Plantel.' : '😌 No lo tienta: está bien con vos.'}</b>
+              </div>
+            )}
             {o.exterior && <div className="small">Lo quieren de afuera. Pagan muy bien, pero si no lo dejás ir se va a poner mal (baja su moral).</div>}
             <div className="row">
               {club ? <ClubJersey club={club} size={30} /> : <span style={{ fontSize: 28 }}>🌍</span>}
@@ -496,7 +516,7 @@ function LoanBox({ id, onDo }: { id: string; onDo: (anios: number) => void }) {
         </div>
       </div>
       <div className="small">
-        Además pagás su sueldo: {porAnio(p.sueldo)}{fechasRestantes(g) > 0 ? ` (de esta temporada pagás ahora solo lo que queda: ${formatMoney(p.sueldo * fechasRestantes(g))})` : ''}. {anios === 1 ? 'Al terminar la temporada' : 'Al terminar la temporada que viene'} vuelve a {p.clubId ? g.clubs[p.clubId].nombre : 'su club'}.
+        Además pagás su viático: {porAnio(p.sueldo)}{fechasRestantes(g) > 0 ? ` (de esta temporada pagás ahora solo lo que queda: ${formatMoney(p.sueldo * fechasRestantes(g))})` : ''}. {anios === 1 ? 'Al terminar la temporada' : 'Al terminar la temporada que viene'} vuelve a {p.clubId ? g.clubs[p.clubId].nombre : 'su club'}.
       </div>
       {!chk.ok && <div className="notice">{chk.reason}</div>}
       {chk.ok && (

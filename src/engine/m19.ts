@@ -189,7 +189,7 @@ export function subirAPrimera(g: GameState, id: string): string {
   const p = g.players[id];
   m.plantel = m.plantel.filter((x) => x !== id);
   p.clubId = c.id;
-  p.sueldo = 25_000;
+  p.sueldo = 6_000;
   p.contrato = 3;
   c.plantel.push(id);
   assignDorsal(c, g.players, p);
@@ -212,7 +212,7 @@ export function cederPibe(g: GameState, id: string, rng = new Rng(g.rng ^ 0x1c1c
   // En el fin de temporada, el préstamo es por la que viene.
   const temp = g.phase === 'fin' ? g.temporada + 1 : g.temporada;
   p.clubId = dest.id;
-  p.sueldo = 25_000;
+  p.sueldo = 6_000;
   p.contrato = 3;
   p.prestamo = { clubId: user.id, temporada: temp, hasta: temp };
   dest.plantel.push(id);

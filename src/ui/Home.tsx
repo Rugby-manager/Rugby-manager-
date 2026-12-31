@@ -176,7 +176,7 @@ export function HomeScreen() {
       ))}
       {ofertasVigentes(g).length > 0 && (
         <button className="notice block-notice" onClick={() => go('mercado', 'ofertas')}>
-          💰 {ofertasVigentes(g).length === 1 ? 'Te llegó una oferta' : `Te llegaron ${ofertasVigentes(g).length} ofertas`} por tus jugadores. Tocá acá para responder.
+          ✉️ {ofertasVigentes(g).length === 1 ? 'Te llegó una oferta' : `Te llegaron ${ofertasVigentes(g).length} ofertas`} por tus jugadores. Tocá acá para responder.
         </button>
       )}
       {club.plantel.some((id) => g.players[id].lesion > 0) && (

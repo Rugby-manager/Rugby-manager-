@@ -46,7 +46,7 @@ export function GestionBox({ id, onGone }: { id: string; onGone: () => void }) {
       </div>
     </div>
   );
-  const sueldo = queda > 0 ? ` Además recuperás ${formatMoney(queda)} de su sueldo.` : '';
+  const sueldo = queda > 0 ? ` Además recuperás ${formatMoney(queda)} de su viático.` : '';
 
   return (
     <div className="gestion">
@@ -94,7 +94,7 @@ export function GestionBox({ id, onGone }: { id: string; onGone: () => void }) {
             <div className="notice">{cesion.reason}</div>
           ) : paso === 'ceder1' || paso === 'ceder2' ? (
             confirmar(
-              `¿Prestar a ${p.apellido} ${paso === 'ceder1' ? 'hasta fin de temporada' : 'por dos temporadas'} por ${formatMoney(pagoCesion(p, paso === 'ceder1' ? 1 : 2))}? El otro club le paga el sueldo y después vuelve.`,
+              `¿Prestar a ${p.apellido} ${paso === 'ceder1' ? 'hasta fin de temporada' : 'por dos temporadas'} por ${formatMoney(pagoCesion(p, paso === 'ceder1' ? 1 : 2))}? El otro club le paga el viático y después vuelve.`,
               'Sí, prestar',
               () => loanOut(g, id, rng(), paso === 'ceder1' ? 1 : 2),
             )
@@ -115,7 +115,7 @@ export function GestionBox({ id, onGone }: { id: string; onGone: () => void }) {
               <p className="small">
                 Se va libre y no cobrás nada por el pase.{' '}
                 {baja.price > 0
-                  ? `Le pagás ${formatMoney(baja.price)} de indemnización, la mitad del sueldo que le quedaba esta temporada. La otra mitad te la ahorrás.`
+                  ? `Le pagás ${formatMoney(baja.price)} de indemnización, la mitad del viático que le quedaba esta temporada. La otra mitad te la ahorrás.`
                   : 'No le tenés que pagar nada.'}
                 {venta.ok && ` Si lo vendés, te dan ${formatMoney(venta.price)}.`}
               </p>

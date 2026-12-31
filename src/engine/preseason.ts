@@ -32,7 +32,7 @@ export function makePreseason(g: GameState, rng: Rng) {
   const mismos = otros.filter((c) => c.division === user.division).filter((c) => c.id !== user.id && c.id !== rival?.id);
   const cuad = [...(rival ? [rival.id] : []), ...pickN(mismos, rival ? 2 : 3)];
 
-  const base = Math.max(1_000_000, (user.reputacion - 40) * 100_000);
+  const base = Math.max(500_000, (user.reputacion - 40) * 40_000);
   const sede = rng.pick(SEDES);
   const propuestas: PropuestaAmistosa[] = [
     {

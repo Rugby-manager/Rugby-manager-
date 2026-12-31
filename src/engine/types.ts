@@ -18,6 +18,11 @@ export type Attrs = Record<AttrKey, number>;
 /** 'X' = club extranjero (solo juega la Copa Cruz del Sur). */
 export type DivId = 'A' | 'B' | 'C' | 'X';
 
+/** Lo que el club le da a un jugador además (o en vez) de plata. */
+export type BenKey = 'trabajo' | 'depto' | 'facultad' | 'marca';
+/** Nivel de cada cosa: 1 a 3 (0 o nada = no se lo da). */
+export type Beneficios = Partial<Record<BenKey, number>>;
+
 export interface PlayerStats {
   partidos: number;
   tries: number;
@@ -68,8 +73,10 @@ export interface Player {
   estudio?: { finales: number; recibido?: number };
   /** Ya se casó (no se casa dos veces). */
   casado?: boolean;
-  /** Sueldo por fecha. */
+  /** Viático por fecha. */
   sueldo: number;
+  /** Trabajo, depto, facultad o marca que le consiguió tu club. */
+  beneficios?: Beneficios;
   /** Partidos con la Selección. */
   caps?: number;
   /** Está en la lista de transferibles de su club. */
@@ -162,7 +169,7 @@ export interface Club {
   /** Gasto fijo por fecha que ya está pagado para esta temporada (sueldos, empleados, mantenimiento). */
   pagadoFecha?: number;
   /** Cuentas de la temporada, cobradas y pagadas de una al arrancar. */
-  cuentaAnual?: { temporada: number; fechas: number; socios: number; tv: number; sueldos: number; empleados: number; mant: number; banco?: number };
+  cuentaAnual?: { temporada: number; fechas: number; socios: number; tv: number; sueldos: number; empleados: number; mant: number; banco?: number; plantel?: number; beneficios?: number; porFecha?: { sueldos: number; empleados: number; mant: number; plantel: number; beneficios: number } };
   /** Préstamo del banco: lo que pidió, en cuántas temporadas lo devuelve y las cuotas que faltan. */
   credito?: { monto: number; plazo: number; cuota: number; quedan: number; desde: number };
   colores: [string, string];
@@ -499,6 +506,8 @@ export interface Oferta {
   max: number;
   /** Fecha en que llegó. */
   fecha: number;
+  /** Lo que le ofrecen al jugador para que se vaya con ellos. */
+  ofrece?: Beneficios;
   /** Ya le pediste más una vez. */
   contra: boolean;
   /** Club de afuera (Europa): no está en la liga. */

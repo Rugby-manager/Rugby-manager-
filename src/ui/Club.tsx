@@ -77,7 +77,7 @@ function Caja() {
         </div>
         {c.presupuesto >= 0 ? (
           <div className="small" style={{ margin: 0 }}>
-            ✅ Los sueldos y gastos de toda la temporada <b>ya están pagados</b>. Esta plata es tuya: para fichajes, obras o empleados. No te van a descontar nada por fecha.
+            ✅ Los viáticos y gastos de toda la temporada <b>ya están pagados</b>. Esta plata es tuya: para fichajes, obras o empleados. No te van a descontar nada por fecha.
           </div>
         ) : (
           <div className="notice">La caja está en rojo. No podés fichar, y la comisión directiva pierde confianza cada fecha. Vendé jugadores, bajá empleados o pedí un préstamo en Banco.</div>
@@ -90,11 +90,13 @@ function Caja() {
               <tbody>
                 <tr><td>Cuotas de los socios</td><td><Money v={ca.socios} sign /></td></tr>
                 <tr><td>Derechos de TV</td><td><Money v={ca.tv} sign /></td></tr>
-                <tr><td>Sueldos del plantel</td><td><Money v={-ca.sueldos} sign /></td></tr>
+                {ca.plantel ? <tr><td>Viajes, seguro médico, ropa y comida del plantel</td><td><Money v={-ca.plantel} sign /></td></tr> : null}
+                <tr><td>Viáticos del plantel</td><td><Money v={-ca.sueldos} sign /></td></tr>
+                {ca.beneficios ? <tr><td>Departamentos y becas</td><td><Money v={-ca.beneficios} sign /></td></tr> : null}
                 <tr><td>Sueldos de empleados</td><td><Money v={-ca.empleados} sign /></td></tr>
                 <tr><td>Mantenimiento{gas.cantera ? " y cantera M19" : ""}</td><td><Money v={-ca.mant} sign /></td></tr>
                 {ca.banco ? <tr><td>Cuota del préstamo del banco</td><td><Money v={-ca.banco} sign /></td></tr> : null}
-                <tr className="tot"><td>Saldo del año</td><td><Money v={ca.socios + ca.tv - ca.sueldos - ca.empleados - ca.mant - (ca.banco ?? 0)} sign /></td></tr>
+                <tr className="tot"><td>Saldo del año</td><td><Money v={ca.socios + ca.tv - ca.sueldos - ca.empleados - ca.mant - (ca.plantel ?? 0) - (ca.beneficios ?? 0) - (ca.banco ?? 0)} sign /></td></tr>
               </tbody>
             </table>
           </>
@@ -111,7 +113,7 @@ function Caja() {
         </ul>
         {quedan > 0 && (
           <p className="small muted" style={{ margin: 0 }}>
-            Si fichás ahora, pagás el pase más su sueldo de las {fechasPorJugar(g)} fechas que quedan, todo de una. Si vendés, te devuelven el sueldo de esas fechas. Hoy gastás {porAnio(gas.total)} en total.
+            Si fichás ahora, pagás el pase más el viático, el depto o la facultad de las {fechasPorJugar(g)} fechas que quedan, todo de una. Si se va, te devuelven lo de esas fechas. Hoy gastás {porAnio(gas.total)} en total.
           </p>
         )}
       </section>
@@ -182,13 +184,14 @@ function Entradas() {
           <Stat l="Capacidad" v={`${est.capacidad.toLocaleString('es-AR')} lugares`} />
           <Stat l="Socios (gratis)" v={est.socios.toLocaleString('es-AR')} />
           <Stat l="Pagan entrada" v={est.publico.toLocaleString('es-AR')} />
-          <Stat l="Recaudación" v={formatMoney(est.recaudacion)} />
+          <Stat l="Queda para el club" v={formatMoney(est.recaudacion)} />
           <Stat l="Quincho" v={c.inst.quincho ? formatMoney(est.quincho) : 'No tenés'} />
         </div>
         <div className="fillbar" aria-label={`Estadio al ${Math.round((est.total / est.capacidad) * 100)}%`}>
           <span style={{ width: `${Math.min(100, (est.total / est.capacidad) * 100)}%` }} />
         </div>
         {est.lleno && <div className="notice">¡Lleno! Podés subir el precio o ampliar las tribunas en Estadio.</div>}
+        <p className="small muted" style={{ margin: 0 }}>La mitad de cada entrada paga la seguridad, la ambulancia y los árbitros del partido.</p>
         {c.ultimaAsistencia ? <p className="small muted" style={{ margin: 0 }}>En el último partido de local fueron {c.ultimaAsistencia.toLocaleString('es-AR')} personas.</p> : null}
       </section>
       <section className="card stack">

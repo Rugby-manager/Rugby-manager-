@@ -339,7 +339,7 @@ export function closeCareerSeason(g: GameState, rec: SeasonRecord, rng: Rng) {
 }
 
 /** Lo mínimo que hay en caja cuando agarrás un club. */
-const CAJA_MINIMA: Record<DivId, number> = { A: 45_000_000, B: 30_000_000, C: 20_000_000, X: 20_000_000 };
+const CAJA_MINIMA: Record<DivId, number> = { A: 25_000_000, B: 18_000_000, C: 12_000_000, X: 12_000_000 };
 
 /** Cambiás de club (por una oferta). */
 export function switchClub(g: GameState, clubId: string) {

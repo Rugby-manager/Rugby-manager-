@@ -2,7 +2,9 @@ import { hastaTexto } from '../engine/loans';
 import { PersBadge } from './Cantera';
 import { PERSONALIDAD } from '../engine/personalidad';
 import { useEffect, useState } from 'react';
-import { renew, renewalDemand } from '../engine/club';
+import { fechasRestantes, propuestaRenovar, renew } from '../engine/club';
+import { CONVENCIDO, costoBenFecha, costoPropuesta, interes, mejorarAcuerdo, textoBen, viaticoActual, type Propuesta } from '../engine/propuesta';
+import { PropuestaBox } from './Propuesta';
 import { useGame } from './App';
 import { fechasSin7, vuelta } from '../engine/circuito7';
 import { GestionBox } from './Gestion';
@@ -496,52 +498,61 @@ export function PlayerSheet({ g, p, onClose, action, top, onTrain }: { g: GameSt
 
 function ContractBox({ g, p, mine, onChange }: { g: GameState; p: Player; mine: boolean; onChange?: () => void }) {
   const { toast } = useGame();
-  const [open, setOpen] = useState(false);
-  const pide = renewalDemand(p, g);
+  const [open, setOpen] = useState<'renovar' | 'mejorar' | null>(null);
+  const [x, setX] = useState<Propuesta>({ ben: {}, viatico: 2 });
+  const club = g.clubs[g.userClubId];
+  const suyo = p.clubId ? g.clubs[p.clubId] : club;
   const maxAnios = p.edad >= 32 ? 1 : 3;
+  const n = fechasRestantes(g);
+  const extra = (costoPropuesta(g, p, x) - p.sueldo - costoBenFecha(club, p.beneficios)) * n;
+  const tiene = mine ? textoBen(suyo, p, p.beneficios) : [];
+  const abrir = (m: 'renovar' | 'mejorar') => {
+    setX(m === 'renovar' ? propuestaRenovar(g, p) : { ben: { ...p.beneficios }, viatico: viaticoActual(g, p) });
+    setOpen(m);
+  };
+  const hacer = (f: () => string) => {
+    try {
+      toast(f());
+      setOpen(null);
+      onChange?.();
+    } catch (e) {
+      toast((e as Error).message);
+    }
+  };
   return (
     <div className="card stack contrato" style={{ padding: 10 }}>
       <div className="row">
         <div className="grow">
-          <div className="label">Contrato</div>
+          <div className="label">Compromiso con el club</div>
           <div>
-            <b>{porAnio(p.sueldo)}</b> · {p.contrato <= 1 ? <b style={{ color: 'var(--loss)' }}>último año</b> : `${p.contrato} temporadas más`}
+            {p.contrato <= 1 ? <b style={{ color: 'var(--loss)' }}>última temporada</b> : <b>{p.contrato} temporadas más</b>} · viático {porAnio(p.sueldo)}
           </div>
+          {tiene.map((t) => <div key={t} className="small">{t}</div>)}
         </div>
-        {mine && !open && (
-          <button className="btn small" onClick={() => setOpen(true)}>
-            Renovar
-          </button>
-        )}
       </div>
+      {mine && !p.prestamo && !open && (
+        <div className="grid2">
+          <button className="btn small" onClick={() => abrir('renovar')}>Renovar</button>
+          <button className="btn small" onClick={() => abrir('mejorar')}>Cambiar lo que tiene</button>
+        </div>
+      )}
       {mine && p.contrato <= 1 && !open && <div className="small muted">Si no le renovás, al terminar la temporada se va libre.</div>}
       {mine && open && (
         <>
-          <div className="small">
-            Para renovar pide <b>{porAnio(pide)}</b>
-            {pide > p.sueldo ? ` (hoy cobra ${porAnio(p.sueldo)})` : ''}.{p.moral < 60 ? ' Como no está muy contento, pide más.' : ''}
-          </div>
-          <div className="grid3">
-            {[1, 2, 3].map((n) => (
-              <button
-                key={n}
-                className="btn small"
-                disabled={n > maxAnios}
-                onClick={() => {
-                  try {
-                    toast(renew(g, p.id, n));
-                    setOpen(false);
-                    onChange?.();
-                  } catch (e) {
-                    toast((e as Error).message);
-                  }
-                }}
-              >
-                +{n} {n === 1 ? 'temporada' : 'temporadas'}
-              </button>
-            ))}
-          </div>
-          <button className="btn small" onClick={() => setOpen(false)}>
+          <PropuestaBox p={p} x={x} onChange={setX} />
+          {n > 0 && extra !== 0 && <div className="small">{extra > 0 ? 'Pagás ahora' : 'Te devuelven'} <b>{formatMoney(Math.abs(extra))}</b> por lo que queda de la temporada.</div>}
+          {open === 'renovar' ? (
+            <div className="grid3">
+              {[1, 2, 3].map((a) => (
+                <button key={a} className="btn small" disabled={a > maxAnios || interes(g, p, x) < CONVENCIDO} onClick={() => hacer(() => renew(g, p.id, a, x))}>
+                  +{a} {a === 1 ? 'temporada' : 'temporadas'}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <button className="btn primary small" onClick={() => hacer(() => mejorarAcuerdo(g, p.id, x))}>Dejarlo así</button>
+          )}
+          <button className="btn small" onClick={() => setOpen(null)}>
             Cancelar
           </button>
         </>

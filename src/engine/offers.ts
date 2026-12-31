@@ -1,6 +1,7 @@
 import { Rng } from './rng';
 import { assignDorsal, marketValue, overall, completarXV } from './players';
 import { MAX_SQUAD, canSell, logMoney, marketOpen, sacarDeListas } from './market';
+import { quiereIrse, tentacion } from './propuesta';
 import type { GameState, Oferta } from './types';
 import { canLoanOut, loanOut, pagoCesion } from './loans';
 
@@ -49,6 +50,7 @@ export function generateOffers(g: GameState, rng: Rng): Oferta[] {
       max: redondo(monto * (1.08 + rng.next() * 0.25)),
       fecha: g.round,
       contra: false,
+      ofrece: tentacion(c, p, rng.next()),
     };
     g.ofertas.push(o);
     nuevas.push(o);
@@ -90,6 +92,9 @@ export function generateOffers(g: GameState, rng: Rng): Oferta[] {
   }
   return nuevas;
 }
+
+/** ¿Al jugador le gusta más lo que le ofrecen que lo que tiene con vos? */
+export const tentado = (g: GameState, o: Oferta) => !o.exterior && !o.prestamo && quiereIrse(g, g.players[o.playerId], o.ofrece, g.clubs[o.clubId]?.reputacion);
 
 function take(g: GameState, id: string) {
   const o = (g.ofertas ?? []).find((x) => x.id === id);
@@ -147,6 +152,11 @@ export function rejectOffer(g: GameState, id: string): string {
     const p = g.players[o.playerId];
     p.moral = Math.max(20, p.moral - 15);
     return `Rechazaste la oferta de ${o.exterior}. ${p.apellido} quería irse: está bajoneado.`;
+  }
+  if (tentado(g, o)) {
+    const p = g.players[o.playerId];
+    p.moral = Math.max(20, p.moral - 12);
+    return `Rechazaste la oferta de ${g.clubs[o.clubId].nombre}. A ${p.apellido} le gustaba lo que le ofrecían: quedó bajoneado.`;
   }
   return `Rechazaste la oferta de ${g.clubs[o.clubId].nombre}.`;
 }

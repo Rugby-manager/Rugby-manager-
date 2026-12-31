@@ -34,14 +34,14 @@ import { presupuestoInicial, refreshFreeAgents, sponsor, taquilla, logMoney } fr
 import { ENERGIA_ENTRENO, planNuevo, trainAll } from './training';
 import { COPA_NOMBRE, CUP_ETAPA, advanceCup, drawCup, scoutYouth } from './cup';
 import { INTL_NOMBRE, INTL_PREMIO, avanzarIntl, elegirRivales, fixturesGrupo } from './internacional';
-import { asistencia, cobrarTemporada, initClubBusiness, saldarGastos, signSponsor, sponsorOffers, weeklyFinances } from './club';
+import { asistencia, cobrarTemporada, pasarAAmateur, initClubBusiness, saldarGastos, signSponsor, sponsorOffers, weeklyFinances } from './club';
 import { cobrarCuotasBanco } from './banco';
 import { afterUserMatch, closeCareerSeason, generarPropuesta, makeObjective, newCareer, startCareerSeason } from './career';
 import type {
   Club, Comp, DivId, Fixture, GameState, MatchResult, Player, Pos, SeasonRecord, StandingRow, Tactics,
 } from './types';
 
-export const SAVE_VERSION = 35;
+export const SAVE_VERSION = 36;
 /** Cuántas fechas tiene la liga esta temporada (26 con el Top 14; las temporadas viejas, 18). */
 export const fechasLiga = (g: Pick<GameState, 'fechas'>) => g.fechas ?? 18;
 /** La última ronda del año: la final y la vuelta de los repechajes. */
@@ -122,7 +122,7 @@ export function createGame(opts: { seed?: number; userClubIndex?: number; manage
   {
     // Para arrancar, la comisión directiva se asegura de que haya algo de plata para gastar.
     const u = g.clubs[g.userClubId];
-    const piso = { A: 45_000_000, B: 30_000_000, C: 20_000_000 }[u.division as 'A' | 'B' | 'C'] ?? 20_000_000;
+    const piso = { A: 25_000_000, B: 18_000_000, C: 12_000_000 }[u.division as 'A' | 'B' | 'C'] ?? 12_000_000;
     if (u.presupuesto < piso) {
       logMoney(g, 'Aporte de la comisión directiva para arrancar', piso - u.presupuesto);
       u.presupuesto = piso;
@@ -611,15 +611,15 @@ export function promoSeries(g: GameState, cual: 'A' | 'C' = 'A') {
 
 /** Premios en plata por el campeonato y los ascensos (para todos los clubes). */
 export const PREMIOS_LIGA = {
-  campeonA: 80_000_000,
-  subcampeonA: 30_000_000,
-  campeonB: 40_000_000,
-  campeonC: 25_000_000,
-  ascensoDirecto: 20_000_000,
-  ascensoRepechaje: 12_000_000,
+  campeonA: 32_000_000,
+  subcampeonA: 12_000_000,
+  campeonB: 16_000_000,
+  campeonC: 10_000_000,
+  ascensoDirecto: 8_000_000,
+  ascensoRepechaje: 5_000_000,
 };
 /** Ayuda de la federación a cada club al empezar la temporada, según la categoría. */
-export const AYUDA_TEMPORADA: Record<'A' | 'B' | 'C', number> = { A: 20_000_000, B: 16_000_000, C: 14_000_000 };
+export const AYUDA_TEMPORADA: Record<'A' | 'B' | 'C', number> = { A: 8_000_000, B: 6_500_000, C: 5_500_000 };
 
 const millones = (n: number) => `$${(n / 1_000_000).toLocaleString('es-AR')} millones`;
 
@@ -1290,6 +1290,21 @@ export function migrate(g: GameState): GameState {
       addNews(g, '💎 Apareció una joya en la M19', textoJoya(p));
     }
     g.version = 35;
+  }
+  if (g.version < 36) {
+    // Luca: rugby amateur, con poca plata. Los pases y viáticos bajan a la cuarta parte y se ficha con trabajo, depto, facultad o marca.
+    for (const p of [...Object.values(g.players), ...(g.pumas?.esperan ?? []).map((x) => x.jugador)]) {
+      // En las muy viejas el sueldo ya se calculó recién, con los montos nuevos.
+      if (orig >= 7) p.sueldo = Math.round((p.sueldo ?? 0) / 4000) * 1000;
+      if (p.compra) p.compra.precio = Math.round(p.compra.precio / 400_000) * 100_000;
+    }
+    for (const o of g.ofertas ?? []) {
+      o.monto = Math.max(100_000, Math.round(o.monto / 400_000) * 100_000);
+      o.max = Math.max(o.monto, Math.round(o.max / 400_000) * 100_000);
+    }
+    pasarAAmateur(g);
+    addNews(g, '🤝 El rugby vuelve a ser amateur', 'Los pases y los viáticos bajan a la cuarta parte. Para fichar ahora ofrecés trabajo, departamento, facultad o una marca de ropa: cada jugador busca algo distinto. La plata que tenías en la caja sigue siendo tuya.');
+    g.version = 36;
   }
   // Presupuesto anual: las partidas viejas arman el presupuesto de lo que queda de la temporada.
   saldarGastos(g);

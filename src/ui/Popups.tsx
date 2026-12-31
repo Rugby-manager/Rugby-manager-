@@ -9,14 +9,15 @@ import { describirEvento, resolverEvento } from '../engine/vestuario';
 import { DIARIO_NOMBRE, RESPUESTAS_PRENSA, conferenciaPendiente, responderPrensa } from '../engine/diario';
 import { hacerTercer, opcionesTercer, tercerPendiente } from '../engine/tercer';
 import { SEVEN_NOMBRE, jugarSeven, rechazarSeven, sevenPendiente } from '../engine/seven';
-import { acceptOffer, nombreOfertante, rejectOffer } from '../engine/offers';
+import { acceptOffer, nombreOfertante, rejectOffer, tentado } from '../engine/offers';
+import { textoBen, viaticoDe } from '../engine/propuesta';
 import { dejarPuma, pumasEsperando, quedanFechas, quedarsePuma, sueldoPuma, venderPuma, ventaPuma } from '../engine/pumas';
 import { LOGROS } from '../engine/logros';
 import { PROPUESTA_FECHAS, aceptarPropuesta, makeObjective, prestigioTexto, propuestasVigentes, rechazarPropuesta } from '../engine/career';
 import { DIV_NAME, standings } from '../engine/game';
 import { isDerby } from '../engine/extras';
 import { overall, posText, teamAverage } from '../engine/players';
-import { contratosPorVencer, dejarIr, renew, renewalDemand, STAFF } from '../engine/club';
+import { contratosPorVencer, dejarIr, propuestaRenovar, puedeRenovar, renew, STAFF } from '../engine/club';
 import { ESTILO_DIR, apoyar, directivaDe, hayCampana } from '../engine/elecciones';
 import { PUESTOS_IDOLO, contratarIdolo, homenajeIdolo, idolosPendientes, sueldoIdolo } from '../engine/idolos';
 
@@ -239,7 +240,7 @@ function eventos(g: GameState): Evento[] {
         </>
       ),
       opciones: [
-        { texto: 'Me lo quedo', sub: `Sin pagar pase. Cobra ${porAnio(sueldoPuma(g, j))}`, tono: 'si', hacer: () => quedarsePuma(g, j.id) },
+        { texto: 'Me lo quedo', sub: `Sin pagar pase. Viático de ${porAnio(sueldoPuma(g, j))}`, tono: 'si', hacer: () => quedarsePuma(g, j.id) },
         { texto: `Venderlo por ${formatMoney(ventaPuma(j))}`, sub: 'Se va a otro club', tono: 'neutro', hacer: () => venderPuma(g, j.id) },
         { texto: 'Dejarlo libre', sub: 'Lo puede fichar cualquiera', tono: 'no', hacer: () => dejarPuma(g, j.id) },
       ],
@@ -261,12 +262,12 @@ function eventos(g: GameState): Evento[] {
         texto: (
           <>
             {club?.nombre} quiere llevarse a {p.nombre} {p.apellido} ({overall(p)} de media, {p.edad} años) a préstamo{' '}
-            <b>{o.prestamo >= 2 ? 'por dos temporadas' : 'hasta fin de temporada'}</b>. Te pagan <b>{formatMoney(o.monto)}</b>, ellos le pagan el sueldo y allá suma minutos.
+            <b>{o.prestamo >= 2 ? 'por dos temporadas' : 'hasta fin de temporada'}</b>. Te pagan <b>{formatMoney(o.monto)}</b>, ellos le pagan el viático y allá suma minutos.
           </>
         ),
         opciones: [
           { texto: 'Aceptar el préstamo', tono: 'si', hacer: () => acceptOffer(g, o.id) },
-          { texto: 'Rechazar', tono: 'no', hacer: () => rejectOffer(g, o.id) },
+          { texto: 'Rechazar', sub: tentado(g, o) ? 'Se bajonea (−12 de moral)' : undefined, tono: 'no', hacer: () => rejectOffer(g, o.id) },
           { texto: 'Pensarlo (Mercado > Ofertas)', tono: 'neutro', hacer: () => ((o.vista = true), '') },
         ],
       });
@@ -282,22 +283,30 @@ function eventos(g: GameState): Evento[] {
       texto: (
         <>
           {nombreOfertante(g, o)} ofrece <b>{formatMoney(o.monto)}</b> por {p.nombre} {p.apellido} ({overall(p)} de media, {p.edad} años).
+          {o.ofrece && g.clubs[o.clubId] && (
+            <>
+              <br />
+              A él le ofrecen: {textoBen(g.clubs[o.clubId], p, o.ofrece).join(' · ')}. <b>{tentado(g, o) ? 'Está tentado.' : 'No lo tienta.'}</b>
+            </>
+          )}
         </>
       ),
       opciones: [
         { texto: 'Aceptar', tono: 'si', hacer: () => acceptOffer(g, o.id) },
-        { texto: 'Rechazar', tono: 'no', hacer: () => rejectOffer(g, o.id) },
+        { texto: 'Rechazar', sub: tentado(g, o) ? 'Se bajonea (−12 de moral)' : undefined, tono: 'no', hacer: () => rejectOffer(g, o.id) },
         { texto: 'Pensarlo (Mercado > Ofertas)', tono: 'neutro', hacer: () => ((o.vista = true), '') },
       ],
     });
   }
   // Contratos que se terminan.
   for (const p of contratosPorVencer(g)) {
-    const pide = renewalDemand(p, g);
+    const x = propuestaRenovar(g, p);
+    const puede = puedeRenovar(g, p);
+    const pide = textoBen(yo, p, x.ben);
     const anios = p.edad >= 32 ? [1] : [2, 1];
     out.push({
       key: `contrato-${p.id}-${g.temporada}`,
-      banda: 'Se termina un contrato',
+      banda: 'Se termina su compromiso',
       color: '#ee8a12',
       icono: '📄',
       titulo: `${p.nombre} ${p.apellido}`,
@@ -306,12 +315,17 @@ function eventos(g: GameState): Evento[] {
         <>
           {posText(p)}, {p.edad} años, {overall(p)} de media. Le queda <b>la última temporada</b>: si no le renovás, se va libre cuando termine el torneo.
           <br />
-          Para seguir pide <b>{porAnio(pide)}</b>
-          {pide > p.sueldo ? ` (hoy cobra ${porAnio(p.sueldo)})` : ''}.
+          {puede ? (
+            <>
+              Para seguir pide: {pide.length > 0 && <><b>{pide.join(' · ')}</b> y </>}un viático de <b>{porAnio(viaticoDe(g, p, x.viatico))}</b>.
+            </>
+          ) : (
+            <>Con lo que hoy puede ofrecer tu club, no quiere seguir. Si le sube la moral puede cambiar de idea: miralo en su ficha.</>
+          )}
         </>
       ),
       opciones: [
-        ...anios.map((n) => ({
+        ...(puede ? anios : []).map((n) => ({
           texto: `Renovar ${n} ${n === 1 ? 'temporada' : 'temporadas'}`,
           tono: (n === anios[0] ? 'si' : 'neutro') as Opcion['tono'],
           hacer: () => renew(g, p.id, n),

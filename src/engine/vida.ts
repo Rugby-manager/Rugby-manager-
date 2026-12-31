@@ -316,6 +316,8 @@ export function resolverVida(g: GameState, opcion: number, rng = new Rng((g.rng 
   }
 
   a.estudio = { ...(a.estudio ?? { finales: 0 }), recibido: g.temporada };
+  // Terminó la facultad: el club deja de pagarle la beca.
+  if (a.beneficios) delete a.beneficios.facultad;
   if (opcion === 0) {
     const club = g.clubs[g.userClubId];
     for (const id of club.plantel) if (id !== a.id && g.players[id]) mov(g.players[id], 3);

@@ -9,22 +9,22 @@ export type AyudaInicial = 'nada' | 'plata' | 'estrella' | 'estadio' | 'staff' |
 
 export const AYUDAS: { id: AyudaInicial; icono: string; titulo: string; texto: string; soloCarrera?: boolean }[] = [
   { id: 'nada', icono: '🏉', titulo: 'Nada, partida normal', texto: 'Arrancás con lo que tiene el club. Para los que quieren el desafío de verdad.' },
-  { id: 'plata', icono: '💰', titulo: 'Ayuda financiera', texto: 'Un mecenas pone plata en la caja: 200 millones en la C, 250 en la B y 300 en la A.' },
-  { id: 'estrella', icono: '⭐', titulo: 'Un jugador estrella', texto: 'Llega una súper estrella (más de 85 de media, 26 años o menos) al puesto donde más flojo está tu XV, con contrato por 4 años.' },
+  { id: 'plata', icono: '💰', titulo: 'Ayuda financiera', texto: 'Un mecenas pone plata en la caja: 80 millones en la C, 100 en la B y 120 en la A.' },
+  { id: 'estrella', icono: '⭐', titulo: 'Un jugador estrella', texto: 'Llega una súper estrella (más de 85 de media, 26 años o menos) al puesto donde más flojo está tu XV, y se compromete por 4 años.' },
   { id: 'estadio', icono: '🏟️', titulo: 'Súper estadio', texto: 'Tribunas más grandes, gimnasio y cancha de entrenamiento mejorados y quincho nuevo.' },
   { id: 'staff', icono: '🧑‍🏫', titulo: 'Cuerpo técnico de lujo', texto: 'Todos los empleados de 4 estrellas: ayudante, kinesiólogo, médico, nutricionista, ojeador y entrenador de juveniles.' },
   { id: 'cantera', icono: '🌱', titulo: 'Camada de juveniles', texto: 'Suben 3 pibes de 17 años con muchísimo futuro. Hoy juegan poco, en dos o tres temporadas son figuras.' },
   { id: 'paciencia', icono: '🤝', titulo: 'Respaldo de la comisión', texto: 'La comisión directiva te banca a muerte: arrancás con la confianza al 100% y más prestigio.', soloCarrera: true },
 ];
 
-export const PLATA_AYUDA: Record<string, number> = { A: 300_000_000, B: 250_000_000, C: 200_000_000 };
+export const PLATA_AYUDA: Record<string, number> = { A: 120_000_000, B: 100_000_000, C: 80_000_000 };
 
 /** Aplica la ayuda elegida al club del usuario. Devuelve el texto para la noticia (o null si no eligió nada). */
 export function aplicarAyuda(g: GameState, ayuda: AyudaInicial, rng: Rng): string | null {
   const c = g.clubs[g.userClubId];
   switch (ayuda) {
     case 'plata': {
-      const m = PLATA_AYUDA[c.division] ?? 200_000_000;
+      const m = PLATA_AYUDA[c.division] ?? 80_000_000;
       c.presupuesto += m;
       logMoney(g, 'Ayuda inicial: aporte de un mecenas', m);
       return `Un mecenas del club puso $${Math.round(m / 1_000_000)} millones para arrancar.`;
@@ -57,7 +57,7 @@ export function aplicarAyuda(g: GameState, ayuda: AyudaInicial, rng: Rng): strin
       p.moral = 80;
       p.contrato = 4;
       p.clubId = c.id;
-      // Viene por el proyecto: cobra la mitad de lo que valdría en el mercado.
+      // Viene por el proyecto: pide la mitad del viático normal.
       p.sueldo = Math.round(wageFor(p) / 2 / 1000) * 1000;
       g.players[id] = p;
       c.plantel.push(id);
@@ -90,7 +90,7 @@ export function aplicarAyuda(g: GameState, ayuda: AyudaInicial, rng: Rng): strin
         p.potencial = rng.int(86, 92);
         p.clubId = c.id;
         p.contrato = 4;
-        p.sueldo = 30_000;
+        p.sueldo = 8_000;
         p.moral = 80;
         g.players[id] = p;
         c.plantel.push(id);

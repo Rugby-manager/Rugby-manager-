@@ -1,4 +1,5 @@
 // Vestuario vivo: los jugadores piden cosas, se enojan o se pelean, y vos decidís.
+import { BEN, costoBen, proximaMejora } from './propuesta';
 import { Rng, clamp } from './rng';
 import { overall } from './players';
 import { ajusteVestuario, esPers } from './personalidad';
@@ -8,6 +9,24 @@ import type { GameState, Player, VestuarioEvento } from './types';
 export interface OpcionVestuario {
   texto: string;
   efecto: string;
+}
+
+/** Darle lo que más busca; si el club no puede, más viático. */
+function opcionMejora(g: GameState, a: Player, aumento: number, moral: number): OpcionVestuario {
+  const m = proximaMejora(g, a);
+  if (!m) return { texto: 'Subirle el viático', efecto: `Un ${aumento * 100}% más ($${Math.round(a.sueldo * aumento * 18).toLocaleString('es-AR')} por año) y queda contento (+${moral} de moral).` };
+  const c = g.clubs[g.userClubId];
+  const costo = costoBen(c, m.k, m.n) - costoBen(c, m.k, a.beneficios?.[m.k] ?? 0);
+  return { texto: `${BEN[m.k].icono} ${m.texto}`, efecto: `Es lo que busca (+${moral} de moral). ${costo ? `Al club le cuesta $${costo.toLocaleString('es-AR')} por año.` : 'Al club no le cuesta plata: usa sus contactos.'}` };
+}
+function darMejora(g: GameState, a: Player, f: number): string {
+  const m = proximaMejora(g, a);
+  if (!m) {
+    a.sueldo = Math.max(a.sueldo + 1000, Math.round((a.sueldo * f) / 1000) * 1000);
+    return 'le subiste el viático';
+  }
+  a.beneficios = { ...a.beneficios, [m.k]: m.n };
+  return m.texto.charAt(0).toLowerCase() + m.texto.slice(1);
 }
 
 const nom = (p: Player) => `${p.nombre} ${p.apellido}`;
@@ -31,19 +50,19 @@ export function describirEvento(g: GameState, e: VestuarioEvento): { titulo: str
       titulo: `${a.apellido} quiere irse`,
       texto: `${nom(a)} dice que está para un club más grande y que se quiere ir. El vestuario está atento a qué hacés.`,
       opciones: [
-        { texto: 'Subirle el sueldo', efecto: `Cobra un 25% más ($${Math.round(a.sueldo * 0.25 * 18).toLocaleString('es-AR')} más por año) y se queda contento (+20 de moral).` },
+        opcionMejora(g, a, 0.25, 20),
         { texto: 'Convencerlo de quedarse', efecto: 'Depende de cómo lo tomes: puede quedarse tranquilo o enojarse más.' },
         { texto: 'Dejarlo ir', efecto: 'Lo ponés transferible y se va contento cuando aparezca una oferta.' },
       ],
     };
   if (e.tipo === 'aumento')
     return {
-      titulo: `${a.apellido} pide un aumento`,
-      texto: `${nom(a)} viene jugando todos los partidos y te pide una mejora: "Dejo todo por el club, quiero que se note en el sueldo."`,
+      titulo: `${a.apellido} pide una mano`,
+      texto: `${nom(a)} viene jugando todos los partidos y te pide una mano: "Dejo todo por el club, profe. ¿Me pueden ayudar con algo?"`,
       opciones: [
-        { texto: 'Aumento del 20%', efecto: `Cobra $${Math.round(a.sueldo * 0.2 * 18).toLocaleString('es-AR')} más por año y queda feliz (+18 de moral).` },
-        { texto: 'Aumento del 10%', efecto: `Cobra $${Math.round(a.sueldo * 0.1 * 18).toLocaleString('es-AR')} más por año. Lo acepta a medias (+6 de moral).` },
-        { texto: 'Ahora no hay plata', efecto: 'Se enoja (−12 de moral) y si queda muy bajoneado puede pedir irse.' },
+        opcionMejora(g, a, 0.2, 18),
+        { texto: 'Un poco más de viático', efecto: `Un 10% más: $${Math.round(a.sueldo * 0.1 * 18).toLocaleString('es-AR')} más por año. Lo acepta a medias (+6 de moral).` },
+        { texto: 'Ahora no se puede', efecto: 'Se enoja (−12 de moral) y si queda muy bajoneado puede pedir irse.' },
       ],
     };
   return {
@@ -140,9 +159,9 @@ export function resolverEvento(g: GameState, opcion: number, rng = new Rng(g.rng
   }
   if (e.tipo === 'irse') {
     if (opcion === 0) {
-      a.sueldo = Math.round((a.sueldo * 1.25) / 1000) * 1000;
+      const que = darMejora(g, a, 1.25);
       mov(a, 20);
-      return `${a.apellido} firmó una mejora y se queda contento.`;
+      return `${a.apellido} se queda contento: ${que}.`;
     }
     if (opcion === 1) {
       const lid = club.plantel.reduce((m, id) => Math.max(m, g.players[id]?.attrs.liderazgo ?? 0), 0);
@@ -160,10 +179,14 @@ export function resolverEvento(g: GameState, opcion: number, rng = new Rng(g.rng
   }
   if (e.tipo === 'aumento') {
     if (opcion === 0 || opcion === 1) {
-      const f = opcion === 0 ? 1.2 : 1.1;
-      a.sueldo = Math.round((a.sueldo * f) / 1000) * 1000;
-      mov(a, opcion === 0 ? 18 : 6);
-      return opcion === 0 ? `${a.apellido} firmó el aumento y está feliz.` : `${a.apellido} aceptó el 10%, aunque esperaba más.`;
+      if (opcion === 0) {
+        const que = darMejora(g, a, 1.2);
+        mov(a, 18);
+        return `${a.apellido} está feliz: ${que}.`;
+      }
+      a.sueldo = Math.max(a.sueldo + 1000, Math.round((a.sueldo * 1.1) / 1000) * 1000);
+      mov(a, 6);
+      return `${a.apellido} aceptó el 10%, aunque esperaba más.`;
     }
     mov(a, -12);
     if (a.moral < 45) {

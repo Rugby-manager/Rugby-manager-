@@ -1,6 +1,7 @@
 import { fechasRestantes } from './club';
 import { Rng, clamp } from './rng';
-import { MIN_BY_POS, POS_ORDER, assignDorsal, generatePlayer, marketValue, overall, wageFor, completarXV } from './players';
+import { MIN_BY_POS, POS_ORDER, assignDorsal, generatePlayer, marketValue, overall, completarXV } from './players';
+import { CONVENCIDO, costoPropuesta, firmarPropuesta, interesMaximo, limpiarBeneficios, revisar, sugerir, type Propuesta } from './propuesta';
 import type { Club, GameState, Player, Pos } from './types';
 
 export const MAX_SQUAD = 36;
@@ -14,7 +15,7 @@ export function askingPrice(p: Player, g?: GameState): number {
   const div = g?.clubs[g.userClubId]?.division;
   const divF = div === 'C' ? 0.75 : div === 'B' ? 0.9 : 1;
   // Los clubes piden un 85% de lo que vale (los transferibles, un 65%); los libres, una prima del 20%.
-  return p.clubId ? Math.round((v * (p.transferible ? 0.65 : 0.85) * divF) / 100_000) * 100_000 : Math.max(500_000, Math.round((v * 0.2 * divF) / 100_000) * 100_000);
+  return p.clubId ? Math.round((v * (p.transferible ? 0.65 : 0.85) * divF) / 100_000) * 100_000 : Math.max(100_000, Math.round((v * 0.2 * divF) / 100_000) * 100_000);
 }
 
 /** En las categorías chicas los jugadores aceptan cobrar menos (A 100%, B 85%, C 70%). */
@@ -36,7 +37,14 @@ export function marketOpen(g: GameState) {
 
 const countPos = (g: GameState, clubId: string, pos: Pos) => g.clubs[clubId].plantel.filter((id) => g.players[id].pos === pos).length;
 
-export function canBuy(g: GameState, id: string): { ok: boolean; reason?: string; price: number } {
+/** Lo que podés gastar por fecha en su propuesta después de pagar el pase. */
+export const topePropuesta = (g: GameState, price: number) => {
+  const n = fechasRestantes(g);
+  return n ? Math.max(0, (g.clubs[g.userClubId].presupuesto - price) / n) : Infinity;
+};
+
+/** Sin propuesta, se revisa con la más barata que lo convence. */
+export function canBuy(g: GameState, id: string, prop?: Propuesta): { ok: boolean; reason?: string; price: number } {
   const p = g.players[id];
   const price = askingPrice(p, g);
   const user = g.clubs[g.userClubId];
@@ -45,17 +53,23 @@ export function canBuy(g: GameState, id: string): { ok: boolean; reason?: string
   if (p.prestamo) return { ok: false, reason: 'Está a préstamo: no se puede comprar hasta fin de temporada.', price };
   if (user.plantel.length >= MAX_SQUAD) return { ok: false, reason: `Tu plantel está lleno (máximo ${MAX_SQUAD}). Vendé a alguien primero.`, price };
   if (user.presupuesto < price) return { ok: false, reason: 'No te alcanza el presupuesto.', price };
-  if (user.presupuesto - price < signingWage(p, g) * fechasRestantes(g)) return { ok: false, reason: 'No te alcanza para el pase y su sueldo de lo que queda de la temporada.', price };
+  if (interesMaximo(g, p) < CONVENCIDO) return { ok: false, reason: `${p.apellido} no quiere venir: con lo que hoy puede ofrecer tu club no lo convencés.`, price };
+  const x = prop ?? sugerir(g, p, topePropuesta(g, price));
+  const no = revisar(g, p, x);
+  if (no) return { ok: false, reason: prop ? no : 'No te alcanza la plata para lo que pide.', price };
+  if (user.presupuesto - price < costoPropuesta(g, p, x) * fechasRestantes(g)) return { ok: false, reason: 'No te alcanza para el pase y lo que le ofrecés de acá a fin de temporada.', price };
   // Si el club se queda corto, sube a un pibe o ficha a otro (ver reponer): nunca te dice que no por eso.
   return { ok: true, price };
 }
 
-export function buyPlayer(g: GameState, id: string): string {
-  const chk = canBuy(g, id);
+export function buyPlayer(g: GameState, id: string, prop?: Propuesta): string {
+  const chk = canBuy(g, id, prop);
   if (!chk.ok) throw new Error(chk.reason);
   const p = g.players[id];
   const user = g.clubs[g.userClubId];
   const from = p.clubId ? g.clubs[p.clubId] : null;
+  // Se arma antes de que cambie de club: las ganas dependen de dónde está.
+  const x = prop ?? sugerir(g, p, topePropuesta(g, chk.price));
   if (from) {
     from.plantel = from.plantel.filter((x) => x !== id);
     from.xv = from.xv.map((x) => (x === id ? null : x));
@@ -69,7 +83,7 @@ export function buyPlayer(g: GameState, id: string): string {
   p.moral = clamp(p.moral + 10, 0, 100);
   user.plantel.push(id);
   p.entreno = null;
-  p.sueldo = signingWage(p, g);
+  firmarPropuesta(g, p, x);
   p.contrato = p.edad >= 32 ? 1 : p.edad <= 26 ? 3 : 2;
   p.compra = { temporada: g.temporada, precio: chk.price };
   assignDorsal(user, g.players, p);
@@ -142,6 +156,7 @@ export function sacarDeListas(g: GameState, p: Player) {
   p.transferible = false;
   p.listaPrestamo = false;
   p.entreno = null;
+  if (p.clubId !== user.id) limpiarBeneficios(g);
   if (user.capitan === p.id) user.capitan = null;
   g.ofertas = (g.ofertas ?? []).filter((o) => o.playerId !== p.id);
 }
@@ -172,11 +187,6 @@ export function releasePlayer(g: GameState, id: string): string {
     logMoney(g, `Indemnización de ${nombre}`, -chk.price);
   }
   return `Liberaste a ${nombre}. Ahora es jugador libre.`;
-}
-
-/** Sueldo que pide para firmar con vos (los libres piden un poco más). */
-export function signingWage(p: Player, g?: GameState) {
-  return Math.round((wageFor(p) * (p.clubId ? 1 : 1.05) * factorSueldo(g)) / 1000) * 1000;
 }
 
 export function logMoney(g: GameState, concepto: string, monto: number) {
@@ -221,5 +231,5 @@ export function freeAgents(g: GameState): Player[] {
 /** Plata por partido de local y sponsor por temporada. */
 // La plata está en pesos: un jugador bueno vale decenas de millones.
 export const taquilla = (rep: number, playoff: boolean) => Math.round(((rep - 40) * 250_000 * (playoff ? 1.6 : 1)) / 100_000) * 100_000;
-export const sponsor = (rep: number) => Math.max(15_000_000, (rep - 45) * 2_000_000);
-export const presupuestoInicial = (rep: number) => Math.max(30_000_000, (rep - 45) * 5_000_000);
+export const sponsor = (rep: number) => Math.max(5_000_000, (rep - 45) * 700_000);
+export const presupuestoInicial = (rep: number) => Math.max(15_000_000, (rep - 45) * 2_500_000);

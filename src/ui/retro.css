@@ -742,3 +742,18 @@ table.std.noche .badge { min-width: 1.55em; font-size: 0.98rem; }
 
 /* Por qué rinde menos que su media (cansancio, moral o puesto) */
 .pitch-cards .slot .pc-baja { position: absolute; right: -3px; top: -11px; z-index: 2; background: #ffe14d; color: #000; border: 1px solid #000; font-size: 0.68rem; line-height: 1; padding: 1px 3px; white-space: nowrap; }
+
+/* Propuesta para fichar: qué se le ofrece y cuánto lo convence */
+.prop { display: grid; gap: 10px; color: var(--fg); }
+.prop-int { display: grid; gap: 4px; padding: 8px 10px; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius); position: sticky; top: 0; z-index: 1; }
+.prop-bar { height: 12px; background: var(--lcd); border-radius: 3px; overflow: hidden; }
+.prop-bar i { display: block; height: 100%; background: var(--accent); transition: width 0.2s; }
+.prop-int[data-si='true'] .prop-bar i { background: var(--win); }
+.prop-fila { display: grid; gap: 4px; }
+.prop-top { font-weight: 700; color: #14702f; }
+.prop-ops { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.prop-ops button { min-height: 44px; padding: 3px 4px; font: inherit; font-size: 0.76rem; font-weight: 600; line-height: 1.1; color: var(--fg); background: #fff; border: 1px solid var(--lo); border-radius: var(--radius); cursor: pointer; }
+.prop-ops button[aria-pressed='true'] { background: #ffe680; border: 2px solid #000; }
+.prop-ops button:disabled { opacity: 0.4; cursor: default; }
+.contactos summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; }
+@media (prefers-reduced-motion: reduce) { .prop-bar i { transition: none; } }

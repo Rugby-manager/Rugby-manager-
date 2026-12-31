@@ -206,15 +206,16 @@ export function marketValue(p: Player): number {
   const o = overall(p);
   const ageF = p.edad <= 23 ? 1.25 : p.edad <= 29 ? 1 : p.edad <= 32 ? 0.7 : 0.4;
   const potF = 1 + Math.max(0, p.potencial - o) / 60;
-  return Math.max(1_000_000, Math.round((Math.pow(Math.max(o - 40, 1), 2.4) * 11_200 * ageF * potF) / 100_000) * 100_000);
+  // Rugby amateur (Luca): los pases valen la cuarta parte que antes.
+  return Math.max(300_000, Math.round((Math.pow(Math.max(o - 40, 1), 2.4) * 2_800 * ageF * potF) / 100_000) * 100_000);
 }
 
-/** Sueldo por fecha que pide un jugador (según lo que vale y la edad). */
+/** Viático normal por fecha de un jugador (según su nivel y la edad): la cuarta parte de los sueldos de antes. */
 export function wageFor(p: Player): number {
   const o = ratingAs(p.attrs, p.pos);
   // Los veteranos cobran por lo que fueron; los pibes, menos.
   const ageF = p.edad <= 21 ? 0.6 : p.edad <= 24 ? 0.85 : p.edad >= 31 ? 1.1 : 1;
-  return Math.max(25_000, Math.round((Math.pow(Math.max(o - 40, 1), 2.2) * 165 * ageF) / 1000) * 1000);
+  return Math.max(6_000, Math.round((Math.pow(Math.max(o - 40, 1), 2.2) * 41 * ageF) / 1000) * 1000);
 }
 
 export function randomName(rng: Rng): { nombre: string; apellido: string } {

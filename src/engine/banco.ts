@@ -10,7 +10,7 @@ import type { Club, DivId, GameState } from './types';
 export const INTERES_BANCO = 0.1;
 export const PLAZOS_BANCO = [1, 2, 3] as const;
 /** Lo máximo que presta el banco según la categoría. */
-export const TOPE_BANCO: Record<DivId, number> = { A: 100_000_000, B: 60_000_000, C: 40_000_000, X: 0 };
+export const TOPE_BANCO: Record<DivId, number> = { A: 40_000_000, B: 25_000_000, C: 15_000_000, X: 0 };
 export const MINIMO_BANCO = 5_000_000;
 export const PASO_BANCO = 5_000_000;
 

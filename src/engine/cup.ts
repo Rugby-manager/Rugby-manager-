@@ -8,7 +8,7 @@ export const COPA_NOMBRE = 'Copa del Ñandubay';
 export const CUP_ROUNDS = [4.5, 8.5, 12.5, 16.5];
 export const CUP_ETAPA = ['Octavos de final', 'Cuartos de final', 'Semifinal', 'Final'];
 /** Premio para el usuario por pasar cada ronda (la última = campeón). */
-export const CUP_PREMIO = [3_000_000, 5_000_000, 8_000_000, 20_000_000];
+export const CUP_PREMIO = [1_200_000, 2_000_000, 3_200_000, 8_000_000];
 
 const fid = (g: GameState) => `f${(g.nextId++).toString(36)}`;
 
@@ -84,7 +84,7 @@ export function scoutYouth(g: GameState, rng: Rng) {
     // Un buen ojeador encuentra pibes con más techo.
     p.potencial = Math.min(94, Math.round(p.potencial + rng.int(0, 4) + nivel * 3));
     p.clubId = null;
-    p.sueldo = 25_000;
+    p.sueldo = 6_000;
     p.contrato = 3;
     g.players[id] = p;
     g.juveniles.push(id);

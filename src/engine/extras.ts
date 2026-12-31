@@ -100,7 +100,7 @@ export function convocatoria(g: GameState): string[] {
 }
 
 const RIVALES = ['los Albatros del Sur', 'los Cóndores del Pacífico', 'los Lobos del Norte', 'los Robles de Ultramar', 'los Toros del Altiplano', 'los Halcones Blancos'];
-export const PREMIO_SELECCION = 1_000_000;
+export const PREMIO_SELECCION = 400_000;
 
 /** Ventana de la Selección: convoca a los mejores, juegan un test y vuelven cansados (y contentos). */
 export function callUp(g: GameState, rng: Rng): { mios: string[]; texto: string } {

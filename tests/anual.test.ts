@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { createGame, playRound, startNextSeason } from '../src/engine/game';
 import { FECHAS_TEMPORADA, fechasRestantes, saldarGastos } from '../src/engine/club';
-import { buyPlayer, canBuy, sellPlayer, canSell, signingWage } from '../src/engine/market';
+import { buyPlayer, canBuy, sellPlayer, canSell } from '../src/engine/market';
+import { costoPropuesta, sugerir } from '../src/engine/propuesta';
 import { Rng } from '../src/engine/rng';
 
 describe('presupuesto anual', () => {
@@ -27,7 +28,7 @@ describe('presupuesto anual', () => {
     expect(n).toBeGreaterThan(0);
     const p = Object.values(g.players).find((x) => x.clubId && x.clubId !== c.id && g.clubs[x.clubId].division !== 'X' && canBuy(g, x.id).ok)!;
     const precio = canBuy(g, p.id).price;
-    const sueldo = signingWage(p, g);
+    const sueldo = costoPropuesta(g, p, sugerir(g, p));
     const antes = c.presupuesto;
     buyPlayer(g, p.id);
     saldarGastos(g);

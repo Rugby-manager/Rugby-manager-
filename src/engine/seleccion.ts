@@ -740,8 +740,8 @@ function cerrarVentana(g: GameState, v: Ventana) {
       addNews(g, ok ? '🌎 Cumpliste en el Mundial' : '🌎 El Mundial no salió', `${paisDe(mio).nombre} llegó hasta: ${fase!.toLowerCase()}. La federación pedía: ${obj.texto.toLowerCase()}.`);
       if (fase === 'Campeón') {
         const club = g.clubs[g.userClubId];
-        club.presupuesto += 20_000_000;
-        logMoney(g, `Premio por salir campeón del mundo con ${paisDe(mio).nombre}`, 20_000_000);
+        club.presupuesto += 8_000_000;
+        logMoney(g, `Premio por salir campeón del mundo con ${paisDe(mio).nombre}`, 8_000_000);
       }
     }
   } else if (v.tipo === 'seis' || v.tipo === 'rc') {
@@ -786,7 +786,7 @@ function cerrarVentana(g: GameState, v: Ventana) {
 
 // ---------- Ventana de julio en la liga ----------
 
-export const PREMIO_CONVOCADO = 1_000_000;
+export const PREMIO_CONVOCADO = 400_000;
 
 /** Ventana de julio: si dirigís una selección queda pendiente; si no, se juega sola. */
 export function ventanaJulio(g: GameState, rng: Rng, convocatoriaLiga: () => string[]) {

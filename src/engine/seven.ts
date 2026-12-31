@@ -6,7 +6,7 @@ import type { Club, GameState, Player } from './types';
 
 /** Seven de verano: torneo de rugby 7 opcional antes de la liga. */
 export const SEVEN_NOMBRE = 'Seven de Verano';
-export const SEVEN_PREMIO = { victoria: 1_500_000, campeon: 6_000_000 };
+export const SEVEN_PREMIO = { victoria: 600_000, campeon: 2_500_000 };
 const ETAPAS = ['Cuartos de final', 'Semifinal', 'Final'];
 
 export interface SevenPartido {

@@ -13,7 +13,7 @@ export { PERIODISTA };
 
 /** Fechas que pasan, como mínimo, entre una nota y otra. */
 const DESCANSO = 3;
-/** La multa: el sueldo de dos fechas. */
+/** La multa: el viático de dos fechas. */
 const MULTA_FECHAS = 2;
 export const multaDe = (p: Player) => p.sueldo * MULTA_FECHAS;
 const plata = (v: number) => `$${Math.round(v).toLocaleString('es-AR')}`;
@@ -73,7 +73,7 @@ export function describirNota(g: GameState, e: VestuarioEvento) {
     opciones: [
       { texto: 'Dejarlo en el banco', efecto: 'No puede ser titular en el próximo partido, aunque puede entrar desde el banco. Se enoja (−10 de moral), pero el resto ve que hay orden (+2).' },
       { texto: 'Perdonarlo', efecto: 'Te lo agradece (+5 de moral). Al resto no le gusta (−2) y es más fácil que vuelva a hablar.' },
-      { texto: 'Hacerle una multa', efecto: `Paga ${plata(multaDe(p))} (${MULTA_FECHAS} fechas de sueldo), que van a la caja del club. Se enoja un poco (−6 de moral).` },
+      { texto: 'Hacerle una multa', efecto: `Paga ${plata(multaDe(p))} (${MULTA_FECHAS} fechas de viático), que van a la caja del club. Se enoja un poco (−6 de moral).` },
     ],
   };
 }
