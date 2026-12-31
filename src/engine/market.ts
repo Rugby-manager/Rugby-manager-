@@ -191,6 +191,7 @@ export function refreshFreeAgents(g: GameState, rng: Rng) {
     const p = g.players[id];
     if (!p) return false;
     if (p.amigo) return true; // los amigos de Luca nunca desaparecen
+    if (p.pumas7 && p.edad < 35) return true; // los Pumas 7 siguen libres hasta que alguien los fiche
     if (p.edad >= 35 || rng.chance(0.45)) {
       delete g.players[id];
       return false;
@@ -198,9 +199,11 @@ export function refreshFreeAgents(g: GameState, rng: Rng) {
     return true;
   });
   // Siempre hay unos cuantos libres buenos (para reforzarse sin pagar un pase).
-  const buenos = g.libres.filter((id) => overall(g.players[id]) >= 72).length;
+  // Los Pumas 7 van aparte: no le sacan el lugar a nadie.
+  const comunes = g.libres.filter((id) => !g.players[id].pumas7);
+  const buenos = comunes.filter((id) => overall(g.players[id]) >= 72).length;
   let faltanBuenos = Math.max(0, 6 - buenos);
-  while (g.libres.length < LIBRES) {
+  for (let n = comunes.length; n < LIBRES; n++) {
     const pos = rng.pick(POS_ORDER);
     const id = `p${(g.nextId++).toString(36)}`;
     const nivel = faltanBuenos-- > 0 ? rng.normal(76, 4) : rng.normal(63, 7);

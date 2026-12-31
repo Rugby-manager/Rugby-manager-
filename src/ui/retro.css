@@ -656,7 +656,7 @@ table.std.noche .badge { min-width: 1.55em; font-size: 0.98rem; }
 .cal-ev.t-sel, .cal-ev.t-mundial { box-shadow: inset 4px 0 0 #3d8fd1; padding-left: 8px; }
 .cal-ev.t-playoff { box-shadow: inset 4px 0 0 var(--loss); padding-left: 8px; }
 .cal-ev.t-copa, .cal-ev.t-intl { box-shadow: inset 4px 0 0 var(--q-fin); padding-left: 8px; }
-.cal-ev.t-pre, .cal-ev.t-seven, .cal-ev.t-fin { box-shadow: inset 4px 0 0 var(--q-seg); padding-left: 8px; }
+.cal-ev.t-pre, .cal-ev.t-seven, .cal-ev.t-circuito7, .cal-ev.t-fin { box-shadow: inset 4px 0 0 var(--q-seg); padding-left: 8px; }
 .cal-dia { width: 68px; flex: none; font-size: 0.78rem; font-weight: 700; color: var(--muted); text-transform: capitalize; }
 .cal-ico { font-size: 1.2rem; width: 24px; text-align: center; flex: none; }
 .cal-tit { overflow-wrap: anywhere; }

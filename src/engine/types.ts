@@ -52,6 +52,10 @@ export interface Player {
   estrella?: boolean;
   /** Jugador con nombre fijo puesto por Luca (nombre y apellido). */
   amigo?: string;
+  /** Es de los Pumas 7: se va cuando hay circuito de seven. */
+  pumas7?: boolean;
+  /** Está de viaje con los Pumas 7: en qué etapa (no puede jugar en el club). */
+  en7?: string;
   /** Sueldo por fecha. */
   sueldo: number;
   /** Partidos con la Selección. */

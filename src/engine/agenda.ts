@@ -4,11 +4,12 @@ import { CUP_ETAPA, CUP_ROUNDS } from './cup';
 import { INTL_ETAPA, INTL_NOMBRE, INTL_ROUNDS } from './internacional';
 import { SEVEN_NOMBRE, sevenPendiente } from './seven';
 import { preseasonPending } from './preseason';
+import { etapasDe } from './calendario7';
 import { deIso, esAnioMundial, fechaAmistoso, fechaRonda, fechaSeven, fechasJulio, fechasMundial, fechasNoviembre, fechasRC, fechasSeis } from './calendario';
 import { COMP_SEL, RC, SEIS, focoDe, paisDe, tablaTorneo, ventanaActual, ventanaPendiente, type PartidoSel } from './seleccion';
 import type { Fixture, GameState } from './types';
 
-export type TipoEv = 'pre' | 'seven' | 'liga' | 'copa' | 'intl' | 'playoff' | 'sel' | 'mundial' | 'fin';
+export type TipoEv = 'pre' | 'seven' | 'liga' | 'copa' | 'intl' | 'playoff' | 'sel' | 'mundial' | 'fin' | 'circuito7';
 export interface Evento {
   fecha: Date;
   tipo: TipoEv;
@@ -63,6 +64,10 @@ export function agenda(g: GameState): Evento[] {
   } else if (sevenPendiente(g)) {
     ev.push({ fecha: fechaSeven(y, F), tipo: 'seven', titulo: SEVEN_NOMBRE, detalle: 'Opcional: jugalo o decí que no desde Inicio.', mio: true });
   }
+
+  // Circuito Mundial de seven: los días que se van los Pumas 7.
+  const mios7 = (g.clubs[u]?.plantel ?? []).map((id) => g.players[id]).filter((p) => p?.pumas7).map((p) => p.apellido);
+  for (const e of etapasDe(y)) ev.push({ fecha: e.fecha, tipo: 'circuito7', titulo: `Circuito de seven · ${e.sede}`, detalle: mios7.length ? `Se te van: ${mios7.join(', ')}.` : 'Juegan los Pumas 7.' });
 
   // Fechas del club.
   const oficiales = g.fixtures.filter((f) => f.comp !== 'AMISTOSO');

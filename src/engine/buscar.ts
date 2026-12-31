@@ -9,6 +9,8 @@ export interface Filtros {
   club: string | null;
   pos: Pos | 'ALL';
   edad: Edad;
+  /** Solo los Pumas 7. */
+  pumas7?: boolean;
 }
 export const SIN_FILTROS: Filtros = { nombre: '', club: null, pos: 'ALL', edad: 'all' };
 
@@ -25,7 +27,7 @@ const edadOk = (e: number, f: Edad) => f === 'all' || (f === 'sub21' ? e <= 21 :
 
 export function filtrar(list: Player[], f: Filtros): Player[] {
   return list.filter(
-    (p) => (!f.club || p.clubId === f.club) && (f.pos === 'ALL' || p.pos === f.pos) && edadOk(p.edad, f.edad) && coincideNombre(p, f.nombre),
+    (p) => (!f.pumas7 || !!p.pumas7) && (!f.club || p.clubId === f.club) && (f.pos === 'ALL' || p.pos === f.pos) && edadOk(p.edad, f.edad) && coincideNombre(p, f.nombre),
   );
 }
 

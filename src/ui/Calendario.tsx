@@ -5,8 +5,8 @@ import { agenda, hoy, type Evento, type TipoEv } from '../engine/agenda';
 import { MESES, fechaCorta, fechaLarga } from '../engine/calendario';
 
 type Filtro = 'todo' | 'club' | 'sel';
-const ICONO: Record<TipoEv, string> = { pre: '🤝', seven: '7️⃣', liga: '🏉', copa: '🏆', intl: '🌎', playoff: '🔥', sel: '🌍', mundial: '🏆', fin: '🏖️' };
-const ETIQUETA: Record<TipoEv, string> = { pre: 'Pretemporada', seven: 'Seven', liga: 'Liga', copa: 'Copa', intl: 'Cruz del Sur', playoff: 'Playoffs', sel: 'Selecciones', mundial: 'Mundial', fin: 'Descanso' };
+const ICONO: Record<TipoEv, string> = { pre: '🤝', seven: '7️⃣', liga: '🏉', copa: '🏆', intl: '🌎', playoff: '🔥', sel: '🌍', mundial: '🏆', fin: '🏖️', circuito7: '✈️' };
+const ETIQUETA: Record<TipoEv, string> = { pre: 'Pretemporada', seven: 'Seven', liga: 'Liga', copa: 'Copa', intl: 'Cruz del Sur', playoff: 'Playoffs', sel: 'Selecciones', mundial: 'Mundial', fin: 'Descanso', circuito7: 'Pumas 7' };
 const DE_SEL = (t: TipoEv) => t === 'sel' || t === 'mundial';
 
 export function CalendarioScreen() {
