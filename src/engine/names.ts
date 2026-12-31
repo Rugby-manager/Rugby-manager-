@@ -66,7 +66,7 @@ export const CLUB_SEEDS_URBA: ClubSeed[] = [
   { nombre: 'CUBA', corto: 'CUBA', codigo: 'U-CUBA', ciudad: 'Villa de Mayo', apodo: 'Los Villeros', colores: ['#1f3f8f', '#151515'], patron: 'cuartos', division: 'A', rep: 70 },
   { nombre: 'At. del Rosario', corto: 'ROS', codigo: 'U-ROS', ciudad: 'Rosario', apodo: 'Los de Plaza Jewell', colores: ['#8cc8ec', '#c8384a'], patron: 'aros', division: 'A', rep: 69 },
   { nombre: 'La Plata', corto: 'LPR', codigo: 'U-LPR', ciudad: 'Gonnet', apodo: 'Los Canarios', colores: ['#f2c230', '#1b2a5c'], patron: 'lisa', division: 'A', rep: 68 },
-  { nombre: 'Buenos Aires', corto: 'BCR', codigo: 'U-BCR', ciudad: 'Victoria', apodo: 'Los del Biei', colores: ['#1b2a5c', '#ffffff'], patron: 'aros', division: 'A', rep: 68 },
+  { nombre: 'Buenos Aires', corto: 'BCR', codigo: 'U-BCR', ciudad: 'Victoria', apodo: 'Los del Biei', colores: ['#1b2a5c', '#22346e'], patron: 'lisa', division: 'A', rep: 68 },
   { nombre: 'San Luis', corto: 'SLU', codigo: 'U-SLU', ciudad: 'Tolosa', apodo: 'Los Maristas', colores: ['#1f4fa3', '#c62828'], patron: 'aros', division: 'A', rep: 67 },
   { nombre: 'San Cirano', corto: 'SCI', codigo: 'U-SCI', ciudad: 'Villa Celina', apodo: 'Los de San Cirano', colores: ['#1b2a5c', '#1d7a3a'], patron: 'aros', division: 'A', rep: 66 },
 ];

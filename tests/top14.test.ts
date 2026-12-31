@@ -1,10 +1,10 @@
-import { teamAverage } from '../src/engine/players';
+import { overall, teamAverage } from '../src/engine/players';
 import { describe, it, expect } from 'vitest';
 import { createGame, divisionClubs, fechasLiga, migrate, playRound, standings, startNextSeason } from '../src/engine/game';
 import { AMIGOS } from '../src/engine/amigos';
 import { CLUB_SEEDS, CLUB_SEEDS_C, CLUB_SEEDS_URBA } from '../src/engine/names';
 import { MIN_BY_POS, POS_ORDER } from '../src/engine/players';
-import { PLANTELES_URBA } from '../src/engine/urba';
+import { EDADES_URBA, PLANTELES_URBA } from '../src/engine/urba';
 import { partidaVieja } from './vieja';
 import type { GameState } from '../src/engine/types';
 
@@ -75,5 +75,35 @@ it('el puntaje que se ve al elegir club es el que tiene el club en la partida', 
   for (const i of [0, 12, 25, 30, 43]) {
     const g = createGame({ seed: 77, modo: 'libre', userClubIndex: i, amistosos: true });
     expect(teamAverage(g.clubs[`c${i}`], g.players)).toBe(teamAverage(previa.clubs[`c${i}`], previa.players));
+  }
+});
+
+it('los jugadores de la URBA tienen su edad real, también en las partidas guardadas', () => {
+  const reales = (g: GameState, mas = 0) => {
+    for (const s of CLUB_SEEDS_URBA) {
+      const c = Object.values(g.clubs).find((x) => x.codigo === s.codigo)!;
+      for (const [n, edad] of Object.entries(EDADES_URBA[s.codigo!.slice(2)] ?? {})) {
+        const p = c.plantel.map((id) => g.players[id]).find((x) => `${x.nombre} ${x.apellido}` === n)!;
+        expect([n, p.edad]).toEqual([n, edad + mas]);
+      }
+    }
+  };
+  const g = createGame({ seed: 5, userClubIndex: 30 });
+  reales(g);
+  for (const mas of [0, 2]) {
+    const v: GameState = JSON.parse(JSON.stringify(g));
+    v.version = 30;
+    for (const p of Object.values(v.players)) {
+      if (!p.amigo) p.edad = 27;
+      if (mas) p.historia = Array.from({ length: mas }, (_, i) => ({ temporada: 2027 + i, ovr: 70, partidos: 0, tries: 0, clubId: p.clubId! }));
+    }
+    const bcr = Object.values(v.clubs).find((c) => c.codigo === 'U-BCR')!;
+    Object.assign(bcr, { colores: ['#1b2a5c', '#ffffff'], patron: 'aros' });
+    const antes = Object.values(v.players).map((p) => overall(p));
+    const m = migrate(v);
+    reales(m, mas);
+    expect(m.clubs[bcr.id].patron).toBe('lisa');
+    expect(Object.values(m.players).map((p) => overall(p))).toEqual(antes);
+    for (const p of Object.values(m.players)) expect(p.potencial).toBeGreaterThanOrEqual(overall(p) - 1);
   }
 });

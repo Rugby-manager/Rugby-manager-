@@ -18,7 +18,7 @@ const formatPesos = (v: number) => `$${Math.round(v).toLocaleString('es-AR')}`;
 import { checkRecords, climaDe, convocatoria, isDerby, seasonRecords } from './extras';
 import { avanzarHasta, fechaClub, finDeTemporadaSel, inicioTemporadaSel, nuevaTemporadaSel, ventanaJulio } from './seleccion';
 import { rondaVentana } from './calendario';
-import { FECHAS_TOP14, pasarATop14, plantelUrba } from './top14';
+import { corregirEdades, FECHAS_TOP14, pasarATop14, plantelUrba } from './top14';
 import { Rng, clamp } from './rng';
 import { CLUB_SEEDS, CLUB_SEEDS_C, CLUB_SEEDS_URBA, type ClubSeed } from './names';
 import { LiveMatch, simulateMatch } from './match';
@@ -36,7 +36,7 @@ import type {
   Club, Comp, DivId, Fixture, GameState, MatchResult, Player, Pos, SeasonRecord, StandingRow, Tactics,
 } from './types';
 
-export const SAVE_VERSION = 30;
+export const SAVE_VERSION = 31;
 /** Cuántas fechas tiene la liga esta temporada (26 con el Top 14; las temporadas viejas, 18). */
 export const fechasLiga = (g: Pick<GameState, 'fechas'>) => g.fechas ?? 18;
 /** La última ronda del año: la final y la vuelta de los repechajes. */
@@ -1208,6 +1208,13 @@ export function migrate(g: GameState): GameState {
       addNews(g, '🏉 Se viene el Top 14 de la URBA', 'Desde la próxima temporada, la primera división es el Top 14 con los clubes y jugadores de la URBA. Esta temporada termina como arrancó.');
     }
     g.version = 30;
+  }
+  if (g.version < 31) {
+    // Luca: edades reales de los jugadores de la URBA y Buenos Aires toda azul.
+    corregirEdades(g);
+    const s = CLUB_SEEDS_URBA.find((x) => x.codigo === 'U-BCR')!;
+    for (const c of Object.values(g.clubs)) if (c.codigo === s.codigo) Object.assign(c, { colores: s.colores, patron: s.patron });
+    g.version = 31;
   }
   // Presupuesto anual: las partidas viejas arman el presupuesto de lo que queda de la temporada.
   saldarGastos(g);

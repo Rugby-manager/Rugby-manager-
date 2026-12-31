@@ -1,10 +1,10 @@
 // La primera división es el Top 14 de la URBA: planteles reales y el pase de las partidas viejas.
 import { addClub, divisionClubs } from './game';
 import { CLUB_SEEDS_URBA } from './names';
-import { assignDorsal, generatePlayer, ratingAs } from './players';
+import { assignDorsal, generatePlayer, overall, ratingAs } from './players';
 import type { Rng } from './rng';
 import type { Club, GameState, Pos } from './types';
-import { PLANTELES_URBA } from './urba';
+import { EDADES_URBA, PLANTELES_URBA } from './urba';
 
 export const FECHAS_TOP14 = 26;
 export const CLUBES_TOP14 = 14;
@@ -13,10 +13,11 @@ export const CLUBES_B = 14;
 /** Suma los jugadores reales del club (si es de la URBA). Devuelve cuántos hay de cada puesto, o null si es inventado. */
 export function plantelUrba(g: GameState, rng: Rng, club: Club, nuevoId: () => string): Partial<Record<Pos, number>> | null {
   const cuenta: Partial<Record<Pos, number>> = {};
-  const lista = club.codigo?.startsWith('U-') ? PLANTELES_URBA[club.codigo.slice(2)] : undefined;
+  const clave = club.codigo?.startsWith('U-') ? club.codigo.slice(2) : '';
+  const lista = PLANTELES_URBA[clave];
   if (!lista) return null;
   for (const [nombre, apellido, pos, pos2, nivel, capitan] of lista) {
-    const p = generatePlayer(rng, nuevoId(), pos, club.reputacion + nivel + rng.normal(0, 2));
+    const p = generatePlayer(rng, nuevoId(), pos, club.reputacion + nivel + rng.normal(0, 2), EDADES_URBA[clave]?.[`${nombre} ${apellido}`]);
     Object.assign(p, { nombre, apellido, pos2: [...pos2], clubId: club.id });
     if (capitan) {
       p.attrs.liderazgo = Math.max(p.attrs.liderazgo, 88);
@@ -31,6 +32,29 @@ export function plantelUrba(g: GameState, rng: Rng, club: Club, nuevoId: () => s
     cuenta[pos] = (cuenta[pos] ?? 0) + 1;
   }
   return cuenta;
+}
+
+/**
+ * Les pone la edad real a los jugadores de la URBA de una partida que ya los tenía con edad estimada.
+ * A cada uno le suma las temporadas que lleva jugadas en la partida. No cambia lo que rinde hoy.
+ */
+export function corregirEdades(g: GameState) {
+  const reales = new Map<string, number>();
+  for (const [clave, lista] of Object.entries(PLANTELES_URBA))
+    for (const [nombre, apellido, pos] of lista) {
+      const edad = EDADES_URBA[clave]?.[`${nombre} ${apellido}`];
+      if (edad) reales.set(`${nombre} ${apellido}|${pos}`, edad);
+    }
+  for (const p of Object.values(g.players)) {
+    if (p.amigo) continue;
+    if (p.nombre === 'S.' && p.apellido === 'Bonavento') p.nombre = 'Santiago';
+    const real = reales.get(`${p.nombre} ${p.apellido}|${p.pos}`);
+    if (!real) continue;
+    p.edad = real + (p.historia?.length ?? 0);
+    // Lo que puede crecer va con la edad: los pibes tienen margen y los grandes ya no.
+    const o = overall(p);
+    p.potencial = p.edad <= 25 ? Math.min(94, Math.max(p.potencial, Math.round(o + (26 - p.edad) * 2.2))) : Math.max(o, Math.min(p.potencial, o + 2));
+  }
 }
 
 /**
