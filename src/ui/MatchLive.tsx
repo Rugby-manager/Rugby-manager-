@@ -8,6 +8,7 @@ import { Situaciones } from './Situaciones';
 import { LINE_TIRO_OPS, opcionesPenal, PENAL_LABEL, planDe, MOMENTOS, SALIDA_OPS, SITUACION, tiroDe, type Opcion, ZONA_LABEL } from '../engine/situaciones';
 import { LivePitch } from './LivePitch';
 import { LiveLineup } from './LiveLineup';
+import { hayRapido } from '../engine/match';
 import type { LesionPendiente, LiveMatch, TarjetaPendiente } from '../engine/match';
 import { avisosLocalia } from '../engine/viajes';
 import { alientoInput } from '../engine/aliento';
@@ -202,6 +203,14 @@ export function LiveMatchScreen({ live, fixture, report, onFinish, onDone }: { l
           <p style={{ margin: 0 }}>
             Por {pause.falta}, <b>{ZONA_LABEL[pause.zona].toLowerCase()}</b>{pause.zona === 'propias' ? '' : ` (a ${pause.dist} metros de los palos)`}. Vas {me.pts > live.side(userSide === 'H' ? 'A' : 'H').pts ? 'ganando' : me.pts === live.side(userSide === 'H' ? 'A' : 'H').pts ? 'empatando' : 'perdiendo'} {live.marcador()}.
           </p>
+          {hayRapido(pause.zona) && (
+            <JugarRapido
+              key={desdeCuando(pause)}
+              desde={desdeCuando(pause)}
+              chance={live.chancePenal(userSide, 'jugar', pause.zona, pause.dist, undefined, true)}
+              onJugar={() => { decidir('Jugarla rápido', () => live.decidePenalty('jugar', false, undefined, true)); setSiempre(false); }}
+            />
+          )}
           <DondeTirar titulo="Si vas al line, ¿dónde la tirás?" value={miTiro} onChange={setTiro} />
           <div className="grid2">
             {opcionesPenal(pause.zona).map((o) => (
@@ -397,6 +406,40 @@ function Seguir({ onClick }: { onClick: () => void }) {
 const DEFENDIENDO: string[] = ['scrumDef', 'lineDef', 'ruckDef', 'maulDef'];
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
+/** Cuándo apareció cada penal: si tocás otra cosa mientras tanto, la cuenta no vuelve a empezar. */
+const aparecio = new WeakMap<object, number>();
+const desdeCuando = (pausa: object) => {
+  if (!aparecio.has(pausa)) aparecio.set(pausa, performance.now());
+  return aparecio.get(pausa)!;
+};
+const MS_RAPIDO = 2000;
+/** Lo que tarda el dedo en levantarse. */
+const MS_DEDO = 150;
+
+/** Penal cerca del ingoal rival: dos segundos para jugarla antes de que se acomoden. */
+function JugarRapido({ desde, chance, onJugar }: { desde: number; chance: number; onJugar: () => void }) {
+  const pasaron = performance.now() - desde;
+  const [tarde, setTarde] = useState(pasaron > MS_RAPIDO);
+  const ref = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (tarde) return;
+    // Si estabas leyendo más abajo, te lleva al botón.
+    const y = ref.current?.getBoundingClientRect();
+    if (y && (y.top < 80 || y.bottom > window.innerHeight)) ref.current?.scrollIntoView({ block: 'center' });
+    const t = window.setTimeout(() => setTarde(true), Math.max(0, MS_RAPIDO + MS_DEDO - (performance.now() - desde)));
+    return () => window.clearTimeout(t);
+  }, []);
+  return (
+    <button ref={ref} className="btn block rapido" disabled={tarde} onClick={onJugar}>
+      {!tarde && <span className="rapido-barra" aria-hidden="true" style={{ animationDuration: `${MS_RAPIDO}ms`, animationDelay: `-${Math.round(Math.max(0, pasaron))}ms` }} />}
+      <span className="rapido-txt">
+        {tarde ? 'Ya se acomodaron' : '⚡ ¡Jugala rápido!'}
+        <small className="sub">{tarde ? 'Elegí tranquilo: no hay más apuro' : `Try: ${pct(chance)} · chance x1,5 si tocás ya`}</small>
+      </span>
+    </button>
+  );
+}
+
 type Tiro = Exclude<NonNullable<Tactics['line']>, 'maul'>;
 const tiroL = (t: Tiro) => LINE_TIRO_OPS.find((o) => o.v === t)!.l.toLowerCase();
 

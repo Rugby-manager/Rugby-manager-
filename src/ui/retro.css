@@ -1075,3 +1075,10 @@ span.fo-j { justify-content: center; }
 /* Dibujo del club: ocupa todo el ancho de la tarjeta */
 .club-dibujo { margin: 0 -16px; }
 .club-dibujo .stadium { border: 0; border-radius: 0; }
+
+/* Penal cerca del ingoal rival: dos segundos para jugarla rápido */
+.btn.rapido { position: relative; overflow: hidden; min-height: 76px; background: var(--club); color: #fff; }
+.btn.rapido:disabled { background: var(--surface-2); color: var(--muted); opacity: 1; }
+.rapido-barra { position: absolute; inset: 0; background: #e0472e; transform-origin: left; animation: rapido linear forwards; }
+.rapido-txt { position: relative; font-size: 1.35rem; }
+@keyframes rapido { from { transform: scaleX(1); } to { transform: scaleX(0); } }

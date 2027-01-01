@@ -329,6 +329,30 @@ describe('opciones por situación', () => {
     expect(tipos.size).toBe(12);
   });
 
+  it('jugar rápido el penal cerca del ingoal rival multiplica la chance de try por 1,5; lejos o sin apuro, no', () => {
+    const r = { rapido: [0, 0, 0], normal: [0, 0, 0] };
+    for (const modo of ['rapido', 'normal'] as const) enVivo(250, (live) => {
+      const p = live.pause;
+      if (p?.kind !== 'penal') return false;
+      const c = (rapido: boolean) => live.chancePenal('H', 'jugar', p.zona, p.dist, undefined, rapido);
+      const cerca = p.zona === 'rival22' || p.zona === 'rival5';
+      expect(c(true)).toBeCloseTo(cerca ? Math.min(0.95, c(false) * 1.5) : c(false));
+      expect(live.chancePenal('H', 'line', p.zona, p.dist, undefined, true)).toBe(live.chancePenal('H', 'line', p.zona, p.dist));
+      const chance = c(modo === 'rapido');
+      const n = live.events.length;
+      live.decidePenalty('jugar', false, undefined, modo === 'rapido');
+      if (!cerca) return true;
+      r[modo][0]++;
+      r[modo][1] += chance;
+      if (/al toque|agarra mal parado/.test(live.events[n].text)) r[modo][2]++;
+      return true;
+    });
+    for (const [n, chance, salieron] of Object.values(r)) {
+      expect(n).toBeGreaterThan(150);
+      expect(Math.abs(salieron / n - chance / n)).toBeLessThan(0.08);
+    }
+  });
+
   it('dos titulares se cambian el puesto en vivo, también con un expulsado o un lesionado', () => {
     const g = createGame({ seed: 5, userClubIndex: 0, modo: 'libre' });
     const [home, away] = Object.values(g.clubs).filter((c) => c.division === 'P');
