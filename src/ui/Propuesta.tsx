@@ -1,6 +1,7 @@
 // Armar lo que le ofrecés a un jugador: trabajo, depto, facultad, marca y un viático.
 import { useGame } from './App';
 import { INST, build, canBuild, nivelInst } from '../engine/club';
+import { atractivoClub } from '../engine/prestigio';
 import { AMPLIA, BEN, BEN_KEYS, CONVENCIDO, VIATICO, contactos, costoBen, cupos, detalle, fuerteDe, gustos, interes, interesMaximo, nivelMax, trabaBen, usados, viaticoDe, type Propuesta } from '../engine/propuesta';
 import type { BenKey, Player } from '../engine/types';
 import { Stars, formatMoney, porAnio } from './common';
@@ -26,6 +27,7 @@ export function PropuestaBox({ p, x, onChange }: { p: Player; x: Propuesta; onCh
         </div>
         <div className="prop-bar"><i style={{ width: `${pct}%` }} /></div>
       </div>
+      {!mio && atractivoClub(c) !== 0 && <div className="small muted">El prestigio de tu club {atractivoClub(c) > 0 ? 'suma' : 'resta'} {Math.abs(atractivoClub(c))} a sus ganas de venir.</div>}
       {imposible && <div className="small muted">Ampliando el club vas a poder ofrecer más. Está en Club, Ampliación.</div>}
       {orden.map((k) => {
         const n = x.ben[k] ?? 0;

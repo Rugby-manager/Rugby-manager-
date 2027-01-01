@@ -9,6 +9,8 @@ import { describirVida, resolverVida } from '../engine/vida';
 import { describirEvento, resolverEvento } from '../engine/vestuario';
 import { DIARIO_NOMBRE, RESPUESTAS_PRENSA, conferenciaPendiente, responderPrensa } from '../engine/diario';
 import { hacerTercer, opcionesTercer, tercerPendiente } from '../engine/tercer';
+import { ALIENTO, alientoPendiente, darAliento } from '../engine/aliento';
+import { PAPELON, responderPapelon } from '../engine/prestigio';
 import { SEVEN_NOMBRE, jugarSeven, rechazarSeven, sevenPendiente } from '../engine/seven';
 import { acceptOffer, nombreOfertante, rejectOffer, tentado } from '../engine/offers';
 import { textoBen, viaticoDe } from '../engine/propuesta';
@@ -364,6 +366,43 @@ function eventos(g: GameState): Evento[] {
       club: yo,
       texto: d.texto,
       opciones: d.opciones.map((op, i) => ({ texto: op.texto, sub: op.efecto, tono: i === 0 ? 'si' : undefined, hacer: () => resolverVida(g, i) })),
+    });
+  }
+  if (g.papelon) {
+    out.push({
+      key: `papelon-${g.papelon.fixtureId}`,
+      banda: 'Papelón de la hinchada',
+      color: '#a32020',
+      icono: '😳',
+      titulo: g.papelon.titulo,
+      club: yo,
+      texto: <>{g.papelon.texto} El prestigio del club bajó <b>{PAPELON.baja}</b>. ¿Qué hace el club?</>,
+      opciones: [
+        { texto: 'Pedir disculpas', sub: `Prestigio +${PAPELON.disculpa}, hinchada −${PAPELON.hinchadaDisculpa}`, tono: 'si', hacer: () => responderPapelon(g, true) },
+        { texto: 'Bancar a la hinchada', sub: `Hinchada +${PAPELON.hinchadaBancar}, prestigio −${PAPELON.bancar}`, tono: 'no', hacer: () => responderPapelon(g, false) },
+      ],
+    });
+  }
+  const fa = alientoPendiente(g);
+  if (fa) {
+    const rival = g.clubs[fa.home === yo.id ? fa.away : fa.home];
+    out.push({
+      key: `aliento-${fa.id}`,
+      banda: 'Se viene el clásico',
+      color: '#c0392b',
+      icono: '📣',
+      titulo: `La hinchada pide una mano contra ${rival.nombre}`,
+      club: rival,
+      texto: fa.home === yo.id ? 'Quieren armar una fiesta en la tribuna. ¿Ponés plata del club?' : 'Quieren viajar a alentar. ¿Ponés plata del club?',
+      opciones: [
+        ...ALIENTO.map((a, i) => ({
+          texto: `${a.texto}: ${formatMoney(a.costo)}`,
+          sub: `${i ? 'Mucho' : 'Algo de'} empuje para el equipo y hinchada +${a.hinchada}. ${i ? 'Hay bastante más' : 'Hay un poco más de'} riesgo de que alguno se porte mal`,
+          tono: (i ? 'si' : 'neutro') as Opcion['tono'],
+          hacer: () => darAliento(g, (i + 1) as 1 | 2),
+        })),
+        { texto: 'Esta vez no', tono: 'no', hacer: () => darAliento(g, 0) },
+      ],
     });
   }
   const fp = conferenciaPendiente(g);
