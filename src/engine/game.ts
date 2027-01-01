@@ -14,7 +14,7 @@ import { HINCHADA_INICIAL, hinchadaTrasPartido } from './hinchada';
 import { cerrarPrensa, editarDiario, premiosTemporada } from './diario';
 import { refreshTransferibles, returnLoans } from './loans';
 import { makePreseason, nextFriendly, preseasonPending, choosePreseason as choosePre } from './preseason';
-import { generateOffers, nombreOfertante, OFERTA_FECHAS } from './offers';
+import { generateOffers, pasePampeanoUrba, nombreOfertante, OFERTA_FECHAS } from './offers';
 const formatPesos = (v: number) => `$${Math.round(v).toLocaleString('es-AR')}`;
 import { checkRecords, climaDe, convocatoria, isDerby, seasonRecords } from './extras';
 import { avanzarHasta, fechaClub, finDeTemporadaSel, inicioTemporadaSel, nuevaTemporadaSel, ventanaJulio } from './seleccion';
@@ -420,6 +420,8 @@ export function playRound(g: GameState, userResult?: MatchResult): RoundReport {
     const p = g.players[o.playerId];
     addNews(g, o.exterior ? '🌍 ¡Lo quieren de Europa!' : '💰 Oferta por un jugador', `${nombreOfertante(g, o)} ofrece ${formatPesos(o.monto)} por ${p.nombre} ${p.apellido}. Tenés ${OFERTA_FECHAS} fechas para responder (en Mercado > Ofertas).`);
   }
+  const pase = pasePampeanoUrba(g);
+  if (pase) addNews(g, '✈️ Del Pampeano a la URBA', pase);
   const uf = fixtures.find((f) => f.home === user.id || f.away === user.id);
   weeklyFinances(g, uf, rng);
   if (g.career && user.presupuesto < 0) {
