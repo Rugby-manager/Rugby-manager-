@@ -56,6 +56,8 @@ export function LiveMatchScreen({ live, fixture, report, onFinish, onDone }: { l
     <section className="stack">
       <LivePitch home={g.clubs[fixture.home]} away={g.clubs[fixture.away]} cur={cur} index={events.length} done={done} label={cur?.text ?? ''} clock={live.pause?.kind === 'entretiempo' ? 40 : live.min} clima={clima} clasico={clasico} />
 
+      {done && <Seguir onClick={onDone} />}
+
       {pause?.kind === 'previa' && (
         <div className="card stack decide" role="dialog" aria-label="Antes del partido">
           <h3>{clasico ? '🔥 ¡Es el clásico!' : 'Antes de salir a la cancha'}</h3>
@@ -148,12 +150,20 @@ export function LiveMatchScreen({ live, fixture, report, onFinish, onDone }: { l
         <>
           {report.userFixture && <Summary g={g} f={report.userFixture} />}
           <OtherResults g={g} fixtures={report.fixtures.filter((x) => x !== report.userFixture)} round={report.round} />
-          <button className="btn primary block" onClick={onDone}>
-            Continuar
-          </button>
         </>
       )}
     </section>
+  );
+}
+
+/** Botón para salir del partido terminado: queda pegado arriba, siempre a la vista aunque bajes a leer el resumen. */
+function Seguir({ onClick }: { onClick: () => void }) {
+  return (
+    <div className="seguir">
+      <button className="btn primary block" onClick={onClick}>
+        Seguir ▶
+      </button>
+    </div>
   );
 }
 
@@ -216,13 +226,12 @@ export function MatchLive({ report, onDone }: { report: RoundReport; onDone: () 
               <b>{g.clubs[f.away].corto}</b>
             </div>
           </div>
+          <Seguir onClick={onDone} />
           <Summary g={g} f={f} />
         </>
       )}
+      {!(f && r) && <Seguir onClick={onDone} />}
       <OtherResults g={g} fixtures={others} round={report.round} />
-      <button className="btn primary block" onClick={onDone}>
-        Continuar
-      </button>
     </section>
   );
 }
