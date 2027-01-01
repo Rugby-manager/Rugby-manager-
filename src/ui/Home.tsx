@@ -25,7 +25,7 @@ import { VerPlantel } from './VerPlantel';
 import { FichaDT, PopupEventos } from './Popups';
 import { avisarCircuito7, choosePreseason, COMP_NAME, DIV_NAME, matchWinner, playRound, promoSeries, tablaDe, torneoDe, startNextSeason, startUserMatch, userFixture, type RoundReport } from '../engine/game';
 import { bestXV, overall, posText, readyXV, slotRating } from '../engine/players';
-import { ClubJersey, Ovr, Sheet, Stars, formatMoney } from './common';
+import { ClubJersey, coloresClub, Ovr, Sheet, Stars, formatMoney } from './common';
 import { staffEstrellas } from '../engine/club';
 import { INTENSIDAD_LABEL } from '../engine/training';
 import { LiveMatchScreen, MatchLive } from './MatchLive';
@@ -158,6 +158,83 @@ export function HomeScreen() {
     <>
       <FichaDT />
       <PopupEventos key={popN} />
+      <div className="hub-date">
+        <button className="hub-datebtn" onClick={() => go('calendario')} title="Ver el calendario">{fechaLarga(hoy(g))}</button>
+        <span className="pill">{ventanaPendiente(g) ? 'Ventana internacional' : phase}</span>
+      </div>
+
+      <section className="hub-center">
+        {fx && rival ? (
+          <div className="hub-vs" style={{ ['--h' as string]: coloresClub(g.clubs[fx.home]).club, ['--a' as string]: coloresClub(g.clubs[fx.away]).club }}>
+            <TeamBlock g={g} id={fx.home} />
+            <div style={{ textAlign: 'center' }}>
+              <div className="score">vs</div>
+              <div className="small" style={{ opacity: 0.75 }}>
+                {COMP_NAME[fx.comp]}
+                <br />
+                {fx.comp === 'SUPER' ? 'Cancha neutral' : fx.home === club.id ? 'De local' : 'De visitante'}
+                <br />
+                <span title={CLIMA_DESC[climaDe(fx, g.temporada)]}>
+                  {CLIMA_ICON[climaDe(fx, g.temporada)]} {CLIMA_LABEL[climaDe(fx, g.temporada)]}
+                </span>
+                <br />
+                <span className="arbitro" title={ESTILO[arbitroDe(fx, g.temporada).estilo].texto}>
+                  🧑‍⚖️ {arbitroDe(fx, g.temporada).nombre.split(' ').slice(-1)[0]} · {ESTILO[arbitroDe(fx, g.temporada).estilo].label}
+                </span>
+                {isDerby(g.clubs[fx.home], g.clubs[fx.away]) && (
+                  <>
+                    <br />
+                    <b className="derby">🔥 CLÁSICO</b>
+                  </>
+                )}
+              </div>
+            </div>
+            <TeamBlock g={g} id={fx.away} />
+          </div>
+        ) : null}
+        {fx?.comp === 'SUPER' && <div className="small" style={{ textAlign: 'center', marginTop: 6 }}>👑 Campeón del Top 14 contra campeón del Pampeano A, en cancha neutral.</div>}
+        {fx && rival && fx.comp !== 'SUPER' && avisosLocalia(g.clubs[fx.home], g.clubs[fx.away], club.id).map((t) => (
+          <div className="small" key={t} style={{ textAlign: 'center', marginTop: 6 }}>🚌 {t}</div>
+        ))}
+        <div className="hub-actions">
+          <button className="btn" onClick={async () => { await saveNow(true); toast('Partida guardada'); }}>
+            Guardar
+          </button>
+          <button className="btn" onClick={() => play(true)} title="Simula la fecha y muestra solo los resultados">
+            Rápido ⏩
+          </button>
+          <button className="btn primary" onClick={() => play(false)}>
+            {fx ? 'Jugar ▶' : 'Seguir ▶'}
+          </button>
+        </div>
+        {fx && rival && (
+          <button className="btn small block" onClick={() => setRivalOpen(true)}>
+            {staffEstrellas(club, 'ayudante') ? 'Informe del ayudante sobre el rival' : 'Ver al rival'}
+          </button>
+        )}
+        {!(fx && rival) && (
+          <p style={{ textAlign: 'center', opacity: 0.85, margin: 0 }}>{Number.isInteger(g.round) ? g.fixtures.some((f) => f.comp === 'SUPER' && f.round === g.round) ? `Se juega la Final de Campeones: ${g.fixtures.filter((f) => f.comp === 'SUPER').map((f) => `${g.clubs[f.home].nombre} contra ${g.clubs[f.away].nombre}`)[0]}.` : 'Tu equipo no juega esta fecha. Se juegan los playoffs.' : 'Tu equipo no juega esta ronda de copa (es a mitad de semana).'}</p>
+        )}
+        {car && (
+          <>
+            <div className="objective">
+              <span className="label" style={{ color: 'inherit', opacity: 0.7 }}>Objetivo de la directiva</span>
+              <div style={{ fontWeight: 700 }}>{car.objetivo.texto}</div>
+              <DirLine />
+            </div>
+            <div className="conf">
+              <span>Confianza</span>
+              <div className="bar">
+                <i style={{ width: `${car.confianza}%`, background: car.confianza < 30 ? 'var(--loss)' : car.confianza < 55 ? 'var(--draw)' : 'var(--win)' }} />
+              </div>
+              <span className="num">{car.confianza}%</span>
+            </div>
+          </>
+        )}
+        <HinchadaBar club={club} onOpen={() => go('club', 'entradas')} />
+        <PrestigioBar club={club} onOpen={() => go('club', 'entradas')} />
+      </section>
+
       {aviso}
       <SevenCard />
       <TercerTiempo />
@@ -253,85 +330,6 @@ export function HomeScreen() {
           🤝 Le prometiste minutos a {g.players[pr.playerId]?.apellido}: tiene que jugar antes de la {roundName(pr.hasta, g.fechas)}.
         </button>
       ))}
-      <div className="hub-date">
-        <button className="hub-datebtn" onClick={() => go('calendario')} title="Ver el calendario">{fechaLarga(hoy(g))}</button>
-        <span className="pill">{ventanaPendiente(g) ? 'Ventana internacional' : phase}</span>
-      </div>
-
-      <section className="hub-center">
-        <div className="label" style={{ color: 'inherit', opacity: 0.7 }}>Manager</div>
-        <div className="hub-manager">{g.manager}</div>
-        {fx && rival ? (
-          <div className="hub-vs">
-            <TeamBlock g={g} id={fx.home} />
-            <div style={{ textAlign: 'center' }}>
-              <div className="score">vs</div>
-              <div className="small" style={{ opacity: 0.75 }}>
-                {COMP_NAME[fx.comp]}
-                <br />
-                {fx.comp === 'SUPER' ? 'Cancha neutral' : fx.home === club.id ? 'De local' : 'De visitante'}
-                <br />
-                <span title={CLIMA_DESC[climaDe(fx, g.temporada)]}>
-                  {CLIMA_ICON[climaDe(fx, g.temporada)]} {CLIMA_LABEL[climaDe(fx, g.temporada)]}
-                </span>
-                <br />
-                <span className="arbitro" title={ESTILO[arbitroDe(fx, g.temporada).estilo].texto}>
-                  🧑‍⚖️ {arbitroDe(fx, g.temporada).nombre.split(' ').slice(-1)[0]} · {ESTILO[arbitroDe(fx, g.temporada).estilo].label}
-                </span>
-                {isDerby(g.clubs[fx.home], g.clubs[fx.away]) && (
-                  <>
-                    <br />
-                    <b className="derby">🔥 CLÁSICO</b>
-                  </>
-                )}
-              </div>
-            </div>
-            <TeamBlock g={g} id={fx.away} />
-          </div>
-        ) : null}
-        {fx?.comp === 'SUPER' && <div className="small" style={{ textAlign: 'center', marginTop: 6 }}>👑 Campeón del Top 14 contra campeón del Pampeano A, en cancha neutral.</div>}
-        {fx && rival && fx.comp !== 'SUPER' && avisosLocalia(g.clubs[fx.home], g.clubs[fx.away], club.id).map((t) => (
-          <div className="small" key={t} style={{ textAlign: 'center', marginTop: 6 }}>🚌 {t}</div>
-        ))}
-        {fx && rival && (
-          <button className="btn small block" style={{ marginTop: 8 }} onClick={() => setRivalOpen(true)}>
-            🔎 {staffEstrellas(club, 'ayudante') ? 'Informe del ayudante sobre el rival' : 'Ver al rival'}
-          </button>
-        )}
-        {!(fx && rival) && (
-          <p style={{ textAlign: 'center', opacity: 0.85 }}>{Number.isInteger(g.round) ? g.fixtures.some((f) => f.comp === 'SUPER' && f.round === g.round) ? `Se juega la Final de Campeones: ${g.fixtures.filter((f) => f.comp === 'SUPER').map((f) => `${g.clubs[f.home].nombre} contra ${g.clubs[f.away].nombre}`)[0]}.` : 'Tu equipo no juega esta fecha. Se juegan los playoffs.' : 'Tu equipo no juega esta ronda de copa (es a mitad de semana).'}</p>
-        )}
-        {car && (
-          <>
-            <div className="objective">
-              <span className="label" style={{ color: 'inherit', opacity: 0.7 }}>Objetivo de la directiva</span>
-              <div style={{ fontWeight: 700 }}>{car.objetivo.texto}</div>
-              <DirLine />
-            </div>
-            <div className="conf">
-              <span>Confianza</span>
-              <div className="bar">
-                <i style={{ width: `${car.confianza}%`, background: car.confianza < 30 ? 'var(--loss)' : car.confianza < 55 ? 'var(--draw)' : 'var(--win)' }} />
-              </div>
-              <span className="num">{car.confianza}%</span>
-            </div>
-          </>
-        )}
-        <HinchadaBar club={club} onOpen={() => go('club', 'entradas')} />
-        <PrestigioBar club={club} onOpen={() => go('club', 'entradas')} />
-        <div className="hub-actions">
-          <button className="btn" onClick={async () => { await saveNow(true); toast('Partida guardada'); }}>
-            Guardar
-          </button>
-          <button className="btn" onClick={() => play(true)} title="Simula la fecha y muestra solo los resultados">
-            Rápido ⏩
-          </button>
-          <button className="btn primary" onClick={() => play(false)}>
-            {fx ? 'Jugar ▶' : 'Seguir ▶'}
-          </button>
-        </div>
-      </section>
-
       {xvState.cambios > 0 && (
         <div className="notice">
           Tenés {xvState.cambios} {xvState.cambios === 1 ? 'lugar' : 'lugares'} del XV sin jugador o con alguien que no puede arrancar. Si jugás así, el ayudante completa el equipo automáticamente.{' '}

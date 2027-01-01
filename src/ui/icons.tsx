@@ -165,7 +165,7 @@ export const IcoCalendario = (p: P) => (
     <rect x="6" y="9" width="36" height="33" rx="3" fill="#ffffff" />
     <path d="M6 12a3 3 0 0 1 3-3h30a3 3 0 0 1 3 3v6H6z" fill="#d22d2d" />
     <path d="M14 5v8M34 5v8" strokeWidth="3" />
-    <text x="24" y="37" textAnchor="middle" fontFamily="Teko, sans-serif" fontWeight="700" fontSize="18" fill="#10142e" stroke="none">
+    <text x="24" y="37" textAnchor="middle" fontFamily="'RM Rotulo', sans-serif" fontWeight="700" fontSize="18" fill="#10142e" stroke="none">
       18
     </text>
   </Svg>
