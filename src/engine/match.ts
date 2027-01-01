@@ -680,12 +680,12 @@ export class LiveMatch {
       if (x < aFavor) {
         att.stats.scrumsG++;
         hecho = true;
-        this.cobrarPenal(att, def, min, 'derrumbar el scrum', this.zonaAtaque(cerca));
+        this.cobrarPenal(att, def, min, 'derrumbar el scrum', this.zonaAtaque(cerca, propio));
       } else if (x < aFavor + enContra) {
         att.stats.scrumsP++;
         def.stats.scrumsG++;
         hecho = true;
-        this.cobrarPenal(def, att, min, 'derrumbar el scrum', cerca ? 'propias' : 'mitad');
+        this.cobrarPenal(def, att, min, 'derrumbar el scrum', cerca ? 'propias' : propio ? 'rival22' : 'mitad');
       } else if (rng.chance(clamp(0.88 + d * 0.012 + empuje + contra, 0.6, 0.98))) {
         att.stats.scrumsG++;
         jt = SCRUM_MOD[js].t;
@@ -721,7 +721,7 @@ export class LiveMatch {
           jt *= m.t;
           if (m.penal) {
             hecho = true;
-            this.cobrarPenal(att, def, min, 'derrumbar el maul', this.zonaAtaque(cerca));
+            this.cobrarPenal(att, def, min, 'derrumbar el maul', this.zonaAtaque(cerca, propio));
           } else if (m.texto && this.detailed && (this.contar || rng.chance(0.5))) this.push(min, 'jugada', def, m.texto);
         } else {
           // Esperaban el maul y la pelota salió por otro lado.
@@ -749,7 +749,7 @@ export class LiveMatch {
       if (mete) this.esfuerzo(def, 0.25);
       if (mete && rng.chance(clamp(0.06 - d * 0.003, 0.02, 0.12))) {
         hecho = true;
-        this.cobrarPenal(att, def, min, 'entrar por el costado al ruck', this.zonaAtaque(cerca));
+        this.cobrarPenal(att, def, min, 'entrar por el costado al ruck', this.zonaAtaque(cerca, propio));
       } else if (rng.chance(mete ? clamp(0.14 + d * 0.01, 0.04, 0.32) : clamp(0.05 + d * 0.003, 0.02, 0.1))) {
         def.stats.robos = (def.stats.robos ?? 0) + 1;
         hecho = true;
@@ -799,12 +799,12 @@ export class LiveMatch {
     } else if (r < pTry) {
       this.scoreTry(att, def, min);
     } else if (r < pTry + pPen) {
-      this.cobrarPenal(att, def, min, rng.pick(FALTAS), this.zonaAtaque(cerca));
+      this.cobrarPenal(att, def, min, rng.pick(FALTAS), this.zonaAtaque(cerca, propio));
     } else if (r < pTry + pPen + pDrop) {
       this.patearDrop(att, min, att.ratings.kickPct - 0.25);
     } else if (rng.chance(0.06)) {
-      // El ataque comete un penal cerca del ingoal rival: alivio para el que defiende.
-      this.cobrarPenal(def, att, min, rng.pick(['no soltar en el ruck', 'obstrucción', 'entrar por el costado al ruck']), 'propias');
+      // El ataque comete un penal: cerca del ingoal rival es un alivio; en sus 22, un problema.
+      this.cobrarPenal(def, att, min, rng.pick(['no soltar en el ruck', 'obstrucción', 'entrar por el costado al ruck']), cerca ? 'propias' : propio ? 'rival22' : 'mitad');
     } else if (this.detailed && (this.contar || rng.chance(0.42))) {
       this.push(min, 'jugada', att, this.contar ? this.quedoEnNada(att, def, origen) : this.flavor(att, def, origen));
     }
@@ -933,11 +933,12 @@ export class LiveMatch {
   private esfuerzo(s: LiveSide, n: number) {
     for (let i = 0; i < 8; i++) {
       const p = this.bySlot(s, i);
-      if (p) this.energia.set(p.id, Math.max(5, (this.energia.get(p.id) ?? 100) - n));
+      if (p) this.energia.set(p.id, Math.max(5, (this.energia.get(p.id) ?? 100) - n * (i === 0 || i === 2 ? CANSANCIO_PILAR : 1)));
     }
   }
 
-  private zonaAtaque(cerca?: boolean): ZonaPenal {
+  private zonaAtaque(cerca?: boolean, propio = false): ZonaPenal {
+    if (propio && !cerca) return this.rng.chance(0.5) ? 'propias' : 'mitad';
     if (cerca !== undefined) return cerca ? this.rng.weighted(['rival5', 'rival22'] as const, [0.4, 0.6]) : this.rng.weighted(['rival22', 'mitad'] as const, [0.45, 0.55]);
     return this.rng.weighted(['rival5', 'rival22', 'mitad'] as const, [0.15, 0.5, 0.35]);
   }
@@ -1088,6 +1089,8 @@ export class LiveMatch {
 
   private scoreTry(att: LiveSide, def: LiveSide, min: number, forced?: 'maul' | 'pick' | 'backs' | 'contra' | 'cruzada') {
     const rng = this.rng;
+    // Si la jugada la eligió el entrenador en el momento, el try es de esa jugada.
+    const sale = (w: number) => (this.contar && w > 1 ? w * 8 : w);
     const metodo =
       forced ??
       rng.weighted(
@@ -1095,7 +1098,7 @@ export class LiveMatch {
         (att.tactics.ataque === 'forwards' ? [3, 2.4, 2, 0.8, 0.15] : att.tactics.ataque === 'abrir' ? [1, 1, 4, 1.5, 0.2] : [2, 2, 3, 1, 0.2]).map((w, i) =>
           (this.input.clima === 'lluvia' && (i === 2 || i === 3) ? w * 0.6 : w) *
           // La jugada preparada empuja hacia un tipo de try.
-          (this.jugada === 'line-maul' && i === 0 ? 3 : this.jugada === 'scrum-octavo' && i === 1 ? 3 : this.jugada === 'ruck-pick' && i === 1 ? 5 : this.jugada === 'ruck-abrir' && i === 2 ? 4 : this.jugada === 'ruck-contra' && i === 3 ? 9 : (this.jugada === 'line-fondo' || this.jugada === 'line-abrir' || this.jugada === 'scrum-rapida') && i === 2 ? 2.5 : 1),
+          sale(this.jugada === 'line-maul' && i === 0 ? 3 : this.jugada === 'scrum-octavo' && i === 1 ? 3 : this.jugada === 'ruck-pick' && i === 1 ? 5 : this.jugada === 'ruck-abrir' && i === 2 ? 4 : this.jugada === 'ruck-contra' && i === 3 ? 9 : (this.jugada === 'line-fondo' || this.jugada === 'line-abrir' || this.jugada === 'scrum-rapida') && i === 2 ? 2.5 : 1),
         ),
       );
     let scorer: Player | null;
