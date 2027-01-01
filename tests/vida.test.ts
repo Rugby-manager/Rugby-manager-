@@ -108,7 +108,7 @@ describe('vida afuera de la cancha', () => {
     let total = 0;
     const T = 6;
     for (let s = 0; s < T; s++) {
-      const g = createGame({ seed: 40 + s, userClubIndex: 2 });
+      const g = createGame({ seed: 140 + s, userClubIndex: 2 });
       while (g.phase !== 'fin') {
         const e = g.vida?.evento;
         if (e) {
