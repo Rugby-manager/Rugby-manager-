@@ -28,8 +28,15 @@ export const ICH_SPONSOR = { principal: 0.25, chico: 0.15, fechas: 1 };
 
 export const nivelConvenio = (c: Club | null | undefined, t: ConvenioTipo): number => c?.convenios?.find((x: Convenio) => x.tipo === t)?.nivel ?? 0;
 
-/** El gimnasio del club más lo que suma el convenio. */
-export const nivelGimnasio = (c: Club | null | undefined) => (c?.inst?.gimnasio ?? 0) + nivelConvenio(c, 'gimnasio');
+/** El gimnasio del club se llama así (nombre puesto por Luca). También es el del convenio y puede ser sponsor. */
+export const CRIMINAL = 'Criminal';
+/** Criminal como sponsor, en niveles de gimnasio que presta: 0 = no es sponsor, 1 = sponsor chico, 2 = el principal. */
+export const nivelCriminal = (c: Club | null | undefined): 0 | 1 | 2 => (c?.sponsor?.extra?.tipo === 'gimnasio' ? 2 : c?.sponsorsChicos?.some((s) => s.extra?.tipo === 'gimnasio') ? 1 : 0);
+/** Lo que suma Criminal de afuera: vale el mejor entre el sponsor y el convenio, no se suman. */
+export const sumaGimnasio = (c: Club | null | undefined) => Math.max(nivelCriminal(c), nivelConvenio(c, 'gimnasio'));
+/** El gimnasio del club más lo que suma el sponsor o el convenio. */
+export const nivelGimnasio = (c: Club | null | undefined) => (c?.inst?.gimnasio ?? 0) + sumaGimnasio(c);
+export const textoGimnasio = (n: number) => `Es como tener ${n} ${n === 1 ? 'nivel' : 'niveles'} más de gimnasio: mejoran el físico más rápido, recuperan más energía y se lesionan menos entrenando.`;
 
 /** ICH como sponsor: cuánto descuenta (0 = no es sponsor). */
 export const ichSponsor = (c: Club): number =>
@@ -61,6 +68,32 @@ export const TOPE_CANSANCIO = 0.18;
 export const nivelKampa = (c: Club | null | undefined): 0 | 1 | 2 => (c?.sponsor?.extra?.tipo === 'sano' ? 2 : c?.sponsorsChicos?.some((s) => s.extra?.tipo === 'sano') ? 1 : 0);
 export const textoKampa = (n: 1 | 2) =>
   `Comida saludable para el plantel: recuperan ${SANO.energia[n]} de energía más por fecha, se cansan ${Math.round(SANO.cansancio[n] * 100)}% menos en los partidos, se lesionan ${Math.round(SANO.lesion[n] * 100)}% menos y mejoran ${n === 2 ? '' : 'un poco '}el físico.`;
+
+/** Las dos inmobiliarias (nombres puestos por Luca): una abarata mucho los deptos, la otra consigue deptos mejores. */
+export const INMOBILIARIAS = {
+  rigueiro: { nombre: 'Rigueiro Propiedades', descuento: [0, 0.25, 0.5], estrellas: [0, 0, 0], convence: [0, 0, 0] },
+  sosa: { nombre: 'Matías Sosa Propiedades', descuento: [0, 0.1, 0.25], estrellas: [0, 1, 2], convence: [0, 1, 2] },
+};
+export type Inmobiliaria = keyof typeof INMOBILIARIAS;
+export const LAS_INMOBILIARIAS = Object.keys(INMOBILIARIAS) as Inmobiliaria[];
+/** 0 = no es sponsor, 1 = sponsor chico, 2 = el principal. */
+export const nivelInmobiliaria = (c: Club, k: Inmobiliaria): 0 | 1 | 2 => {
+  const n = INMOBILIARIAS[k].nombre;
+  return c.sponsor?.extra?.tipo === 'deptos' && c.sponsor.nombre === n ? 2 : c.sponsorsChicos?.some((s) => s.extra?.tipo === 'deptos' && s.nombre === n) ? 1 : 0;
+};
+const mejorDe = (c: Club, que: 'descuento' | 'estrellas' | 'convence') => Math.max(...LAS_INMOBILIARIAS.map((k) => INMOBILIARIAS[k][que][nivelInmobiliaria(c, k)]));
+/** Si tenés las dos, los descuentos no se suman: vale el mejor. */
+export const descuentoDeptos = (c: Club) => mejorDe(c, 'descuento');
+export const estrellasDeptos = (c: Club) => mejorDe(c, 'estrellas');
+/** Puntos de más por nivel de depto y por gusto del jugador. */
+export const convenceDepto = (c: Club) => mejorDe(c, 'convence');
+export function textoInmobiliaria(k: Inmobiliaria, n: 1 | 2): string {
+  const x = INMOBILIARIAS[k];
+  const menos = `cada depto para los jugadores te cuesta ${Math.round(x.descuento[n] * 100)}% menos`;
+  return x.estrellas[n]
+    ? `Inmobiliaria: consigue deptos mejores, que convencen más (${x.estrellas[n] === 1 ? 'una estrella' : 'dos estrellas'} más), y ${menos}.`
+    : `Inmobiliaria: ${menos} mientras sea tu sponsor.`;
+}
 
 /** ¿Un sponsor tuyo es una obra social? Entonces la de los jugadores no cuesta nada. */
 export const saludGratis = (c: Club) => c.sponsor?.extra?.tipo === 'salud' || !!c.sponsorsChicos?.some((s) => s.extra?.tipo === 'salud') || !!c.saludGracia;
