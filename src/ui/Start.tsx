@@ -1,4 +1,5 @@
 import { APP_VERSION } from '../version';
+import logo from './logo.svg?inline';
 import { useEffect, useMemo, useState } from 'react';
 import { CLUB_SEEDS as SEEDS_AB, CLUB_SEEDS_C, CLUB_SEEDS_URBA } from '../engine/names';
 const CLUB_SEEDS = [...SEEDS_AB, ...CLUB_SEEDS_C, ...CLUB_SEEDS_URBA];
@@ -26,8 +27,8 @@ export function StartScreen({ onOpen }: { onOpen: (g: GameState, id: string) => 
         <StadiumArt />
         <div className="hero-inner">
           <span className="hero-tag">TEMPORADA 2027</span>
-          <h1>
-            Rugby <em>Manager</em>
+          <h1 className="hero-logo">
+            <img src={logo} alt="Rugby Manager LS" width={640} height={300} />
           </h1>
           <p>Armá el plantel, elegí el XV y llevá a tu club a lo más alto del rugby.</p>
         </div>
@@ -137,7 +138,7 @@ export function StartScreen({ onOpen }: { onOpen: (g: GameState, id: string) => 
               </ol>
             </section>
             <footer className="start-foot">
-              <span>RUGBY MANAGER</span> · versión {APP_VERSION}
+              <span>RUGBY MANAGER LS</span> · versión {APP_VERSION}
             </footer>
           </>
         )}

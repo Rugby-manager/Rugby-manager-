@@ -507,6 +507,8 @@ table.std.noche .badge { min-width: 1.55em; font-size: 0.98rem; }
 .hero.noche .hero-inner { z-index: 1; }
 .hero-tag { display: inline-block; font-family: var(--font-lcd); font-size: 1.05rem; letter-spacing: 0.12em; color: #7dff9a; background: #000a; border: 1px solid #7dff9a66; padding: 0 8px; margin-bottom: 8px; text-shadow: 0 0 6px #7dff9a88; }
 .hero.noche h1 { text-shadow: 4px 4px 0 #000, 0 0 24px #0008; }
+.hero.noche h1.hero-logo { transform: none; margin: 4px auto 0; max-width: 460px; line-height: 0; }
+.hero-logo img { width: 100%; height: auto; filter: drop-shadow(0 8px 14px #000a); }
 .hero.noche p { text-shadow: 0 2px 4px #000; font-weight: 600; max-width: 30ch; }
 .start-new { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 1.5rem !important; padding: 14px !important; box-shadow: 0 4px 0 #8a6a00, 0 0 18px #ffcc1a55 !important; }
 .start-new .sn-ball { display: inline-flex; transform: rotate(-10deg); }
