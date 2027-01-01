@@ -2,7 +2,7 @@ import { rondaVentana } from '../engine/calendario';
 import { useState } from 'react';
 import { useGame } from './App';
 import { bajo, subio } from '../engine/regional';
-import { DIV_NAME, DIVS } from '../engine/game';
+import { DIV_NAME, divsDe } from '../engine/game';
 import { COPA_NOMBRE } from '../engine/cup';
 import { INTL_NOMBRE } from '../engine/internacional';
 import { capacidad } from '../engine/club';
@@ -70,6 +70,7 @@ function titulos(g: GameState, id: string) {
     asc: h.filter((r) => subio(r, id)).length,
     c: h.filter((r) => r.campeonC === id).length,
     p: h.filter((r) => r.campeonP === id).length,
+    sup: h.filter((r) => r.superfinal?.ganador === id).length,
   };
 }
 
@@ -89,7 +90,8 @@ function Campeones() {
           <h3>Temporada {r.temporada}</h3>
           <ChampRow label="Campeón del Top 14" club={c(r.campeonA)} />
           <ChampRow label="Subcampeón" club={c(r.subcampeonA)} />
-          <ChampRow label="Campeón de Primera B" club={c(r.campeonB)} />
+          {r.superfinal && <ChampRow label={`Final de Campeones (${r.superfinal.texto})`} club={c(r.superfinal.ganador)} />}
+          {r.campeonB && <ChampRow label="Campeón de Primera B" club={c(r.campeonB)} />}
           {r.campeonC && <ChampRow label="Campeón de Primera C" club={c(r.campeonC)} />}
           {r.campeonP && <ChampRow label="Campeón del Regional Pampeano" club={c(r.campeonP)} />}
           {r.campeonQ && <ChampRow label="Ganador del Pampeano B" club={c(r.campeonQ)} />}
@@ -103,9 +105,11 @@ function Campeones() {
               </div>
             </div>
           )}
-          <div className="small">
-            Al Top 14: suben {r.asciende.map((id) => g.clubs[id].nombre).join(' y ')}; bajan {r.desciende.map((id) => g.clubs[id].nombre).join(' y ')}.
-          </div>
+          {!!r.asciende.length && (
+            <div className="small">
+              Al Top 14: suben {r.asciende.map((id) => g.clubs[id].nombre).join(' y ')}; bajan {r.desciende.map((id) => g.clubs[id].nombre).join(' y ')}.
+            </div>
+          )}
           {r.ascC && (
             <div className="small">
               A Primera B: suben {r.ascC.map((id) => g.clubs[id].nombre).join(' y ')}; bajan {r.descB!.map((id) => g.clubs[id].nombre).join(' y ')}.
@@ -146,7 +150,7 @@ function Clubes() {
   const clubs = Object.values(g.clubs).filter((c) => c.division !== 'X').sort((a, b) => (a.division === b.division ? b.reputacion - a.reputacion : a.division < b.division ? -1 : 1));
   return (
     <>
-      {DIVS.map((d) => (
+      {divsDe(g).map((d) => (
         <section key={d} className="card">
           <h3>{DIV_NAME[d]}</h3>
           <div className="list">
@@ -160,7 +164,7 @@ function Clubes() {
                     <div className="grow">
                       <div className="name">{c.nombre}</div>
                       <div className="small muted">
-                        {c.ciudad}{t.a + t.b + t.c + t.copa ? ` · ${t.a + t.b + t.c + t.copa} títulos` : ''}
+                        {c.ciudad}{t.a + t.b + t.c + t.p + t.sup + t.copa ? ` · ${t.a + t.b + t.c + t.p + t.sup + t.copa} títulos` : ''}
                       </div>
                     </div>
                   </button>
@@ -210,7 +214,7 @@ function ClubSheet({ id, onClose }: { id: string; onClose: () => void }) {
         </div>
         <div className="label">Palmarés (desde que dirigís)</div>
         <div className="small">
-          Top 14: {t.a} · Primera B: {t.b} · Primera C: {t.c} · Pampeano A: {t.p} · {COPA_NOMBRE}: {t.copa} · Ascensos: {t.asc}
+          Top 14: {t.a} · Pampeano A: {t.p} · Final de Campeones: {t.sup}{t.b ? ` · Primera B: ${t.b}` : ''}{t.c ? ` · Primera C: ${t.c}` : ''} · {COPA_NOMBRE}: {t.copa} · Ascensos: {t.asc}
         </div>
         {temporadas.some((x) => x.en) && <div className="small muted">{temporadas.filter((x) => x.en).map((x) => `${x.en} en ${x.r.temporada}`).join(' · ')}</div>}
       </div>
@@ -376,15 +380,16 @@ function Logros() {
   const { g } = useGame();
   const tengo = new Map((g.logros ?? []).map((l) => [l.id, l]));
   const dt = g.dt;
+  const lista = LOGROS.filter((l) => !l.viejo || tengo.has(l.id));
   return (
     <section className="card stack">
       <h3>Logros del DT</h3>
       <p className="small muted" style={{ margin: 0 }}>
-        {tengo.size} de {LOGROS.length} conseguidos
+        {tengo.size} de {lista.length} conseguidos
         {dt ? ` · ${dt.partidos} partidos dirigidos, ${dt.ganados} ganados, mejor racha ${dt.mejorRacha}` : ''}.
       </p>
       <div className="logros">
-        {LOGROS.map((l) => {
+        {lista.map((l) => {
           const t = tengo.get(l.id);
           return (
             <div key={l.id} className={`logro ${t ? 'si' : 'no'}`}>

@@ -8,7 +8,7 @@ import type { Club, Formacion, MatchEvent, MatchResult, PenalOpcion, Player, Sco
 /** Parámetros del motor. Calibrados con las pruebas de muchas temporadas. */
 export const TUNING = {
   minutos: 80,
-  baseTry: 0.157,
+  baseTry: 0.151,
   basePen: 0.095,
   baseDrop: 0.003,
   kTry: 0.062,

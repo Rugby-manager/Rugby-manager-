@@ -5,16 +5,16 @@ import { Rng } from '../src/engine/rng';
 
 describe('premios, ayuda de la federación y sponsors con regalos', () => {
   it('el campeón cobra más que el que asciende, y todos cobran la ayuda al empezar', () => {
-    expect(PREMIOS_LIGA.campeonA).toBeGreaterThan(PREMIOS_LIGA.campeonB);
-    expect(PREMIOS_LIGA.campeonB).toBeGreaterThan(PREMIOS_LIGA.ascensoDirecto);
-    expect(PREMIOS_LIGA.ascensoDirecto).toBeGreaterThan(PREMIOS_LIGA.ascensoRepechaje);
+    expect(PREMIOS_LIGA.campeonA).toBeGreaterThan(PREMIOS_LIGA.campeonP);
+    expect(PREMIOS_LIGA.campeonP).toBeGreaterThan(PREMIOS_LIGA.campeonQ);
+    expect(PREMIOS_LIGA.campeonQ).toBeGreaterThan(PREMIOS_LIGA.ascensoRepechaje);
     const g = createGame({ seed: 21, userClubIndex: 0 });
     while (g.phase !== 'fin') playRound(g);
     const rec = g.history[0];
     const campeon = g.clubs[rec.campeonA];
     const user = g.clubs[g.userClubId];
     const fede = g.caja.filter((m) => m.concepto.startsWith('Federación'));
-    if (rec.campeonA === user.id || rec.subcampeonA === user.id) expect(fede.length).toBe(1);
+    if (rec.campeonA === user.id || rec.subcampeonA === user.id) expect(fede.length).toBe(rec.campeonA === user.id ? 2 : 1);
     const antes = campeon.presupuesto;
     startNextSeason(g);
     // El campeón sigue en la A y cobra la ayuda de la A (más lo que gane o gaste en el cambio de temporada).
@@ -53,13 +53,13 @@ describe('premios, ayuda de la federación y sponsors con regalos', () => {
 describe('premio por título o ascenso, en todas las categorías', () => {
   it('si salís campeón o ascendés, la federación siempre te paga', () => {
     let vistos = 0;
-    for (const idx of [0, 2, 10, 12, 14, 20, 21, 23]) {
+    for (const idx of [10, 26, 30, 44, 45, 52]) {
       for (const seed of [31, 32, 33]) {
         const g = createGame({ seed, userClubIndex: idx });
         while (g.phase !== 'fin') playRound(g);
         const rec = g.history[g.history.length - 1];
         const u = g.userClubId;
-        const gano = [rec.campeonA, rec.campeonB, rec.campeonC].includes(u) || rec.asciende.includes(u) || !!rec.ascC?.includes(u);
+        const gano = [rec.campeonA, rec.campeonP, rec.campeonQ].includes(u) || !!rec.ascP?.includes(u);
         if (!gano) continue;
         vistos++;
         expect(g.caja.some((m) => m.concepto.startsWith('Federación') && m.monto >= PREMIOS_LIGA.ascensoRepechaje)).toBe(true);

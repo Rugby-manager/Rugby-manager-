@@ -81,7 +81,7 @@ export function agenda(g: GameState): Evento[] {
       const rival = mia.home === u ? mia.away : mia.home;
       const tipo: TipoEv = isLeague(mia.comp) ? 'liga' : mia.comp === 'COPA' ? 'copa' : mia.comp === 'INTL' ? 'intl' : 'playoff';
       const fase = mia.comp === 'COPA' ? `${COMP_NAME.COPA} · ${CUP_ETAPA[mia.etapa ?? 0]}` : mia.comp === 'INTL' ? `${INTL_NOMBRE} · ${INTL_ETAPA[mia.etapa ?? 0]}` : isLeague(mia.comp) ? `${COMP_NAME[mia.comp]} · fecha ${fechaTorneo(mia)}` : COMP_NAME[mia.comp];
-      ev.push({ fecha, tipo, titulo: `${mia.home === u ? 'vs' : 'en cancha de'} ${nombre(rival)}`, detalle: fase, res: resClub(g, mia), mio: true, grande: mia.comp === 'FINAL' || mia.comp === 'PFINAL' || (mia.comp === 'COPA' && mia.etapa === 3) });
+      ev.push({ fecha, tipo, titulo: `${mia.home === u || mia.comp === 'SUPER' ? 'vs' : 'en cancha de'} ${nombre(rival)}`, detalle: fase, res: resClub(g, mia), mio: true, grande: mia.comp === 'FINAL' || mia.comp === 'PFINAL' || mia.comp === 'SUPER' || (mia.comp === 'COPA' && mia.etapa === 3) });
       continue;
     }
     if (CUP_ROUNDS.includes(r)) {
@@ -90,10 +90,13 @@ export function agenda(g: GameState): Evento[] {
     } else if (INTL_ROUNDS.includes(r)) {
       if (fs.length) ev.push({ fecha, tipo: 'intl', titulo: `${INTL_NOMBRE} · ${INTL_ETAPA[INTL_ROUNDS.indexOf(r)]}`, detalle: 'La juega el campeón del Top 14.' });
     } else if (r === F + 1) {
-      ev.push({ fecha, tipo: 'playoff', titulo: 'Semifinales del Top 14', detalle: 'También los repechajes (ida). Juegan los 4 primeros.', grande: true });
-    } else if (r === ULT) {
+      ev.push({ fecha, tipo: 'playoff', titulo: 'Semifinales del Top 14 y del Pampeano', detalle: 'Juegan los 4 primeros de cada liga.', grande: true });
+    } else if (r === F + 3) {
+      const fs3 = fs.find((f) => f.comp === 'SUPER');
+      ev.push({ fecha, tipo: 'playoff', titulo: '👑 Final de Campeones', detalle: fs3 ? `${nombre(fs3.home)} vs ${nombre(fs3.away)}${fs3.result ? ` · ganó ${nombre(matchWinner(fs3)!)}` : ''}` : 'El campeón del Top 14 contra el del Pampeano A.', grande: true });
+    } else if (r === F + 2) {
       const final = fs.find((f) => f.comp === 'FINAL');
-      ev.push({ fecha, tipo: 'playoff', titulo: 'Final del Top 14', detalle: final ? `${nombre(final.home)} vs ${nombre(final.away)}${final.result ? ` · ganó ${nombre(matchWinner(final)!)}` : ''}` : 'Y los repechajes (vuelta).', grande: true });
+      ev.push({ fecha, tipo: 'playoff', titulo: 'Final del Top 14', detalle: final ? `${nombre(final.home)} vs ${nombre(final.away)}${final.result ? ` · ganó ${nombre(matchWinner(final)!)}` : ''}` : 'También la final del Pampeano A.', grande: true });
     } else if (r <= F) {
       ev.push({ fecha, tipo: 'liga', titulo: `Fecha ${r} de la liga`, detalle: 'Tu club tiene fecha libre.' });
     }

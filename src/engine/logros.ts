@@ -10,6 +10,8 @@ export interface Logro {
   icono: string;
   titulo: string;
   desc: string;
+  /** De categorías que ya no existen: se muestra solo si ya lo tenías. */
+  viejo?: boolean;
 }
 
 export const LOGROS: Logro[] = [
@@ -21,11 +23,12 @@ export const LOGROS: Logro[] = [
   { id: 'cincuenta', icono: '🎯', titulo: 'Medio centenar', desc: 'Hacé 50 puntos o más en un partido.' },
   { id: 'dt50', icono: '📋', titulo: 'Banco de experiencia', desc: 'Dirigí 50 partidos oficiales.' },
   { id: 'dt150', icono: '🧓', titulo: 'Toda una vida', desc: 'Dirigí 150 partidos oficiales.' },
-  { id: 'ascenso', icono: '⬆️', titulo: 'Para arriba', desc: 'Conseguí un ascenso.' },
-  { id: 'campeonC', icono: '🥉', titulo: 'Campeón de la C', desc: 'Salí campeón de Primera C.' },
-  { id: 'campeonB', icono: '🥈', titulo: 'Campeón de la B', desc: 'Salí campeón de Primera B.' },
+  { id: 'ascenso', icono: '⬆️', titulo: 'Para arriba', desc: 'Ascendé del Pampeano B al A.' },
+  { id: 'campeonC', icono: '🥉', titulo: 'Campeón de la C', desc: 'Salí campeón de Primera C.', viejo: true },
+  { id: 'campeonB', icono: '🥈', titulo: 'Campeón de la B', desc: 'Salí campeón de Primera B.', viejo: true },
   { id: 'campeonA', icono: '🏆', titulo: 'Campeón del Top 14', desc: 'Salí campeón del Top 14.' },
   { id: 'campeonP', icono: '🌾', titulo: 'Rey del Pampeano', desc: 'Salí campeón del Regional Pampeano A.' },
+  { id: 'super', icono: '👑', titulo: 'Campeón de campeones', desc: 'Ganá la final entre el campeón del Top 14 y el del Pampeano.' },
   { id: 'copa', icono: '🏺', titulo: 'Copa del Ñandubay', desc: 'Ganá la Copa del Ñandubay.' },
   { id: 'intl', icono: '🌎', titulo: 'Campeón de América', desc: 'Ganá la Copa Cruz del Sur.' },
   { id: 'seven', icono: '🏖️', titulo: 'Rey del Seven', desc: 'Ganá el Seven de Verano.' },
@@ -94,6 +97,7 @@ export function logrosTemporada(g: GameState, rec: SeasonRecord): Logro[] {
   if (rec.campeonB === me) dar(g, 'campeonB', nuevos);
   if (rec.campeonA === me) dar(g, 'campeonA', nuevos);
   if (rec.campeonP === me) dar(g, 'campeonP', nuevos);
+  if (rec.superfinal?.ganador === me) dar(g, 'super', nuevos);
   if (rec.campeonCopa === me) dar(g, 'copa', nuevos);
   if (rec.campeonIntl && rec.campeonIntl === g.clubs[me]?.nombre) dar(g, 'intl', nuevos);
   const c = g.clubs[me];

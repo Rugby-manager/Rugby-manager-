@@ -5,16 +5,16 @@ import { overall } from '../src/engine/players';
 import { switchClub } from '../src/engine/career';
 
 describe('ayuda inicial', () => {
-  const base = createGame({ seed: 71, userClubIndex: 4 });
+  const base = createGame({ seed: 71, userClubIndex: 45 });
   const club = (g: ReturnType<typeof createGame>) => g.clubs[g.userClubId];
 
   it('plata suma presupuesto', () => {
-    const g = createGame({ seed: 71, userClubIndex: 4, ayuda: 'plata' });
+    const g = createGame({ seed: 71, userClubIndex: 45, ayuda: 'plata' });
     expect(club(g).presupuesto).toBeGreaterThan(club(base).presupuesto + 30_000_000);
   });
 
   it('el jugador estrella es el mejor del plantel o casi', () => {
-    const g = createGame({ seed: 71, userClubIndex: 4, ayuda: 'estrella' });
+    const g = createGame({ seed: 71, userClubIndex: 45, ayuda: 'estrella' });
     expect(club(g).plantel.length).toBe(club(base).plantel.length + 1);
     const nuevo = g.players[club(g).plantel[club(g).plantel.length - 1]];
     const mejor = Math.max(...club(base).plantel.map((id) => overall(base.players[id])));
@@ -40,11 +40,11 @@ describe('ayuda inicial', () => {
   });
 
   it('estadio, staff, cantera y paciencia', () => {
-    const e = createGame({ seed: 71, userClubIndex: 4, ayuda: 'estadio' });
+    const e = createGame({ seed: 71, userClubIndex: 45, ayuda: 'estadio' });
     expect(club(e).inst.tribunas).toBeGreaterThan(club(base).inst.tribunas);
-    const s = createGame({ seed: 71, userClubIndex: 4, ayuda: 'staff' });
+    const s = createGame({ seed: 71, userClubIndex: 45, ayuda: 'staff' });
     expect(club(s).staffPersonas?.ayudante?.estrellas).toBe(4);
-    const c = createGame({ seed: 71, userClubIndex: 4, ayuda: 'cantera' });
+    const c = createGame({ seed: 71, userClubIndex: 45, ayuda: 'cantera' });
     const pibes = club(c).plantel.map((id) => c.players[id]).filter((p) => p.edad === 17 && p.potencial >= 86);
     expect(pibes.length).toBe(3);
     const p = createGame({ seed: 71, modo: 'carrera', userClubIndex: 25, ayuda: 'paciencia' });
@@ -73,7 +73,7 @@ describe('ayuda inicial', () => {
     if (g.phase === 'fin') startNextSeason(g);
     expect(g.players[id]?.clubId).toBe(g.userClubId);
     expect(g.players[id].contrato).toBeGreaterThan(0);
-    const otro = Object.values(g.clubs).find((c) => c.id !== g.userClubId && c.division === 'B')!;
+    const otro = Object.values(g.clubs).find((c) => c.id !== g.userClubId && c.division === 'P')!;
     const viejo = g.userClubId;
     switchClub(g, otro.id);
     // Si el DT se va, la estrella se queda en su club como un jugador más.

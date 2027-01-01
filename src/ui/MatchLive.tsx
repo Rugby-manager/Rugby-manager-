@@ -2,7 +2,7 @@ import { ELIGE_FIGURA } from '../engine/names';
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { useGame } from './App';
 import { fechaTorneo } from '../engine/regional';
-import { COMP_NAME, DIV_NAME, isLeague, type RoundReport } from '../engine/game';
+import { COMP_NAME, isLeague, type RoundReport } from '../engine/game';
 import { ClubJersey, Seg } from './common';
 import { Situaciones } from './Situaciones';
 import { opcionesPenal, PENAL_LABEL, planDe, SITUACION, ZONA_LABEL } from '../engine/situaciones';
@@ -376,7 +376,7 @@ function OtherResults({ g, fixtures, round }: { g: GameState; fixtures: Fixture[
   if (!fixtures.length) return null;
   const groups = new Map<string, Fixture[]>();
   for (const f of fixtures) {
-    const k = f.comp === 'A' || f.comp === 'B' ? DIV_NAME[f.comp] : COMP_NAME[f.comp];
+    const k = COMP_NAME[f.comp];
     groups.set(k, [...(groups.get(k) ?? []), f]);
   }
   return (
