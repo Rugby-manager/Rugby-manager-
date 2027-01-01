@@ -1,11 +1,11 @@
 import { ELIGE_FIGURA } from '../engine/names';
-import { useEffect, useReducer, useRef, useState } from 'react';
+import { useEffect, useReducer, useRef, useState, type ReactNode } from 'react';
 import { useGame } from './App';
 import { fechaTorneo } from '../engine/regional';
 import { COMP_NAME, isLeague, type RoundReport } from '../engine/game';
 import { ClubJersey, Seg } from './common';
 import { Situaciones } from './Situaciones';
-import { opcionesPenal, PENAL_LABEL, planDe, SITUACION, ZONA_LABEL } from '../engine/situaciones';
+import { opcionesPenal, PENAL_LABEL, planDe, MOMENTOS, SITUACION, type Opcion, ZONA_LABEL } from '../engine/situaciones';
 import { LivePitch } from './LivePitch';
 import { LiveLineup } from './LiveLineup';
 import type { LesionPendiente, LiveMatch } from '../engine/match';
@@ -25,10 +25,35 @@ export function LiveMatchScreen({ live, fixture, report, onFinish, onDone }: { l
   const [speed, setSpeed] = useState(1);
   const [stopped, setStopped] = useState(false);
   const [siempre, setSiempre] = useState(false);
+  const [salio, setSalio] = useState<{ n: number; que: string; texto: string; tono: 'bien' | 'mal' | 'nada' } | null>(null);
   const sent = useRef(false);
   const userSide = fixture.home === g.userClubId ? 'H' : 'A';
   const me = live.side(userSide);
+  const op = live.side(userSide === 'H' ? 'A' : 'H');
   const events = live.events;
+  /** Hace la jugada que elegiste y muestra cómo salió. */
+  const decidir = (que: string, jugada: () => void) => {
+    const n = events.length;
+    const antes = me.pts - op.pts;
+    const pen = live.pause;
+    jugada();
+    const nuevos = events.slice(n).filter((e) => !['amarilla', 'roja', 'lesion', 'cambio', 'conversion', 'conversionErrada'].includes(e.kind));
+    const dif = me.pts - op.pts - antes;
+    const favor = live.pause?.kind === 'penal' && live.pause !== pen;
+    const ult = nuevos[nuevos.length - 1];
+    const texto = nuevos.find((e) => e.kind === 'try')?.text ?? ult?.text ?? (favor ? '¡Penal a favor!' : 'La jugada sigue.');
+    const defiende = pen?.kind === 'situacion' && DEFENDIENDO.includes(pen.tipo);
+    const perdio = ult?.kind === 'penalErrado' || (pen?.kind === 'situacion' && !defiende && ult?.side === op.key);
+    const robo = defiende && ult?.side === me.key;
+    setSalio({ n: events.length, que, texto, tono: dif > 0 || favor || (dif === 0 && robo) ? 'bien' : dif < 0 || perdio ? 'mal' : 'nada' });
+    rerender();
+  };
+  const nunca = () => {
+    live.setTactics(userSide, { preguntar: 'nunca' });
+    live.resume();
+    setSalio(null);
+    rerender();
+  };
   const cur: MatchEvent | undefined = events[events.length - 1];
   const done = live.finished;
 
@@ -36,8 +61,11 @@ export function LiveMatchScreen({ live, fixture, report, onFinish, onDone }: { l
     if (done || live.pause || stopped) return;
     const last = events[events.length - 1];
     const extra = last && (last.kind === 'try' || last.kind === 'roja' || last.kind === 'tmo') ? 1500 : 0;
-    const delay = (MS_PER_STEP + extra) / speed;
+    // Después de una decisión tuya hay tiempo para leer cómo salió.
+    const leer = salio ? 1400 : 0;
+    const delay = (MS_PER_STEP + extra) / speed + leer;
     const t = window.setTimeout(() => {
+      setSalio(null);
       live.step();
       rerender();
     }, delay);
@@ -83,28 +111,38 @@ export function LiveMatchScreen({ live, fixture, report, onFinish, onDone }: { l
         </div>
       )}
 
-      {pause?.kind === 'situacion' && (
-        <div className="card stack decide" role="dialog" aria-label={SITUACION[pause.tipo].titulo}>
-          <h3>{SITUACION[pause.tipo].titulo} · {pause.min}'</h3>
-          <p className="small" style={{ margin: 0 }}>
-            {pause.cerca ? <b>{pause.tipo === 'scrum' || pause.tipo === 'lineJuego' ? 'Cerca del ingoal de ellos. ' : 'Cerca de tu ingoal. '}</b> : null}
-            {SITUACION[pause.tipo].fuerzaL}: vos <b>{Math.round(me.ratings[SITUACION[pause.tipo].fuerza])}</b>, ellos <b>{Math.round(live.side(userSide === 'H' ? 'A' : 'H').ratings[SITUACION[pause.tipo].fuerza])}</b>. {live.marcador()}.
-          </p>
-          <div className="stack" style={{ gap: 6 }}>
-            {SITUACION[pause.tipo].ops.map((o) => {
-              const plan = planDe(me.tactics, pause.tipo) === o.v;
-              return (
-                <button key={o.v} className={`btn block situ-op ${plan ? 'primary' : ''}`} onClick={() => { live.decideSituacion(o.v); rerender(); }}>
-                  {o.l}{plan && <span className="situ-plan">✓ tu plan</span>}
-                  <small className="sub">{o.d}</small>
-                </button>
-              );
-            })}
-          </div>
-          <button className="btn small" onClick={() => { live.setTactics(userSide, { preguntar: 'nunca' }); live.resume(); rerender(); }}>
-            No preguntarme más en este partido
-          </button>
+      {salio && !done && (
+        <div className={`card salio ${salio.tono}`} role="status" key={salio.n}>
+          <div className="salio-tit">{salio.tono === 'bien' ? '¡Salió!' : salio.tono === 'mal' ? 'No salió' : 'Elegiste'} · {salio.que}</div>
+          <p style={{ margin: 0 }}>{salio.texto}</p>
         </div>
+      )}
+
+      {pause?.kind === 'situacion' && (
+        <Decidir
+          titulo={pause.ultima ? '¡Última pelota!' : SITUACION[pause.tipo].titulo}
+          min={pause.min}
+          ops={SITUACION[pause.tipo].ops.filter((o) => o.v !== 'despejar' || !pause.cerca).map((o) => (o.v === 'drop' ? { ...o, d: `${o.d} Chance: ${Math.round(live.chanceDrop(userSide, pause.cerca) * 100)}%.` } : o.v === 'despejar' ? { ...o, d: o.d.replace(/ Si lo dejás.*/, '') } : o))}
+          plan={planDe(me.tactics, pause.tipo)}
+          onPick={(o) => decidir(o.l, () => live.decideSituacion(o.v))}
+          onNunca={nunca}
+        >
+          {pause.cerca && pause.tipo !== 'ataque22' ? <b>{pause.tipo === 'scrum' || pause.tipo === 'lineJuego' ? 'Cerca del ingoal de ellos. ' : '¡Cerca de tu ingoal! '}</b> : pause.propio && (pause.tipo === 'scrum' || pause.tipo === 'lineJuego') ? <b>¡En tus 22! </b> : null}
+          {pause.tipo === 'ataque22' && <>Forwards: vos <b>{Math.round(me.ratings.F)}</b>, ellos <b>{Math.round(op.ratings.F)}</b>. </>}
+          {SITUACION[pause.tipo].fuerzaL}: vos <b>{Math.round(me.ratings[SITUACION[pause.tipo].fuerza])}</b>, ellos <b>{Math.round(op.ratings[SITUACION[pause.tipo].fuerza])}</b>. {live.marcador()}.
+        </Decidir>
+      )}
+
+      {pause?.kind === 'momento' && (
+        <Decidir
+          titulo={MOMENTOS[pause.tipo].titulo}
+          min={pause.min}
+          ops={MOMENTOS[pause.tipo].ops}
+          onPick={(o) => { live.decideMomento(o.v); setSalio(null); rerender(); }}
+          onNunca={nunca}
+        >
+          <b>{live.marcador()}.</b> {MOMENTOS[pause.tipo].texto}
+        </Decidir>
       )}
 
       {pause?.kind === 'lesion' && <PideCambio key={pause.pid} live={live} l={pause} onChange={rerender} />}
@@ -117,7 +155,7 @@ export function LiveMatchScreen({ live, fixture, report, onFinish, onDone }: { l
           </p>
           <div className="grid2">
             {opcionesPenal(pause.zona).map((o) => (
-              <button key={o} className="btn primary" onClick={() => { live.decidePenalty(o, siempre); setSiempre(false); rerender(); }}>
+              <button key={o} className="btn primary" onClick={() => { decidir(PENAL_LABEL[o], () => live.decidePenalty(o, siempre)); setSiempre(false); }}>
                 {PENAL_LABEL[o]}
                 <small className="sub">
                   {pause.zona === 'propias' && o === 'line' ? 'Lo más seguro para salir' : pause.zona === 'propias' && o === 'jugar' ? `Arriesgado · try ${Math.round(live.chancePenal(userSide, o, pause.zona, pause.dist) * 100)}%` : `${o === 'palos' ? '3 puntos' : 'Try'}: ${Math.round(live.chancePenal(userSide, o, pause.zona, pause.dist) * 100)}%`}
@@ -230,6 +268,27 @@ function Seguir({ onClick }: { onClick: () => void }) {
       <button className="btn primary block" onClick={onClick}>
         Seguir ▶
       </button>
+    </div>
+  );
+}
+
+const DEFENDIENDO: string[] = ['scrumDef', 'lineDef', 'ruckDef', 'maulDef'];
+
+/** Tarjeta para decidir en el momento: un toque y sigue el partido. */
+function Decidir({ titulo, min, ops, plan, onPick, onNunca, children }: { titulo: string; min: number; ops: Opcion<string>[]; plan?: string; onPick: (o: Opcion<string>) => void; onNunca: () => void; children: ReactNode }) {
+  return (
+    <div className="card stack decide" role="dialog" aria-label={titulo}>
+      <h3>{titulo} · {min}'</h3>
+      <p className="small" style={{ margin: 0 }}>{children}</p>
+      <div className="stack" style={{ gap: 6 }}>
+        {ops.map((o) => (
+          <button key={o.v} className={`btn block situ-op ${plan === o.v ? 'primary' : ''}`} onClick={() => onPick(o)}>
+            {o.l}{plan === o.v && <span className="situ-plan">✓ tu plan</span>}
+            <small className="sub">{o.d}</small>
+          </button>
+        ))}
+      </div>
+      <button className="btn small" onClick={onNunca}>No preguntarme más en este partido</button>
     </div>
   );
 }

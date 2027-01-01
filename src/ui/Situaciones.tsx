@@ -1,13 +1,13 @@
 import { Seg } from './common';
 import {
-  CUANDO_OPS, LINE_DEF_OPS, LINE_OPS, MAUL_DEF_OPS, PENAL_LABEL, RUCK_DEF_OPS, SCRUM_DEF_OPS, SCRUM_OPS, SIT_DEFAULT, ZONAS, ZONA_LABEL,
+  ATAQUE22_OPS, CUANDO_OPS, LINE_DEF_OPS, LINE_OPS, MAUL_DEF_OPS, PENAL_LABEL, RUCK_DEF_OPS, SALIDA22_OPS, SCRUM_DEF_OPS, SCRUM_OPS, SIT_DEFAULT, ZONAS, ZONA_LABEL,
   lineJuegoDe, opcionesPenal, planPenal, type Opcion,
 } from '../engine/situaciones';
 import type { PenalPolicy, Tactics } from '../engine/types';
 
 function Item<T extends string>({ titulo, ops, value, onChange }: { titulo: string; ops: Opcion<T>[]; value: T; onChange: (v: T) => void }) {
   return (
-    <div className="situ-item">
+    <div className={`situ-item ${ops.length > 4 ? "muchas" : ""}`}>
       <div className="label">{titulo}</div>
       <Seg<T> label={titulo} value={value} onChange={onChange} options={ops} />
       <p className="small muted" style={{ margin: 0 }}>{ops.find((o) => o.v === value)?.d}</p>
@@ -23,6 +23,8 @@ export function Situaciones({ t, onChange, sinPreguntar }: { t: Tactics; onChang
       <div className="situ-tit">Con la pelota</div>
       <Item titulo="Scrum a favor" ops={SCRUM_OPS} value={t.scrum ?? 'normal'} onChange={(v) => onChange({ scrum: v })} />
       <Item titulo="Line a favor" ops={LINE_OPS} value={lineJuegoDe(t)} onChange={(v) => onChange({ lineJuego: v, line: t.line === 'maul' ? 'medio' : t.line })} />
+      <Item titulo="Cerca del ingoal de ellos" ops={ATAQUE22_OPS} value={t.ataque22 ?? SIT_DEFAULT.ataque22} onChange={(v) => onChange({ ataque22: v })} />
+      <Item titulo="Para salir de tus 22" ops={SALIDA22_OPS} value={t.salida22 ?? SIT_DEFAULT.salida22} onChange={(v) => onChange({ salida22: v })} />
       <div className="situ-tit">Defendiendo</div>
       <Item titulo="Scrum de ellos" ops={SCRUM_DEF_OPS} value={t.scrumDef ?? SIT_DEFAULT.scrumDef} onChange={(v) => onChange({ scrumDef: v })} />
       <Item titulo="Line de ellos" ops={LINE_DEF_OPS} value={t.lineDef ?? SIT_DEFAULT.lineDef} onChange={(v) => onChange({ lineDef: v })} />

@@ -63,12 +63,17 @@ describe('pilares izquierdos y derechos', () => {
 
   it('se cansan más que los demás en el partido', () => {
     const [home, away] = Object.values(g.clubs);
-    const live = new LiveMatch({ home, away, homeXV: home.xv, awayXV: away.xv, players: g.players }, new Rng(3));
-    const e0 = live.H.xv.map((p) => live.energia.get(p!.id)!);
-    while (live.t < 35) live.step();
-    const baja = live.H.xv.map((p, i) => e0[i] - live.energia.get(p!.id)!);
-    const resto = baja.filter((_, i) => i !== 0 && i !== 2);
-    expect((baja[0] + baja[2]) / 2).toBeGreaterThan((resto.reduce((a, b) => a + b, 0) / resto.length) * 1.15);
+    // Varios partidos, sin contar las camisetas que cambiaron de jugador (lesiones).
+    const pil: number[] = [];
+    const resto: number[] = [];
+    for (let k = 1; k <= 20; k++) {
+      const live = new LiveMatch({ home, away, homeXV: home.xv, awayXV: away.xv, players: g.players }, new Rng(k));
+      const antes = live.H.xv.map((p) => ({ id: p!.id, e: live.energia.get(p!.id)! }));
+      while (live.t < 35) live.step();
+      antes.forEach((x, i) => live.H.xv[i]?.id === x.id && (i === 0 || i === 2 ? pil : resto).push(x.e - live.energia.get(x.id)!));
+    }
+    const prom = (a: number[]) => a.reduce((x, y) => x + y, 0) / a.length;
+    expect(prom(pil)).toBeGreaterThan(prom(resto) * 1.15);
   });
 
   it('una partida guardada recibe los lados sin desarmar tu XV, una sola vez', () => {

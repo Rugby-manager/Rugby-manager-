@@ -3,7 +3,7 @@ import { createGame } from '../src/engine/game';
 import { LiveMatch, simulateMatch } from '../src/engine/match';
 import { readyXV } from '../src/engine/players';
 import { Rng } from '../src/engine/rng';
-import { SITUACION, ZONAS, conIA, lineJuegoDe, opcionesPenal } from '../src/engine/situaciones';
+import { MOMENTOS, SITUACION, ZONAS, conIA, lineJuegoDe, opcionesPenal } from '../src/engine/situaciones';
 import type { Attrs, Tactics } from '../src/engine/types';
 
 /** Juega muchos partidos con el local (del usuario) usando esas opciones. `mejora` sube o baja atributos de sus forwards. */
@@ -53,8 +53,9 @@ describe('opciones por situación', () => {
   it('ninguna opción gana sola: con equipos parejos la diferencia es chica', () => {
     const base = correr({}).dif;
     const ops: Partial<Tactics>[] = [
-      { scrum: 'empujar' }, { scrum: 'rapida' }, { scrum: 'penal' }, { lineJuego: 'maul' }, { lineJuego: 'abrir' }, { lineJuego: 'jugada' },
+      { scrum: 'empujar' }, { scrum: 'rapida' }, { scrum: 'penal' }, { scrum: 'despejar' }, { lineJuego: 'despejar' }, { lineJuego: 'maul' }, { lineJuego: 'abrir' }, { lineJuego: 'jugada' },
       { scrumDef: 'empujar' }, { scrumDef: 'penal' }, { lineDef: 'maul' }, { ruckDef: 'comprometer' }, { maulDef: 'meter' }, { maulDef: 'desarmar' },
+      { ataque22: 'pick' }, { ataque22: 'abrir' }, { ataque22: 'cruzada' }, { ataque22: 'drop' }, { salida22: 'patear' }, { salida22: 'alta' }, { salida22: 'jugar' },
       ...ZONAS.flatMap((z) => opcionesPenal(z).map((o) => ({ penales: { [z]: o } }))),
     ];
     for (const o of ops) {
@@ -123,11 +124,40 @@ describe('opciones por situación', () => {
       return { tipos, total: [...tipos.values()].reduce((a, b) => a + b, 0) / 40 };
     };
     const imp = contar(undefined);
-    expect([...imp.tipos.keys()].sort()).toEqual(['lineDef', 'lineJuego', 'maulDef', 'ruckDef', 'scrum', 'scrumDef']);
-    expect(imp.total).toBeGreaterThan(3);
-    expect(imp.total).toBeLessThan(11);
-    expect(contar('todas').total).toBeGreaterThan(18);
+    expect([...imp.tipos.keys()].sort()).toEqual(['ataque22', 'lineDef', 'lineJuego', 'maulDef', 'ruckDef', 'salida22', 'scrum', 'scrumDef']);
+    expect(imp.total).toBeGreaterThan(12);
+    expect(imp.total).toBeLessThan(22);
+    expect(contar('pocas').total).toBeLessThan(8);
+    expect(contar('todas').total).toBeGreaterThan(24);
     expect(contar('nunca').total).toBe(0);
+  });
+
+  it('los momentos del partido se preguntan una vez, con su efecto, y nunca traban el partido', () => {
+    const g = createGame({ seed: 5, userClubIndex: 0, modo: 'libre' });
+    const [home, away] = Object.values(g.clubs).filter((c) => c.division === 'P');
+    const vistos = new Set<string>();
+    for (let s = 1; s <= 80; s++) {
+      const live = new LiveMatch({ home, away, homeXV: readyXV(home, g.players).xv, awayXV: readyXV(away, g.players).xv, players: g.players, interactive: 'H', usuario: home.id }, new Rng(s));
+      const deEste: string[] = [];
+      let pasos = 0;
+      while (!live.finished && pasos++ < 400) {
+        const p = live.pause;
+        if (p?.kind === 'momento') {
+          deEste.push(p.tipo);
+          vistos.add(p.tipo);
+          const ops = MOMENTOS[p.tipo].ops;
+          const o = ops[s % ops.length];
+          live.decideMomento(o.v);
+          if (o.tactica) expect(live.H.tactics).toMatchObject(o.tactica);
+        } else if (p?.kind === 'penal') live.decidePenalty('line');
+        else if (p) live.resume();
+        live.step();
+      }
+      expect(live.finished).toBe(true);
+      expect(deEste.filter((x) => x.startsWith('final')).length).toBeLessThanOrEqual(1);
+      expect(deEste.filter((x) => x === 'rumbo').length).toBeLessThanOrEqual(2);
+    }
+    expect([...vistos].sort()).toEqual(['finalAbajo', 'finalArriba', 'finalIgual', 'rumbo', 'unoMas', 'unoMenos']);
   });
 
   it('las partidas viejas con line al maul lo siguen usando, y la computadora respeta lo ya elegido', () => {
