@@ -27,7 +27,7 @@ import { describirVida, generarVida, limpiarVida, pasarFechaVida, vencerVida } f
 import { equilibrarLado, pilaresDe, ponerLados } from './lados';
 import { corregirEdades, corregirTrayectorias, FECHAS_TOP14, pasarATop14, plantelUrba } from './top14';
 import { sumarRealesV89 } from './pampeano';
-import { bajo as bajoDeDivision, categoria, clubesZona, esRegional, FECHAS_CLASIF, ganadoresClasif, hayRegional, sumarPampeano, subio as subioDeDivision, zonaDe, ZONA_NOMBRE, type Zona, dejarTop14YPampeano, hayByC } from './regional';
+import { bajo as bajoDeDivision, categoria, clubesZona, esRegional, FECHAS_CLASIF, ganadoresClasif, hayRegional, sumarPampeano, subio as subioDeDivision, zonaDe, ZONA_NOMBRE, type Zona, dejarTop14YPampeano, hayByC, inventadosDeMas, sacarInventados } from './regional';
 import { Rng, clamp } from './rng';
 import { CLUB_SEEDS, CLUB_SEEDS_C, CLUB_SEEDS_PAMPEANO, CLUB_SEEDS_URBA, type ClubSeed } from './names';
 import { LiveMatch, simulateMatch } from './match';
@@ -46,7 +46,7 @@ import type {
   Club, Comp, DivId, Fixture, GameState, MatchResult, Player, Pos, SeasonRecord, StandingRow, Tactics,
 } from './types';
 
-export const SAVE_VERSION = 40;
+export const SAVE_VERSION = 41;
 /** Cuántas fechas tiene la liga esta temporada (26 con el Top 14; las temporadas viejas, 18). */
 export const fechasLiga = (g: Pick<GameState, 'fechas'>) => g.fechas ?? 18;
 /** La última ronda del año: la Final de Campeones (o las finales, si en esa temporada no se jugó el Pampeano). */
@@ -101,7 +101,6 @@ export function createGame(opts: { seed?: number; userClubIndex?: number; manage
   TODOS_LOS_CLUBES.forEach((s, i) => {
     if (DIVS.includes(s.division)) addClub(g, rng, `c${i}`, s, s.rep!);
   });
-  sumarAmigos(g);
   for (const c of Object.values(g.clubs)) c.xv = bestXV(c, g.players);
   // Si ese lugar es de un club que ya no juega, toca uno de los que siguen.
   const idx = Math.max(0, opts.userClubIndex ?? 0);
@@ -999,7 +998,7 @@ export function startNextSeason(g: GameState): string[] {
   // Y los del Regional Pampeano, si todavía no estaban.
   const cambioPampeano = sumarPampeano(g, rng, false);
   // Y se van la Primera B y la C.
-  const cambioLigas = hayByC(g) ? dejarTop14YPampeano(g) : '';
+  const cambioLigas = hayByC(g) ? dejarTop14YPampeano(g) : sacarInventados(g);
   refreshFreeAgents(g, rng);
   refreshTransferibles(g, rng);
   nuevaTemporadaSel(g, rng);
@@ -1072,6 +1071,20 @@ const NOTICIA_LIGAS = '🏉 Se van la Primera B y la C';
 /** La temporada todavía no arrancó: no se jugó nada, ni amistosos ni selecciones. */
 const sinEmpezar = (g: GameState) =>
   g.phase === 'regular' && g.round === 1 && !g.fixtures.some((f) => f.result) && !g.pretemporada?.partidos.some((f) => f.result) && !g.nacional?.ventanas.some((v) => v.temporada === g.temporada && v.partidos.some((p) => p.ph != null));
+
+/** Cambiaron los clubes con la temporada sin empezar: fixture, copa, amistosos, M19 y objetivo de nuevo. */
+function rearmarTemporada(g: GameState, rng: Rng) {
+  const intl = g.fixtures.filter((f) => f.comp === 'INTL');
+  g.fixtures = [...makeLeagueFixtures(g, rng), ...intl];
+  drawCup(g, rng);
+  delete (g as Partial<GameState>).pretemporada;
+  if (g.amistosos) makePreseason(g, rng);
+  if (g.m19) {
+    g.m19.tabla = [];
+    initM19(g);
+  }
+  if (g.career && !g.career.despedido) g.career.objetivo = makeObjective(g, g.clubs[g.userClubId]);
+}
 
 /** Actualiza partidas guardadas con versiones anteriores del juego. */
 export function migrate(g: GameState): GameState {
@@ -1417,16 +1430,7 @@ export function migrate(g: GameState): GameState {
       if (sinEmpezar(g)) {
         const rng = new Rng((g.rng ^ 0x40404040) >>> 0 || 40);
         const texto = dejarTop14YPampeano(g);
-        const intl = g.fixtures.filter((f) => f.comp === 'INTL');
-        g.fixtures = [...makeLeagueFixtures(g, rng), ...intl];
-        drawCup(g, rng);
-        delete (g as Partial<GameState>).pretemporada;
-        if (g.amistosos) makePreseason(g, rng);
-        if (g.m19) {
-          g.m19.tabla = [];
-          initM19(g);
-        }
-        if (g.career && !g.career.despedido) g.career.objetivo = makeObjective(g, g.clubs[g.userClubId]);
+        rearmarTemporada(g, rng);
         addNews(g, NOTICIA_LIGAS, texto);
       } else {
         // Los repechajes entre ligas ya no se juegan.
@@ -1435,6 +1439,16 @@ export function migrate(g: GameState): GameState {
       }
     }
     g.version = 40;
+  }
+  if (g.version < 41) {
+    // Luca: Galera RC y Deportivo Camet dejan de existir. Si los dirigís, siguen. Con la temporada en marcha, se van al terminar.
+    const seVan = inventadosDeMas(g);
+    if (seVan.length && sinEmpezar(g)) {
+      const texto = sacarInventados(g);
+      rearmarTemporada(g, new Rng((g.rng ^ 0x41414141) >>> 0 || 41));
+      addNews(g, NOTICIA_LIGAS, texto);
+    } else if (seVan.length) addNews(g, NOTICIA_LIGAS, `Es la última temporada de ${seVan.map((c) => c.nombre).join(' y ')}: desde la próxima no existen más.`);
+    g.version = 41;
   }
   // Luca: los pilares son izquierdos o derechos (no cambia nada si ya tienen lado).
   if (ponerLados(g)) addNews(g, '💪 Pilares izquierdos y derechos', 'Cada pilar ahora tiene su lado: el izquierdo usa la 1 y el derecho la 3. Del otro lado rinden menos. Algunos juegan de los dos lados y valen más. Además, los pilares se cansan más que el resto: conviene cambiarlos en el segundo tiempo.');

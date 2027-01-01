@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { createGame, TODOS_LOS_CLUBES, divisionClubs, migrate, playRound, startNextSeason, startUserMatch, SAVE_VERSION } from '../src/engine/game';
-import { AMIGOS } from '../src/engine/amigos';
 import { buyPlayer, canBuy } from '../src/engine/market';
 import { generateOffers } from '../src/engine/offers';
 import { loanOut } from '../src/engine/loans';
@@ -27,7 +26,6 @@ function sana(g: GameState) {
     if (p.clubId) expect(g.clubs[p.clubId].disuelto).toBeFalsy();
     if (p.prestamo) expect(g.clubs[p.prestamo.clubId].disuelto).toBeFalsy();
   }
-  expect(Object.values(g.players).filter((p) => p.amigo).length).toBe(AMIGOS.length);
 }
 
 describe('la URBA contrata jugadores del Pampeano', () => {
@@ -78,7 +76,7 @@ describe('se van la Primera B y la C', () => {
     expect(cant(m)).toEqual([14, 0, 0, 8, 10]);
     expect([m.clubs[u].nombre, m.clubs[u].division]).toEqual(['Galera RC', 'Q']);
     expect([...m.clubs[u].plantel].sort()).toEqual([...antes.clubs[u].plantel].sort());
-    expect(Object.values(m.clubs).find((c) => c.codigo === 'LAG')!.division).toBe('Q');
+    expect(Object.values(m.clubs).find((c) => c.codigo === 'LAG')!.division).toBe('Q'); // el clásico rival, para que sean pares
     sana(m);
     playRound(m);
     expect(cant(migrate(copia(m)))).toEqual([14, 0, 0, 8, 10]);
@@ -98,7 +96,7 @@ describe('se van la Primera B y la C', () => {
     expect([m.history[0].campeonB, m.history[0].campeonC].every(Boolean)).toBe(true);
     startNextSeason(m);
     // Mataderos es un club inventado, pero es el tuyo: sigue, con un rival para que sean pares.
-    expect(cant(m)).toEqual([14, 0, 0, 10, 10]);
+    expect(cant(m)).toEqual([14, 0, 0, 10, 8]);
     expect(m.clubs.c11.division).toBe('P');
     if (m.players[mio]) expect(m.players[mio].clubId).toBe('c11');
     sana(m);
@@ -106,7 +104,7 @@ describe('se van la Primera B y la C', () => {
     expect(m.clubs[m.history[0].campeonC!].nombre).toBeTruthy();
     while (m.phase !== 'fin') playRound(m);
     startNextSeason(m);
-    expect(cant(m)).toEqual([14, 0, 0, 10, 10]);
+    expect(cant(m)).toEqual([14, 0, 0, 10, 8]);
     sana(m);
   }, 60_000);
 
@@ -129,5 +127,40 @@ describe('se van la Primera B y la C', () => {
     expect(g.phase).toBe('fin');
     expect(g.caja.filter((m) => m.concepto.startsWith('Entradas')).length).toBe(entradas);
     expect(g.caja.some((m) => m.concepto.includes('Final de Campeones'))).toBe(jugas);
+  }, 60_000);
+
+  it('Galera RC y Camet dejan de existir en las partidas guardadas, salvo que los dirijas', () => {
+    // Como quedaba una partida de la versión 92: los dos en el Pampeano B.
+    const v92 = (idx: number) => {
+      const g = migrate(partidaConByC(7, 26));
+      g.version = 40;
+      g.userClubId = `c${idx}`;
+      g.clubs[g.userClubId].hinchada ??= 50;
+      return g;
+    };
+    const otro = TODOS_LOS_CLUBES.findIndex((c) => c.codigo === 'P-SPO');
+    const g = v92(otro);
+    const empezada = copia(g);
+    const m = migrate(g);
+    expect(cant(m)).toEqual([14, 0, 0, 8, 8]);
+    expect(Object.values(m.players).some((p) => p.amigo)).toBe(false);
+    sana(m);
+    while (m.phase !== 'fin') playRound(m);
+
+    playRound(empezada);
+    const e = migrate(copia(empezada));
+    expect(cant(e)).toEqual([14, 0, 0, 8, 10]);
+    expect(e.fixtures).toEqual(empezada.fixtures);
+    while (e.phase !== 'fin') playRound(e);
+    startNextSeason(e);
+    expect(cant(e)).toEqual([14, 0, 0, 8, 8]);
+    sana(e);
+
+    const gal = migrate(v92(26));
+    while (gal.phase !== 'fin') playRound(gal);
+    startNextSeason(gal);
+    expect(gal.clubs.c26.disuelto).toBeFalsy();
+    expect(cant(gal)).toEqual([14, 0, 0, 8, 10]);
+    sana(gal);
   }, 60_000);
 });

@@ -24,7 +24,7 @@ describe('transferibles, préstamos y lesiones', () => {
     loanIn(g, pin.id);
     expect(pin.clubId).toBe(user.id);
     expect(canSell(g, pin.id).ok).toBe(false);
-    const out = user.plantel.map((id) => g.players[id]).find((p) => !p.prestamo && !user.xv.includes(p.id) && p.pos === 'PIL')!;
+    const out = user.plantel.map((id) => g.players[id]).find((p) => !p.prestamo && !user.xv.includes(p.id) && p.pos === 'PIL' && p.edad < 30)!;
     loanOut(g, out.id, new Rng(1));
     expect(out.clubId).not.toBe(user.id);
     while (g.phase !== 'fin') playRound(g);
