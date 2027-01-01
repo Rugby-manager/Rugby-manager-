@@ -552,6 +552,42 @@ export function sponsorOffers(rep: number, rng: Rng, club?: Club, renuevaSalud?:
   ];
 }
 
+/** Las empresas más grandes del país: solo se acercan al campeón del Top 14 (idea de Luca, nombres inventados). */
+export const SPONSOR_GRANDES = ['Banco Puma Dorado', 'Aerolíneas Gran Cóndor', 'Motores Tehuelche', 'Petrolera Viento Sur', 'Telefonía Ñandú', 'Supermercados El Gigante'];
+/** ¿El club ganó el último Top 14? */
+export const esCampeonTop14 = (g: GameState, c: Club) => g.history[g.history.length - 1]?.campeonA === c.id;
+/** Tres ofertas enormes, comparadas con un sponsor común: todo en plata (el triple), por ganar, o con los sueldos pagos. */
+export function ofertasGrandes(c: Club, rng: Rng): SponsorDeal[] {
+  const base = baseSponsor(c);
+  const r = (x: number) => Math.round(x / 100_000) * 100_000;
+  const n = rng.shuffle([...SPONSOR_GRANDES]);
+  const premio = r(base);
+  return [
+    { nombre: n[0], tipo: 'fijo', fijo: r(base * 3), porVictoria: 0, grande: true },
+    { nombre: n[1], tipo: 'victoria', fijo: r(base * 1.5), porVictoria: r(base * 0.1), grande: true, extra: { tipo: 'titulo', monto: premio, texto: `Si volvés a salir campeón, te da un premio extra de ${Math.round(premio / 1_000_000)} millones.` } },
+    { nombre: n[2], tipo: 'fijo', fijo: r(base * 2), porVictoria: 0, grande: true, extra: { tipo: 'sueldos', texto: 'Paga los sueldos de todos tus empleados durante la temporada.' } },
+  ];
+}
+/** Suma las ofertas enormes adelante de las demás si el club es el campeón del Top 14. */
+export function sumarGrandes(g: GameState, c: Club, rng: Rng) {
+  delete g.grandesVistas;
+  if (esCampeonTop14(g, c)) g.sponsorOfertas = [...ofertasGrandes(c, rng), ...g.sponsorOfertas];
+}
+/** Partidas con la temporada en marcha: el campeón recibe ahora a las empresas grandes. */
+export function presentarGrandes(g: GameState, rng: Rng): boolean {
+  const c = g.clubs[g.userClubId];
+  if (g.phase === 'fin' || g.career?.despedido || !esCampeonTop14(g, c)) return false;
+  if (g.sponsorOfertas.length) sumarGrandes(g, c, rng);
+  else if (c.sponsor && !g.cambioSponsor) {
+    const o = ofertasGrandes(c, rng)[0];
+    if (o.fijo <= c.sponsor.fijo) return false;
+    g.cambioSponsor = { oferta: o };
+  } else return false;
+  return true;
+}
+/** Lo que pone una empresa grande si entra con la temporada empezada: la diferencia con lo que ya pagó el sponsor anterior. */
+export const plataCambio = (c: Club, o: SponsorDeal) => (o.grande ? Math.max(0, o.fijo - (c.sponsor?.fijo ?? 0)) : 0);
+
 export const ofertaInmobiliaria = (k: Inmobiliaria, base: number): SponsorDeal => ({ nombre: INMOBILIARIAS[k].nombre, tipo: 'fijo', fijo: Math.round((base * 0.5) / 100_000) * 100_000, porVictoria: 0, extra: { tipo: 'deptos', texto: textoInmobiliaria(k, 2) } });
 
 /** El gimnasio Criminal siempre se ofrece: presta dos niveles de gimnasio mientras sea tu sponsor. */
@@ -626,15 +662,21 @@ export function pierdeSponsor(c: Club): string {
   ].filter(Boolean).join(' y ');
 }
 
-/** Cambia el sponsor principal por Hollyfood: lo que ya cobraste queda, y de ellos no cobrás plata esta temporada. */
+/** Cambia el sponsor principal con la temporada empezada: lo que ya cobraste queda. Hollyfood no pone plata; una empresa grande pone la diferencia. */
 export function cambiarSponsor(g: GameState): string {
   const o = g.cambioSponsor;
   const c = g.clubs[g.userClubId];
   if (!o || !c.sponsor) throw new Error('Esa oferta ya no está.');
   const antes = c.sponsor.nombre;
+  const plata = plataCambio(c, o.oferta);
   c.sponsor = o.oferta;
   delete g.cambioSponsor;
+  if (plata) {
+    c.presupuesto += plata;
+    logMoney(g, `Sponsor: ${o.oferta.nombre}`, plata);
+  }
   saldarGastos(g);
+  if (o.oferta.grande) return `¡${o.oferta.nombre} ya está en tu camiseta en lugar de ${antes}!`;
   return `¡${o.oferta.nombre} ya está en tu camiseta en lugar de ${antes}! Desde hoy ellos ponen los terceros tiempos y las comidas.`;
 }
 
