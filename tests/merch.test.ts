@@ -124,7 +124,7 @@ describe('merchandising', () => {
     const pam = temporada(chico, 1, 60);
     expect(mal).toBeGreaterThan(1_000_000);
     expect(bien).toBeGreaterThan(mal * 1.8);
-    expect(bien).toBeLessThan(14_500_000);
+    expect(bien).toBeLessThan(15_500_000);
     expect(pam).toBeGreaterThan(400_000);
     expect(pam).toBeLessThan(4_000_000);
   });

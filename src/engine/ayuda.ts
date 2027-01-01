@@ -1,5 +1,6 @@
 import { categoria } from './regional';
-import { Rng, clamp } from './rng';
+import { EDAD_LEYENDA, MEDIA_LEYENDA, attrsLeyenda, leyendaDe, leyendaPara } from './leyendas';
+import { Rng } from './rng';
 import { INST, efectoEstrellas, nombreStaff, personaStaff, puestoStaff } from './club';
 import { logMoney } from './market';
 import { SHIRT_POS, encajeTipo, puestoDe, assignDorsal, bestXV, generatePlayer, overall, randomName, ratingAs, wageFor } from './players';
@@ -11,7 +12,7 @@ export type AyudaInicial = 'nada' | 'plata' | 'estrella' | 'estadio' | 'staff' |
 export const AYUDAS: { id: AyudaInicial; icono: string; titulo: string; texto: string; soloCarrera?: boolean }[] = [
   { id: 'nada', icono: '🏉', titulo: 'Nada, partida normal', texto: 'Arrancás con lo que tiene el club. Para los que quieren el desafío de verdad.' },
   { id: 'plata', icono: '💰', titulo: 'Ayuda financiera', texto: 'Un mecenas pone plata en la caja: 80 millones en el Pampeano B, 100 en el Pampeano A y 120 en el Top 14.' },
-  { id: 'estrella', icono: '⭐', titulo: 'Un jugador estrella', texto: 'Llega una súper estrella (más de 85 de media, 26 años o menos) al puesto donde más flojo está tu XV, y se compromete por 4 años.' },
+  { id: 'estrella', icono: '⭐', titulo: 'Una leyenda del rugby', texto: 'Elegís una figura de la vida real, como Juan Martín Hernández, Habana o McCaw. Llega con 24 años y 90 de media, y firma por 4 años.' },
   { id: 'estadio', icono: '🏟️', titulo: 'Súper estadio', texto: 'Tribunas más grandes, gimnasio y cancha de entrenamiento mejorados y quincho nuevo.' },
   { id: 'staff', icono: '🧑‍🏫', titulo: 'Cuerpo técnico de lujo', texto: 'Todos los empleados de 4 estrellas: ayudante, kinesiólogo, médico, psicólogo o psicóloga, nutricionista, preparador físico, entrenador de patadas, ojeador y entrenador de juveniles.' },
   { id: 'cantera', icono: '🌱', titulo: 'Camada de juveniles', texto: 'Suben 3 pibes de 17 años con muchísimo futuro. Hoy juegan poco, en dos o tres temporadas son figuras.' },
@@ -20,8 +21,8 @@ export const AYUDAS: { id: AyudaInicial; icono: string; titulo: string; texto: s
 
 export const PLATA_AYUDA: Record<string, number> = { A: 120_000_000, B: 100_000_000, C: 80_000_000 };
 
-/** Aplica la ayuda elegida al club del usuario. Devuelve el texto para la noticia (o null si no eligió nada). */
-export function aplicarAyuda(g: GameState, ayuda: AyudaInicial, rng: Rng): string | null {
+/** Aplica la ayuda elegida al club del usuario (`leyenda`: cuál elegiste, si pediste la estrella). Devuelve el texto para la noticia (o null si no eligió nada). */
+export function aplicarAyuda(g: GameState, ayuda: AyudaInicial, rng: Rng, leyenda?: string): string | null {
   const c = g.clubs[g.userClubId];
   switch (ayuda) {
     case 'plata': {
@@ -42,19 +43,17 @@ export function aplicarAyuda(g: GameState, ayuda: AyudaInicial, rng: Rng): strin
           peor = i;
         }
       });
-      const pos = SHIRT_POS[peor];
-      // Una estrella de verdad: bastante mejor que el mejor del plantel.
-      const mejor = Math.max(...c.plantel.map((x) => overall(g.players[x])));
-      // Luca: una súper estrella llega con más de 85 de media y como mucho 26 años.
-      const target = clamp(Math.max(87, mejor + 5), 87, 90);
+      // Luca: la estrella es una leyenda real. Si no eligió ninguna, llega una del puesto más flojo.
+      const azar = rng.next();
+      const ley = leyendaDe(leyenda) ?? leyendaPara(peor, azar);
       const id = `p${(g.nextId++).toString(36)}`;
-      let p = generatePlayer(rng, id, pos, target, rng.int(22, 26));
-      for (let i = 0; i < 40 && overall(p) < 86; i++) p = generatePlayer(rng, id, pos, Math.min(90, target + i), rng.int(22, 26));
-      if (pos === 'PIL') p.lado = peor === 2 ? 'D' : 'I';
-      p.potencial = Math.max(p.potencial, overall(p) + 2);
-      // Que no tenga el mismo apellido que otro del plantel, así se lo encuentra fácil.
-      const apellidos = new Set(c.plantel.map((x) => g.players[x].apellido));
-      for (let i = 0; i < 20 && apellidos.has(p.apellido); i++) Object.assign(p, randomName(rng));
+      const p = generatePlayer(rng, id, ley.pos, MEDIA_LEYENDA, EDAD_LEYENDA);
+      const attrs = attrsLeyenda(ley);
+      Object.assign(p, { nombre: ley.nombre, apellido: ley.apellido, pos2: [...ley.pos2], attrs, attrsInicio: { ...attrs }, leyenda: ley.id });
+      p.ovrInicio = overall(p);
+      p.potencial = 94;
+      if (ley.lado) p.lado = ley.lado;
+      if (ley.pos === 'PIL') p.ambos = !!ley.ambos;
       p.estrella = true;
       p.moral = 80;
       p.contrato = 4;
@@ -66,7 +65,7 @@ export function aplicarAyuda(g: GameState, ayuda: AyudaInicial, rng: Rng): strin
       assignDorsal(c, g.players, p);
       c.xv = bestXV(c, g.players, c.codigo === 'U-CASI' ? c.xv : []);
       ponerEnXV(g, p.id);
-      g.ayudaAviso = { texto: `Llegó ${p.nombre} ${p.apellido} (${puestoDe(p)}, ${overall(p)} de media), la nueva figura del equipo. Ya está en tu XV de titular. Firmó por 4 años.`, playerId: p.id };
+      g.ayudaAviso = { texto: `Llegó ${p.nombre} ${p.apellido} (${puestoDe(p)}, ${overall(p)} de media), la leyenda que va a ser figura del equipo. Ya está en tu XV de titular. Firmó por 4 años.`, playerId: p.id };
       return g.ayudaAviso.texto;
     }
     case 'estadio': {

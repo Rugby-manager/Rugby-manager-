@@ -77,7 +77,7 @@ function newId(g: GameState, prefix: string) {
   return `${prefix}${(g.nextId++).toString(36)}`;
 }
 
-export function createGame(opts: { seed?: number; userClubIndex?: number; manager?: string; modo?: 'carrera' | 'libre'; amistosos?: boolean; ayuda?: AyudaInicial } = {}): GameState {
+export function createGame(opts: { seed?: number; userClubIndex?: number; manager?: string; modo?: 'carrera' | 'libre'; amistosos?: boolean; ayuda?: AyudaInicial; leyenda?: string } = {}): GameState {
   const seed = opts.seed ?? Math.floor(Math.random() * 2 ** 31);
   const rng = new Rng(seed);
   const g: GameState = {
@@ -121,7 +121,7 @@ export function createGame(opts: { seed?: number; userClubIndex?: number; manage
   refreshTransferibles(g, rng);
   directivaDe(g);
   g.career = newCareer(g);
-  const textoAyuda = aplicarAyuda(g, opts.ayuda ?? 'nada', rng);
+  const textoAyuda = aplicarAyuda(g, opts.ayuda ?? 'nada', rng, opts.leyenda);
   g.sponsorOfertas = sponsorOffers(g.clubs[g.userClubId].reputacion, rng, g.clubs[g.userClubId]);
   drawCup(g, rng);
   scoutYouth(g, rng);

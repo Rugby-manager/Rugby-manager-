@@ -9,6 +9,7 @@ import { addNews } from './game';
 import { logMoney } from './market';
 import { esAnioMundial, fechaAmistoso, fechaRonda, fechasJulio, fechasMundial, fechasNoviembre, fechasRC, fechasSeis, iso } from './calendario';
 import { preseasonPending } from './preseason';
+import { leyendaDe } from './leyendas';
 import type { Club, GameState, Lado, Player, Pos, Tactics } from './types';
 
 type Region = 'hisp' | 'angl' | 'fran' | 'ital' | 'paci' | 'japo' | 'geor' | 'ruma' | 'port' | 'asia' | 'afri';
@@ -212,7 +213,7 @@ export function poolSeleccion(g: GameState): Player[] {
   const afuera = Object.values(n.pool);
   if (n.paisId !== 'ARG') return afuera;
   const liga = Object.values(g.players)
-    .filter((p) => p.clubId && g.clubs[p.clubId] && g.clubs[p.clubId].division !== 'X' && p.edad >= 19)
+    .filter((p) => p.clubId && g.clubs[p.clubId] && g.clubs[p.clubId].division !== 'X' && p.edad >= 19 && (!p.leyenda || leyendaDe(p.leyenda)?.pais === 'ARG'))
     .sort((a, b) => overall(b) - overall(a))
     .slice(0, 70);
   return [...afuera, ...liga];
