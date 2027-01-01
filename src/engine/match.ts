@@ -1,7 +1,7 @@
 import { cierre } from './preparador';
 import { EFECTO, SANO, TOPE_CANSANCIO, nivelConvenio, nivelKampa } from './convenios';
 import { Rng, clamp } from './rng';
-import { SHIRT_POS, actitudMult, condition, encaje, CANSANCIO_PILAR, ratingAs, isForward, benchOf, lesionNombre } from './players';
+import { SHIRT_POS, actitudMult, condition, encaje, familiarity, CANSANCIO_PILAR, ratingAs, isForward, benchOf, lesionNombre } from './players';
 import { captainOf, type Charla, type Clima } from './extras';
 import { localiaDeZona } from './viajes';
 import { conIA, LINE_TIRO_OPS, lineJuegoDe, MOMENTOS, PENAL_LABEL, SALIDA_OPS, SIT_DEFAULT, SITUACION, tiroDe, type Efecto } from './situaciones';
@@ -45,6 +45,15 @@ interface Ratings {
 
 export type SideKey = 'H' | 'A';
 
+/** Una camiseta vacía por una amarilla, hasta qué minuto. */
+export interface Afuera {
+  slot: number;
+  until: number;
+  /** El amonestado es un primera línea y entró otro en su lugar: el que está afuera (sin amarilla) es el de `slot`.
+   *  `slot` de acá es la camiseta del amonestado (null: ya la volvió a ocupar otro y él va al banco). */
+  primera?: { pid: string; slot: number | null };
+}
+
 export interface LiveSide {
   key: SideKey;
   club: Club;
@@ -53,7 +62,7 @@ export interface LiveSide {
   bench: Player[];
   /** Los que ya salieron (no pueden volver). */
   salieron: string[];
-  binned: { slot: number; until: number }[];
+  binned: Afuera[];
   /** Camisetas con roja: quedan vacías hasta el final. */
   rojas: number[];
   ratings: Ratings;
@@ -79,10 +88,14 @@ export type Pause =
   | { kind: 'situacion'; side: SideKey; tipo: SituacionTipo; cerca: boolean; propio: boolean; ultima?: boolean; min: number }
   | { kind: 'salida'; side: SideKey; min: number }
   | { kind: 'momento'; side: SideKey; tipo: MomentoTipo; min: number }
-  | LesionPendiente;
+  | LesionPendiente
+  | TarjetaPendiente;
 
 /** Un jugador tuyo lesionado que pide el cambio. */
 export interface LesionPendiente { kind: 'lesion'; side: SideKey; slot: number; pid: string; semanas: number; tipo: string; min: number }
+
+/** Un primera línea tuyo con tarjeta: tiene que entrar otro primera línea y salir un compañero. */
+export interface TarjetaPendiente { kind: 'primeraLinea'; side: SideKey; slot: number; pid: string; roja: boolean; min: number }
 
 type Origen = 'scrum' | 'line' | 'ruck';
 /** Una pelota que se está por jugar (queda esperando si te preguntan qué hacer). */
@@ -200,8 +213,11 @@ export class LiveMatch {
   private readonly jugaron = new Set<string>();
   private readonly scorers = new Map<string, ScoringEntry>();
   private readonly lesionados: MatchResult['lesionados'] = [];
-  /** Lesionados tuyos que todavía esperan el cambio. */
-  private esperanCambio: LesionPendiente[] = [];
+  /** Lesionados y primeras líneas con tarjeta tuyos que todavía esperan el cambio. */
+  private esperanCambio: (LesionPendiente | TarjetaPendiente)[] = [];
+  private readonly expulsados = new Set<string>();
+  /** Ya habían salido y volvieron solo para cubrir a un primera línea amonestado. */
+  private readonly vueltos = new Set<string>();
   private readonly formaciones: Record<SideKey, Formacion>;
 
   constructor(input: MatchInput, rng: Rng) {
@@ -407,6 +423,7 @@ export class LiveMatch {
     if (bi < 0) return 'Ese jugador no está en el banco';
     if (this.noLlego(s.bench[bi])) return `${s.bench[bi].apellido} ${s.bench[bi].llegaTarde === 'final' ? 'está rindiendo un final' : 'sigue durmiendo'}: llega para el segundo tiempo`;
     if (s.rojas.includes(slot)) return 'No se puede reemplazar a un expulsado';
+    if (s.binned.some((b) => b.slot === slot && b.primera)) return 'Salió para que entre un primera línea: vuelve cuando termina la amarilla';
     if (s.binned.some((b) => b.slot === slot)) return 'No se puede reemplazar a un amonestado mientras cumple la amarilla';
     const sub = s.bench.splice(bi, 1)[0];
     const out = s.xv[slot];
@@ -424,6 +441,8 @@ export class LiveMatch {
     const s = this.side(k);
     if (this.finished) return 'El partido terminó';
     if (a === b) return null;
+    if (this.esperanCambio.some((l) => l.kind === 'primeraLinea' && l.side === k && (l.slot === a || l.slot === b))) return 'Primero elegí qué primera línea entra por el de la tarjeta';
+    if ((a > 2 || b > 2) && s.binned.some((x) => x.primera && (x.primera.slot === a || x.primera.slot === b))) return 'El que entró por el amonestado se queda en la primera línea hasta que termine la amarilla';
     if (this.isOff(s, a) && this.isOff(s, b)) return 'Los dos están afuera de la cancha';
     const pa = s.xv[a];
     const pb = s.xv[b];
@@ -432,9 +451,9 @@ export class LiveMatch {
     s.xv[a] = pb;
     s.xv[b] = pa;
     s.rojas = s.rojas.map(otro);
-    s.binned = s.binned.map((x) => ({ ...x, slot: otro(x.slot) }));
+    s.binned = s.binned.map((x) => ({ ...x, slot: otro(x.slot), ...(x.primera ? { primera: { ...x.primera, slot: x.primera.slot === null ? null : otro(x.primera.slot) } } : {}) }));
     // El mismo objeto puede ser la pausa: el lesionado sigue pidiendo el cambio desde su puesto nuevo.
-    for (const l of this.esperanCambio) l.slot = otro(l.slot);
+    for (const l of this.esperanCambio) if (l.side === k) l.slot = otro(l.slot);
     const va = (p: Player | null, i: number) => (p && !this.isOff(s, i) ? `${nm(p)} pasa a jugar con la ${i + 1}` : null);
     this.push(this.min, 'jugada', s, `🔄 Cambio de puestos en ${s.club.corto}: ${[va(pb, a), va(pa, b)].filter(Boolean).join(' y ')}.`);
     s.ratings = this.computeRatings(s);
@@ -452,6 +471,7 @@ export class LiveMatch {
     else if (this.pause?.kind === 'situacion') this.decideSituacion();
     else if (this.pause?.kind === 'salida') this.decideSalida();
     else if (this.pause?.kind === 'momento') this.decideMomento();
+    else if (this.pause?.kind === 'primeraLinea') this.cambiarPrimera(this.pause.side);
     else if (this.pause?.kind === 'lesion') this.reemplazarLesionado(this.side(this.pause.side), this.pause.slot);
   }
 
@@ -488,7 +508,7 @@ export class LiveMatch {
   /** Lo que harían los jugadores en la cancha: con buenos líderes leen mejor el partido. */
   delegar(): { v: string; l: string; tiro?: Tactics['line'] } | null {
     const p = this.pause;
-    if (!p || !('side' in p) || p.kind === 'lesion') return null;
+    if (!p || !('side' in p) || p.kind === 'lesion' || p.kind === 'primeraLinea') return null;
     const s = this.side(p.side);
     const o = this.other(s);
     const y = s.ratings;
@@ -622,7 +642,7 @@ export class LiveMatch {
       this.sigue = null;
       this.saque = this.saco === 'H' ? 'A' : 'H';
       for (const s of [this.H, this.A]) {
-        s.binned = s.binned.filter((b) => b.until > 40);
+        this.vuelven(s, 40, 40);
         // Al entretiempo recuperan un poco de aire.
         for (const p of s.xv) if (p) this.energia.set(p.id, Math.min(100, (this.energia.get(p.id) ?? 0) + 3));
       }
@@ -643,13 +663,7 @@ export class LiveMatch {
     const min = Math.min(80, Math.max(1, Math.round(this.t)));
 
     // Vuelven los amonestados.
-    for (const s of [this.H, this.A]) {
-      const back = s.binned.filter((b) => b.until <= this.t);
-      if (back.length) {
-        s.binned = s.binned.filter((b) => b.until > this.t);
-        for (const b of back) this.push(min, 'jugada', s, `Vuelve a la cancha ${nm(s.xv[b.slot])} tras cumplir la amarilla.`);
-      }
-    }
+    for (const s of [this.H, this.A]) this.vuelven(s, this.t, min);
     // Cambios de la computadora.
     for (const s of [this.H, this.A]) if (s.auto) this.autoSubs(s);
     this.refresh();
@@ -671,7 +685,7 @@ export class LiveMatch {
     if (dt <= 0) return;
     for (const s of [this.H, this.A]) {
       s.xv.forEach((p, i) => {
-        if (!p || s.rojas.includes(i)) return;
+        if (!p || s.rojas.includes(i) || s.binned.some((b) => b.slot === i && b.primera)) return;
         this.mins.set(p.id, (this.mins.get(p.id) ?? 0) + dt);
         const nutri = 1 - Math.min(TOPE_CANSANCIO, 0.05 * (s.club.staff?.nutricionista ?? 0) + SANO.cansancio[nivelKampa(s.club)]);
         const drain = (TUNING.desgaste - p.attrs.resistencia / 1000) * (1.1 - (p.attrs.actitud ?? 66) / 660) * nutri * CLIMA_DRAIN[this.input.clima ?? 'nublado'] * (SHIRT_POS[i] === 'PIL' ? CANSANCIO_PILAR : 1);
@@ -963,6 +977,7 @@ export class LiveMatch {
         def.ratings = this.computeRatings(def);
         this.push(min, 'roja', def, `🟥 ¡ROJA! ${full(def.xv[slot])} (${def.club.corto}) se va expulsado por un tackle peligroso. ${def.club.nombre} juega con uno menos hasta el final.`, { pid: def.xv[slot]?.id, slot });
         this.tarjeta(def);
+        this.pedirPrimera(def, slot, min, true);
       }
     }
     // Lesiones.
@@ -975,6 +990,123 @@ export class LiveMatch {
     s.ratings = this.computeRatings(s);
     this.push(min, 'amarilla', s, `🟨 Tarjeta amarilla para ${full(s.xv[slot])} (${s.club.corto}) por ${motivo}. Diez minutos afuera.`, { pid: s.xv[slot]?.id, slot });
     this.tarjeta(s);
+    this.pedirPrimera(s, slot, min, false);
+  }
+
+  // ---------- Primera línea con tarjeta ----------
+
+  /** Le sacaron tarjeta a un primera línea: entra otro de la primera y sale un compañero cualquiera. */
+  private pedirPrimera(s: LiveSide, slot: number, min: number, roja: boolean) {
+    if (slot > 2 || !s.xv[slot]) return;
+    if (roja) this.expulsados.add(s.xv[slot]!.id);
+    if (!this.primerasPara(s.key, slot).length) {
+      this.push(min, 'cambio', s, `${s.club.nombre} no tiene otro primera línea para entrar: sigue con dos.`);
+      return;
+    }
+    this.esperanCambio.push({ kind: 'primeraLinea', side: s.key, slot, pid: s.xv[slot]!.id, roja, min });
+    if (s.auto) this.cambiarPrimera(s.key);
+    else this.pedirCambio();
+  }
+
+  /** Los primeras líneas que pueden entrar con esa camiseta, primero los del banco. También puede volver uno que ya salió, si no fue por lesión ni por roja. */
+  primerasPara(k: SideKey, slot: number): { p: Player; vuelve: boolean }[] {
+    const s = this.side(k);
+    const sirve = (p: Player) => familiarity(p, SHIRT_POS[slot]) >= 0.97;
+    const volver = s.salieron
+      .map((id) => this.input.players[id])
+      .filter((p) => p && sirve(p) && !this.expulsados.has(p.id) && !this.lesionados.some((l) => l.playerId === p.id))
+      .sort((a, b) => this.liveRating(b, slot) - this.liveRating(a, slot));
+    return [...this.suplentesPara(k, slot).filter(sirve).map((p) => ({ p, vuelve: false })), ...volver.map((p) => ({ p, vuelve: true }))];
+  }
+
+  /** Los que pueden salir para que entre el primera línea: primero el tercera línea que menos rinde, como se hace siempre. */
+  salenPorPrimera(k: SideKey): number[] {
+    const s = this.side(k);
+    const orden = (i: number) => (i >= 5 && i <= 7 ? 0 : i < 5 ? 1 : 2);
+    return this.activeSlots(s)
+      .filter((i) => i > 2 && !this.esperanCambio.some((l) => l.side === k && l.slot === i))
+      .sort((a, b) => orden(a) - orden(b) || this.liveRating(s.xv[a]!, a) - this.liveRating(s.xv[b]!, b));
+  }
+
+  /** Hace el cambio por la tarjeta del primera línea. Sin elegir nada, decide el ayudante. Devuelve un error en palabras, o null. */
+  cambiarPrimera(k: SideKey, entraId?: string, sale?: number): string | null {
+    const s = this.side(k);
+    const l = this.esperanCambio.find((x): x is TarjetaPendiente => x.kind === 'primeraLinea' && x.side === k);
+    if (!l) return 'No hay ningún primera línea con tarjeta';
+    const { slot, pid } = l;
+    const entran = this.primerasPara(k, slot);
+    const salen = this.salenPorPrimera(k);
+    const e = entraId ? entran.find((x) => x.p.id === entraId) : entran[0];
+    const q = sale ?? salen[0];
+    if (entraId && !e) return 'Ese jugador no puede entrar en la primera línea';
+    if (sale !== undefined && !salen.includes(sale)) return 'Ese jugador no puede salir';
+    this.yaSalio(pid);
+    if (!e || q === undefined) return null;
+    const fuera = s.xv[slot]!;
+    const compa = s.xv[q]!;
+    if (e.vuelve) s.salieron = s.salieron.filter((id) => id !== e.p.id);
+    else s.bench = s.bench.filter((b) => b.id !== e.p.id);
+    s.xv[slot] = e.p;
+    this.jugaron.add(e.p.id);
+    if (l.roja) {
+      s.rojas = s.rojas.map((i) => (i === slot ? q : i));
+      s.xv[q] = null;
+      s.salieron.push(fuera.id, compa.id);
+    } else {
+      if (e.vuelve) this.vueltos.add(e.p.id);
+      s.binned = s.binned.map((b) => (b.slot === slot ? { slot: q, until: b.until, primera: { pid, slot } } : b));
+    }
+    this.push(this.min, 'cambio', s, `Cambio en ${s.club.corto}: ${e.vuelve ? 'vuelve' : 'entra'} ${full(e.p)} a la primera línea con la ${slot + 1} y sale ${full(compa)} ${l.roja ? 'hasta el final (por la roja)' : 'por diez minutos (por la amarilla)'}.`, { pid: e.p.id, slot, out: compa.id });
+    s.ratings = this.computeRatings(s);
+    return null;
+  }
+
+  /** El que entró por un primera línea amonestado deja la cancha: al banco, o con los que ya salieron si había vuelto. */
+  private alBanco(s: LiveSide, p: Player) {
+    if (this.vueltos.delete(p.id)) s.salieron.push(p.id);
+    else {
+      s.bench.push(p);
+      s.bench.sort((a, b) => this.benchIndex(s.key, a.id) - this.benchIndex(s.key, b.id));
+    }
+  }
+
+  /** Terminan las amarillas: vuelven los amonestados y se deshace el cambio de la primera línea. */
+  private vuelven(s: LiveSide, hasta: number, min: number) {
+    for (const b of s.binned.filter((x) => x.until <= hasta).sort((x, y) => x.until - y.until)) {
+      s.binned = s.binned.filter((x) => x !== b);
+      if (!b.primera) {
+        this.push(min, 'jugada', s, `Vuelve a la cancha ${nm(s.xv[b.slot])} tras cumplir la amarilla.`);
+        continue;
+      }
+      const { pid, slot } = b.primera;
+      const p = this.input.players[pid];
+      const compa = s.xv[b.slot];
+      if (slot === null) {
+        this.alBanco(s, p);
+        this.push(min, 'jugada', s, `${nm(p)} cumplió la amarilla y va al banco. Vuelve ${nm(compa)}.`);
+        continue;
+      }
+      const sub = s.xv[slot];
+      s.xv[slot] = p;
+      const roja = s.rojas.includes(slot);
+      const otra = s.binned.find((x) => x.slot === slot && !x.primera);
+      const misma = s.binned.find((x) => x.primera?.slot === slot);
+      if (roja || otra) {
+        // Al que había entrado también le sacaron tarjeta y no quedaba otro: el compañero sigue afuera por él.
+        if (roja) {
+          s.rojas = s.rojas.map((i) => (i === slot ? b.slot : i));
+          s.xv[b.slot] = null;
+          if (sub) s.salieron.push(sub.id);
+          if (compa) s.salieron.push(compa.id);
+        } else if (otra && sub) Object.assign(otra, { slot: b.slot, primera: { pid: sub.id, slot: null } });
+        this.push(min, 'jugada', s, `Vuelve a la primera línea ${nm(p)} tras cumplir la amarilla.`);
+        continue;
+      }
+      // Si el que había entrado también está cumpliendo una amarilla, cuando termine ya no tiene lugar.
+      if (misma) misma.primera!.slot = null;
+      if (sub) this.alBanco(s, sub);
+      this.push(min, 'jugada', s, `Vuelve a la cancha ${nm(p)} tras cumplir la amarilla${compa ? `, y también ${nm(compa)}` : ''}.${sub ? ` Sale ${nm(sub)}.` : ''}`);
+    }
   }
   /** Amarilla para un forward por una jugada que salió mal. */
   private amarillaForward(s: LiveSide, min: number, motivo: string, entre: number[]) {
@@ -1597,7 +1729,7 @@ export class LiveMatch {
   /** Salió un jugador: si era el lesionado que pedía el cambio, ya está resuelto. */
   private yaSalio(id: string) {
     this.esperanCambio = this.esperanCambio.filter((l) => l.pid !== id);
-    if (this.pause?.kind === 'lesion' && this.pause.pid === id) this.pause = null;
+    if ((this.pause?.kind === 'lesion' || this.pause?.kind === 'primeraLinea') && this.pause.pid === id) this.pause = null;
   }
 
   /** Los suplentes que pueden entrar con esa camiseta, del que más rinde ahí al que menos. */

@@ -8,7 +8,7 @@ import { Situaciones } from './Situaciones';
 import { LINE_TIRO_OPS, opcionesPenal, PENAL_LABEL, planDe, MOMENTOS, SALIDA_OPS, SITUACION, tiroDe, type Opcion, ZONA_LABEL } from '../engine/situaciones';
 import { LivePitch } from './LivePitch';
 import { LiveLineup } from './LiveLineup';
-import type { LesionPendiente, LiveMatch } from '../engine/match';
+import type { LesionPendiente, LiveMatch, TarjetaPendiente } from '../engine/match';
 import { avisosLocalia } from '../engine/viajes';
 import { alientoInput } from '../engine/aliento';
 import { hotelInput } from '../engine/hotel';
@@ -194,6 +194,7 @@ export function LiveMatchScreen({ live, fixture, report, onFinish, onDone }: { l
       )}
 
       {pause?.kind === 'lesion' && <PideCambio key={pause.pid} live={live} l={pause} onChange={rerender} />}
+      {pause?.kind === 'primeraLinea' && <CambioPrimera key={pause.pid} live={live} t={pause} onChange={rerender} />}
 
       {pause?.kind === 'penal' && (
         <div className="card stack decide" role="dialog" aria-label="Penal a favor">
@@ -319,6 +320,63 @@ function PideCambio({ live, l, onChange }: { live: LiveMatch; l: LesionPendiente
       ) : (
         <button className="btn primary block" onClick={() => { live.resume(); onChange(); }}>
           No quedan suplentes: seguir con uno menos
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** Tarjeta a un primera línea tuyo: elegís qué primera línea entra y qué compañero sale. */
+function CambioPrimera({ live, t, onChange }: { live: LiveMatch; t: TarjetaPendiente; onChange: () => void }) {
+  const [entra, setEntra] = useState<string | null>(null);
+  const [sale, setSale] = useState<number | null>(null);
+  const p = live.playerById(t.pid);
+  const s = live.side(t.side);
+  const entran = live.primerasPara(t.side, t.slot);
+  const salen = live.salenPorPrimera(t.side);
+  // Viene marcado lo que haría el ayudante.
+  const e = entran.find((x) => x.p.id === entra) ?? entran[0];
+  const q = sale !== null && salen.includes(sale) ? sale : salen[0];
+  const boton = (i: number) => (
+    <button key={i} className={`btn ${i === q ? 'primary' : ''}`} aria-pressed={i === q} onClick={() => setSale(i)}>
+      {s.xv[i]!.apellido}
+      <small className="sub">Con la {i + 1} · <b>{Math.round(live.liveRating(s.xv[i]!, i))}</b></small>
+    </button>
+  );
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => { ref.current?.scrollIntoView({ block: 'start' }); }, []);
+  return (
+    <div ref={ref} className="card stack decide" role="dialog" aria-label="Cambio en la primera línea" style={{ scrollMarginTop: 90 }}>
+      <h3>{t.roja ? '🟥' : '🟨'} Te falta un primera línea · {t.min}'</h3>
+      <p style={{ margin: 0 }}>
+        {t.roja ? 'Roja' : 'Amarilla'} para <b>{p?.nombre} {p?.apellido}</b>. Tiene que entrar otro primera línea y salir un compañero: seguís con uno menos. {t.roja ? 'El cambio queda hasta el final.' : 'A los 10 minutos se deshace solo.'}
+      </p>
+      {e && q !== undefined ? (
+        <>
+          <div className="label">1. ¿Quién entra con la {t.slot + 1}?</div>
+          <div className="grid2">
+            {entran.map(({ p: b, vuelve }) => (
+              <button key={b.id} className={`btn ${b === e.p ? 'primary' : ''}`} aria-pressed={b === e.p} onClick={() => setEntra(b.id)}>
+                {b.apellido}
+                <small className="sub">{vuelve ? 'Ya salió, puede volver' : posText(b)} · <b>{Math.round(live.liveRating(b, t.slot))}</b></small>
+              </button>
+            ))}
+          </div>
+          <div className="label">2. ¿Quién sale{t.roja ? '' : ' por 10 minutos'}?</div>
+          <div className="grid2">{salen.slice(0, 4).map(boton)}</div>
+          {salen.length > 4 && (
+            <details className="situ">
+              <summary>Que salga otro</summary>
+              <div className="grid2">{salen.slice(4).map(boton)}</div>
+            </details>
+          )}
+          <button className="btn primary block" onClick={() => { live.cambiarPrimera(t.side, e.p.id, q); onChange(); }}>
+            Entra {e.p.apellido}, sale {s.xv[q]!.apellido} ▶
+          </button>
+        </>
+      ) : (
+        <button className="btn primary block" onClick={() => { live.resume(); onChange(); }}>
+          No queda otro primera línea: seguir con dos
         </button>
       )}
     </div>
@@ -539,11 +597,11 @@ export function Summary({ g, f }: { g: GameState; f: Fixture }) {
           })}
         </div>
       )}
-      {r.events?.some((e) => e.kind === 'cambio') && (
+      {r.events?.some((e) => e.kind === 'cambio' && e.pid) && (
         <div className="small">
           <div className="label">Cambios</div>
           {(['H', 'A'] as const).map((side) => {
-            const cs = r.events!.filter((e) => e.kind === 'cambio' && e.side === side);
+            const cs = r.events!.filter((e) => e.kind === 'cambio' && e.pid && e.side === side);
             if (!cs.length) return null;
             return (
               <div key={side} className="muted">
@@ -551,7 +609,7 @@ export function Summary({ g, f }: { g: GameState; f: Fixture }) {
                 {cs.map((e) => {
                   const inn = e.pid ? g.players[e.pid]?.apellido : '?';
                   const out = e.out ? g.players[e.out]?.apellido : '';
-                  const why = e.text.includes('cansado') ? ' (cansado)' : e.text.includes('ayudante') ? ' (ayudante)' : e.text.includes('por lesión') ? ' (lesión)' : '';
+                  const why = e.text.includes('cansado') ? ' (cansado)' : e.text.includes('ayudante') ? ' (ayudante)' : e.text.includes('por lesión') ? ' (lesión)' : e.text.includes('por la amarilla') ? ' (amarilla)' : e.text.includes('por la roja') ? ' (roja)' : '';
                   return `${e.min}' ${out ? `${out} → ` : ''}${inn}${why}`;
                 }).join(' · ')}
               </div>
