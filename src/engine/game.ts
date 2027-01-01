@@ -1400,7 +1400,6 @@ export function migrate(g: GameState): GameState {
     sumarRealesV89(g, new Rng((g.rng ^ 0x39393939) >>> 0 || 39), () => newId(g, 'p'));
     g.version = 39;
   }
-<<<<<<< HEAD
   if (g.version < 40) {
     // Luca: se borran la Primera B y la C. Si la temporada no empezó, ya; si está en marcha, al terminar.
     if (hayByC(g)) {
@@ -1426,10 +1425,8 @@ export function migrate(g: GameState): GameState {
     }
     g.version = 40;
   }
-=======
   // Luca: los pilares son izquierdos o derechos (no cambia nada si ya tienen lado).
   if (ponerLados(g)) addNews(g, '💪 Pilares izquierdos y derechos', 'Cada pilar ahora tiene su lado: el izquierdo usa la 1 y el derecho la 3. Del otro lado rinden menos. Algunos juegan de los dos lados y valen más. Además, los pilares se cansan más que el resto: conviene cambiarlos en el segundo tiempo.');
->>>>>>> origin/claude/project-thread-005bzc
   // Presupuesto anual: las partidas viejas arman el presupuesto de lo que queda de la temporada.
   saldarGastos(g);
   g.clubs[g.userClubId].hinchada ??= HINCHADA_INICIAL;
