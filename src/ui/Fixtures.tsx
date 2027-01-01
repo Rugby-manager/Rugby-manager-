@@ -1,4 +1,5 @@
 import { DIVS, isLeague } from '../engine/game';
+import { esRegional } from '../engine/regional';
 import type { DivId } from '../engine/types';
 import { useState } from 'react';
 import { useGame } from './App';
@@ -19,6 +20,8 @@ export function FixtureScreen() {
   const fs = g.fixtures.filter((f) => f.round === round);
   const groups: { k: string; list: Fixture[] }[] = [];
   const myDiv = fs.filter((f) => f.comp === club.division);
+  const mio = (f: Fixture) => f.home === club.id || f.away === club.id;
+  const clasif = fs.filter((f) => f.comp === 'CLA').sort((a, b) => Number(mio(b)) - Number(mio(a)));
   const otherDivs = DIVS.filter((d) => d !== club.division).map((d) => fs.filter((f) => f.comp === d)).filter((l) => l.length);
   const ko = fs.filter((f) => !isLeague(f.comp) && f.comp !== 'COPA' && f.comp !== 'INTL');
   const copa = fs.filter((f) => f.comp === 'COPA');
@@ -27,6 +30,7 @@ export function FixtureScreen() {
   if (intl.length) groups.push({ k: roundName(round, g.fechas), list: intl });
   if (myDiv.length) groups.push({ k: DIV_NAME[club.division], list: myDiv });
   if (ko.length) groups.push({ k: round === ultimaRonda(g) ? 'Final y repechajes (vuelta)' : 'Semifinales y repechajes (ida)', list: ko });
+  if (clasif.length) groups[esRegional(club.division) ? 'unshift' : 'push']({ k: 'Torneo Clasificatorio del Pampeano', list: clasif });
   for (const l of otherDivs) groups.push({ k: DIV_NAME[l[0].comp as DivId], list: l });
 
   const myMatches = g.fixtures.filter((f) => f.home === club.id || f.away === club.id);
@@ -41,7 +45,7 @@ export function FixtureScreen() {
           </button>
         ))}
       </div>
-      {maxRound < ultimaRonda(g) && <p className="small muted" style={{ margin: 0 }}>Después de la fecha {fechasLiga(g)} se juegan los playoffs (1.º vs 4.º y 2.º vs 3.º) y los repechajes de ida y vuelta (el 3.º y el 4.º de abajo contra los dos que quedaron justo arriba del descenso). La Copa del Ñandubay se juega los miércoles, después de las fechas 4, 8, 12 y 16.</p>}
+      {maxRound < ultimaRonda(g) && <p className="small muted" style={{ margin: 0 }}>Después de la fecha {fechasLiga(g)} se juegan los playoffs (1.º vs 4.º y 2.º vs 3.º) y los repechajes de ida y vuelta (el 3.º y el 4.º de abajo contra los dos que quedaron justo arriba del descenso). El Regional Pampeano tiene primero un Clasificatorio (fechas 1 a 12) y después el torneo (fechas 13 a 26); cuando termina hay semis, final y reubicación. La Copa del Ñandubay se juega los miércoles, después de las fechas 4, 8, 12 y 16.</p>}
       {groups.map((gr) => (
         <section key={gr.k} className="card">
           <h3>{gr.k}</h3>

@@ -30,8 +30,9 @@ const TEMAS: { grande?: boolean; titulo: string; conto: (contra: string) => stri
 /** Cómo se nombra el próximo partido, y si es de los importantes. */
 function partido(g: GameState, f: Fixture): { contra: string; grande: boolean } {
   const rival = g.clubs[f.home === g.userClubId ? f.away : f.home].nombre;
-  if (f.comp === 'FINAL') return { contra: `la final contra ${rival}`, grande: true };
-  if (f.comp === 'SEMI') return { contra: `la semifinal contra ${rival}`, grande: true };
+  if (f.comp === 'FINAL' || f.comp === 'PFINAL') return { contra: `la final contra ${rival}`, grande: true };
+  if (f.comp === 'SEMI' || f.comp === 'PSEMI') return { contra: `la semifinal contra ${rival}`, grande: true };
+  if (f.comp.startsWith('PROMOP')) return { contra: `la reubicación contra ${rival}`, grande: true };
   if (f.comp.startsWith('PROMO')) return { contra: `el repechaje contra ${rival}`, grande: true };
   if (isDerby(g.clubs[f.home], g.clubs[f.away])) return { contra: `el clásico contra ${rival}`, grande: true };
   return { contra: `el partido contra ${rival}`, grande: false };

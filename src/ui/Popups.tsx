@@ -14,7 +14,8 @@ import { textoBen, viaticoDe } from '../engine/propuesta';
 import { dejarPuma, pumasEsperando, quedanFechas, quedarsePuma, sueldoPuma, venderPuma, ventaPuma } from '../engine/pumas';
 import { LOGROS } from '../engine/logros';
 import { PROPUESTA_FECHAS, aceptarPropuesta, makeObjective, prestigioTexto, propuestasVigentes, rechazarPropuesta } from '../engine/career';
-import { DIV_NAME, standings } from '../engine/game';
+import { artDiv } from '../engine/regional';
+import { tablaDe, torneoDe } from '../engine/game';
 import { isDerby } from '../engine/extras';
 import { overall, posText, teamAverage } from '../engine/players';
 import { contratosPorVencer, dejarIr, propuestaRenovar, puedeRenovar, renew, STAFF } from '../engine/club';
@@ -194,7 +195,7 @@ function eventos(g: GameState): Evento[] {
       });
       continue;
     }
-    const puesto = standings(g, club.division).findIndex((r) => r.clubId === club.id) + 1;
+    const puesto = tablaDe(g, club).findIndex((r) => r.clubId === club.id) + 1;
     out.push({
       key: `dt-${o.clubId}-${o.fecha}`,
       banda: 'Oferta para vos',
@@ -205,7 +206,7 @@ function eventos(g: GameState): Evento[] {
       texto: (
         <>
           {isDerby(yo, club) && <><b>¡Es tu clásico rival!</b> </>}
-          Va {puesto}.º en {club.division === 'A' ? 'el ' : 'la '}{DIV_NAME[club.division]}. Su mejor XV vale <b>{Math.round(teamAverage(club, g.players))}</b> (el tuyo, {Math.round(teamAverage(yo, g.players))}).
+          Va {puesto}.º en {artDiv(club.division)} {torneoDe(g, club)}. Su mejor XV vale <b>{Math.round(teamAverage(club, g.players))}</b> (el tuyo, {Math.round(teamAverage(yo, g.players))}).
           <br />
           Te piden: <b>{makeObjective(g, club).texto.toLowerCase()}</b>.
           <br />

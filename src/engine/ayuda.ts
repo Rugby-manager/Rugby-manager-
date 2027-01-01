@@ -1,3 +1,4 @@
+import { categoria } from './regional';
 import { Rng, clamp } from './rng';
 import { INST, efectoEstrellas, STAFF } from './club';
 import { logMoney } from './market';
@@ -24,7 +25,7 @@ export function aplicarAyuda(g: GameState, ayuda: AyudaInicial, rng: Rng): strin
   const c = g.clubs[g.userClubId];
   switch (ayuda) {
     case 'plata': {
-      const m = PLATA_AYUDA[c.division] ?? 80_000_000;
+      const m = PLATA_AYUDA[categoria(c.division)] ?? 80_000_000;
       c.presupuesto += m;
       logMoney(g, 'Ayuda inicial: aporte de un mecenas', m);
       return `Un mecenas del club puso $${Math.round(m / 1_000_000)} millones para arrancar.`;

@@ -77,7 +77,7 @@ export function jugarSeven(g: GameState): SevenEstado {
   const rng = new Rng(g.rng);
   const user = g.clubs[g.userClubId];
   // Invitan a clubes de tu categoría y de la de al lado.
-  const cerca: Record<string, string[]> = { A: ['A', 'B'], B: ['A', 'B', 'C'], C: ['B', 'C'] };
+  const cerca: Record<string, string[]> = { A: ['A', 'B'], B: ['A', 'B', 'C'], C: ['B', 'C'], P: ['P', 'Q'], Q: ['P', 'Q'] };
   const ok = cerca[user.division] ?? ['A', 'B', 'C'];
   const otros = rng.shuffle(Object.values(g.clubs).filter((c) => c.id !== user.id && ok.includes(c.division))).slice(0, 7);
   const yo = fuerza(g, user);

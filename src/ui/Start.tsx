@@ -1,9 +1,9 @@
 import { APP_VERSION } from '../version';
 import logo from './logo.svg?inline';
 import { useEffect, useMemo, useState } from 'react';
-import { CLUB_SEEDS as SEEDS_AB, CLUB_SEEDS_C, CLUB_SEEDS_URBA } from '../engine/names';
-const CLUB_SEEDS = [...SEEDS_AB, ...CLUB_SEEDS_C, ...CLUB_SEEDS_URBA];
-import { createGame, DIV_NAME } from '../engine/game';
+import { CLUB_SEEDS as SEEDS_AB, CLUB_SEEDS_C, CLUB_SEEDS_PAMPEANO, CLUB_SEEDS_URBA } from '../engine/names';
+const CLUB_SEEDS = [...SEEDS_AB, ...CLUB_SEEDS_C, ...CLUB_SEEDS_URBA, ...CLUB_SEEDS_PAMPEANO];
+import { createGame, DIV_NAME, DIVS } from '../engine/game';
 import { firstOffers } from '../engine/career';
 import type { DivId, GameState } from '../engine/types';
 import { AYUDAS, type AyudaInicial } from '../engine/ayuda';
@@ -187,7 +187,7 @@ function NewGame({ onCancel, onOpen }: { onCancel: () => void; onOpen: (g: GameS
         </button>
         <button aria-pressed={modo === 'libre'} onClick={() => { setModo('libre'); setClub(null); }}>
           <b>Elegí tu club</b>
-          <span>Dirigís al club que quieras, del Top 14, la Primera B o la C. No te echan nunca, y otros clubes te pueden querer como entrenador.</span>
+          <span>Dirigís al club que quieras, del Top 14, la Primera B, la C o el Regional Pampeano. No te echan nunca, y otros clubes te pueden querer como entrenador.</span>
         </button>
       </div>
       {modo === 'carrera' ? (
@@ -199,10 +199,10 @@ function NewGame({ onCancel, onOpen }: { onCancel: () => void; onOpen: (g: GameS
           </div>
         </div>
       ) : (
-        (['A', 'B', 'C'] as const).map((d) => (
+        DIVS.map((d) => (
           <div className="card stack" key={d}>
             <h3>{DIV_NAME[d]}</h3>
-            <p className="small muted">{d === 'A' ? 'Los clubes y jugadores de la URBA. Pelean el título.' : d === 'B' ? 'Clubes medianos. El objetivo es ascender al Top 14.' : 'Los más chicos, de pueblo. Para arrancar de abajo.'} El número es el puntaje de su mejor XV.</p>
+            <p className="small muted">{d === 'A' ? 'Los clubes y jugadores de la URBA. Pelean el título.' : d === 'B' ? 'Clubes medianos. El objetivo es ascender al Top 14.' : d === 'C' ? 'Los más chicos, de pueblo. Para arrancar de abajo.' : d === 'P' ? 'Los mejores de Mar del Plata, Tandil y Bahía Blanca. Primero un Clasificatorio, después el torneo con semis y final.' : 'La segunda categoría del Pampeano. Los dos primeros juegan la reubicación para subir al A.'} El número es el puntaje de su mejor XV.</p>
             <div className="clubpick">
               {porMedia(CLUB_SEEDS.map((_, i) => i).filter((i) => CLUB_SEEDS[i].division === d)).map(boton)}
             </div>

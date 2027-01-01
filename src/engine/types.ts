@@ -15,8 +15,8 @@ export type AttrKey =
   // Cabeza
   | 'liderazgo' | 'actitud';
 export type Attrs = Record<AttrKey, number>;
-/** 'X' = club extranjero (solo juega la Copa Cruz del Sur). */
-export type DivId = 'A' | 'B' | 'C' | 'X';
+/** 'P' y 'Q' = Regional Pampeano A y B. 'X' = club extranjero (solo juega la Copa Cruz del Sur). */
+export type DivId = 'A' | 'B' | 'C' | 'P' | 'Q' | 'X';
 
 /** Lo que el club le da a un jugador además (o en vez) de plata. */
 export type BenKey = 'trabajo' | 'depto' | 'facultad' | 'marca';
@@ -243,7 +243,9 @@ export interface Movimiento {
   monto: number; // positivo entra, negativo sale
 }
 
-export type Comp = 'AMISTOSO' | 'A' | 'B' | 'C' | 'SEMI' | 'FINAL' | 'PROMO1' | 'PROMO2' | 'PROMOC1' | 'PROMOC2' | 'COPA' | 'INTL';
+export type Comp = 'AMISTOSO' | 'A' | 'B' | 'C' | 'SEMI' | 'FINAL' | 'PROMO1' | 'PROMO2' | 'PROMOC1' | 'PROMOC2' | 'COPA' | 'INTL'
+  // Regional Pampeano: clasificatorio por zonas, A, B, semis, final y reubicación.
+  | 'CLA' | 'P' | 'Q' | 'PSEMI' | 'PFINAL' | 'PROMOP1' | 'PROMOP2';
 
 export type EventKind =
   | 'inicio'
@@ -370,10 +372,16 @@ export interface SeasonRecord {
   /** Movimientos entre Primera B y C. */
   ascC?: string[];
   descB?: string[];
+  /** Regional Pampeano: campeones y movimientos entre el A y el B. */
+  campeonP?: string;
+  subcampeonP?: string;
+  campeonQ?: string;
+  ascP?: string[];
+  descP?: string[];
   promocionC?: { primera: string; ascenso: string; ganador: string; global: string };
   promocion?: { primera: string; ascenso: string; ganador: string; global: string };
   /** Todos los repechajes de la temporada (desde que hay 2 por categoría). */
-  repechajes?: { cual: 'A' | 'C'; primera: string; ascenso: string; ganador: string; global: string }[];
+  repechajes?: { cual: 'A' | 'C' | 'P'; primera: string; ascenso: string; ganador: string; global: string }[];
   campeonCopa?: string;
   maxTrymanA?: { playerId: string; nombre: string; clubId: string; tries: number };
   posicionUsuario: { division: DivId; puesto: number };

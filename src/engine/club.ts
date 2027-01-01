@@ -1,3 +1,4 @@
+import { categoria } from './regional';
 import { isDerby } from './extras';
 import { Rng, clamp } from './rng';
 import { overall } from './players';
@@ -161,7 +162,7 @@ export function staffEstrellas(c: Club, k: StaffKey): number {
 }
 /** En las categorías chicas todo sale menos: empleados y mantenimiento (A 100%, B 75%, C 50%). */
 export const COSTO_DIVISION: Record<string, number> = { A: 1, B: 0.75, C: 0.5 };
-export const costoDiv = (c: Club) => COSTO_DIVISION[c.division] ?? 1;
+export const costoDiv = (c: Club) => COSTO_DIVISION[categoria(c.division)] ?? 1;
 export const staffSueldo = (estrellas: number, c?: Club) => Math.round(((SUELDO_ESTRELLAS[estrellas] ?? 0) * (c ? costoDiv(c) : 1)) / 1000) * 1000;
 
 function hashStr(s: string) {
@@ -232,7 +233,7 @@ export function staffInicial(rep: number): Staff {
 export const cuotaSocio = (rep: number) => Math.round((700 + (rep - 40) * 25) / 50) * 50;
 export const precioReferencia = (rep: number) => Math.round((1500 + (rep - 40) * 50) / 100) * 100;
 export const sociosIniciales = (rep: number) => Math.round(((rep - 35) * 70) / 10) * 10;
-export const tv = (c: Club) => (c.division === 'A' ? 350_000 : c.division === 'B' ? 200_000 : 150_000);
+export const tv = (c: Club) => (c.division === 'A' ? 350_000 : categoria(c.division) === 'B' ? 200_000 : 150_000);
 
 /** Cómo viene el equipo en los últimos partidos (-1 a 1). */
 function racha(g: GameState, clubId: string) {

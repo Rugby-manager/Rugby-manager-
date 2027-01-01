@@ -10,6 +10,8 @@ const DERBIES: [string, string][] = [
   ['ARH', 'LAG'], ['QUE', 'CHA'], ['ESP', 'JUN'], ['CER', 'PMO'], ['PAH', 'BRR'],
   ['TOT', 'TAL'], ['VIZ', 'BAÑ'], ['CRE', 'CUB'], ['CAÑ', 'JAR'], ['MIS', 'PEN'],
   ['U-CASI', 'U-SIC'], ['U-LPR', 'U-TIL'], ['U-SLU', 'U-TIL'], ['U-ALU', 'U-BAC'], ['U-NEW', 'U-HIN'], ['U-CUBA', 'U-RBV'], ['U-BCR', 'U-ROS'], ['U-SCI', 'U-SLU'],
+  // Del Pampeano, los tres primeros son clásicos publicados; los demás van por ciudad o zona.
+  ['P-MDP', 'P-SPR'], ['P-SPO', 'P-ARG'], ['P-CAR', 'P-L50'], ['P-UMP', 'P-SIG'], ['P-COM', 'P-BIG'], ['P-PUE', 'P-UDS'], ['P-UNC', 'P-L50'], ['P-UBB', 'P-ARG'], ['P-MIU', 'P-EST'],
 ];
 const cod = (c: Club) => c.codigo ?? c.corto;
 

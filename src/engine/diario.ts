@@ -2,9 +2,10 @@
 // y premios al final de la temporada.
 import { clamp } from './rng';
 import { isDerby } from './extras';
-import { matchWinner, standings, userFixture, isLeague } from './game';
+import { esRegional } from './regional';
+import { DIV_NAME, matchWinner, tablaDe, torneoDe, userFixture, isLeague } from './game';
 import { overall } from './players';
-import type { Edicion, Fixture, GameState, Player } from './types';
+import type { DivId, Edicion, Fixture, GameState, Player } from './types';
 
 export const DIARIO_NOMBRE = 'El Ovalado';
 /** El encargado del diario (pedido de Luca). El periodista sigue siendo Almejun. */
@@ -67,10 +68,10 @@ export function editarDiario(g: GameState, fixtures: Fixture[]) {
 
   // 4) Cómo está la punta.
   if (uf && isLeague(uf.comp) && g.round >= 3) {
-    const t = standings(g, user.division);
+    const t = tablaDe(g, user);
     const lider = t[0];
     titulares.push({
-      titulo: lider.clubId === user.id ? '¡Somos punteros!' : `${g.clubs[lider.clubId].corto} manda en la ${user.division}`,
+      titulo: lider.clubId === user.id ? '¡Somos punteros!' : `${g.clubs[lider.clubId].corto} manda en ${esRegional(user.division) ? `el ${torneoDe(g, user)}` : `la ${user.division}`}`,
       bajada: lider.clubId === user.id ? `${user.nombre} lidera con ${lider.pts} puntos.` : `${nombre(lider.clubId)} es líder con ${lider.pts} puntos. ${user.nombre} está ${t.findIndex((r) => r.clubId === user.id) + 1}.º.`,
     });
   }
@@ -102,10 +103,10 @@ export function conferenciaPendiente(g: GameState): Fixture | null {
   // También contra el puntero (o si el puntero sos vos, contra el segundo) a partir de la fecha 4.
   let vsPunta = false;
   if (isLeague(f.comp) && g.round >= 4) {
-    const t = standings(g, g.clubs[g.userClubId].division);
+    const t = tablaDe(g, g.clubs[g.userClubId]);
     vsPunta = t.slice(0, 2).some((r) => r.clubId === rival) && t.slice(0, 3).some((r) => r.clubId === g.userClubId || r.clubId === rival);
   }
-  const grande = isDerby(g.clubs[f.home], g.clubs[f.away]) || vsPunta || f.comp === 'SEMI' || f.comp === 'FINAL' || f.comp === 'PROMO1' || f.comp === 'PROMO2' || (f.comp === 'COPA' && (f.etapa ?? 0) >= 3) || (f.comp === 'INTL' && f.etapa === 3);
+  const grande = isDerby(g.clubs[f.home], g.clubs[f.away]) || vsPunta || f.comp === 'SEMI' || f.comp === 'FINAL' || f.comp === 'PSEMI' || f.comp === 'PFINAL' || f.comp === 'PROMOP1' || f.comp === 'PROMOP2' || f.comp === 'PROMO1' || f.comp === 'PROMO2' || (f.comp === 'COPA' && (f.etapa ?? 0) >= 3) || (f.comp === 'INTL' && f.etapa === 3);
   if (!grande) return null;
   if (g.prensa?.fixtureId === f.id) return null;
   return f;
@@ -155,14 +156,15 @@ const puntaje = (p: Player) => overall(p) + p.temporada.tries * 2 + p.temporada.
 
 /** Mejor jugador y revelación de cada categoría donde jugás (y de la A). */
 export function premiosTemporada(g: GameState) {
-  const divs = [...new Set(['A', g.clubs[g.userClubId].division])] as ('A' | 'B' | 'C')[];
+  const divs = [...new Set(['A', g.clubs[g.userClubId].division])] as DivId[];
   const out: NonNullable<GameState['premios']>[number]['premios'] = [];
   for (const d of divs) {
+    const nom = esRegional(d) ? `del ${DIV_NAME[d]}` : `de la ${d}`;
     const ps = Object.values(g.players).filter((p) => p.clubId && g.clubs[p.clubId]?.division === d && p.temporada.partidos >= 6);
     const mejor = [...ps].sort((a, b) => puntaje(b) - puntaje(a))[0];
     const rev = ps.filter((p) => p.edad <= 21).sort((a, b) => puntaje(b) - puntaje(a))[0];
-    if (mejor) out.push({ premio: `Mejor jugador de la ${d}`, playerId: mejor.id, nombre: `${mejor.nombre} ${mejor.apellido}`, clubId: mejor.clubId! });
-    if (rev) out.push({ premio: `Revelación de la ${d}`, playerId: rev.id, nombre: `${rev.nombre} ${rev.apellido}`, clubId: rev.clubId! });
+    if (mejor) out.push({ premio: `Mejor jugador ${nom}`, playerId: mejor.id, nombre: `${mejor.nombre} ${mejor.apellido}`, clubId: mejor.clubId! });
+    if (rev) out.push({ premio: `Revelación ${nom}`, playerId: rev.id, nombre: `${rev.nombre} ${rev.apellido}`, clubId: rev.clubId! });
   }
   // El mejor de tu club.
   const mios = g.clubs[g.userClubId].plantel.map((id) => g.players[id]).filter((p) => p && p.temporada.partidos >= 4);

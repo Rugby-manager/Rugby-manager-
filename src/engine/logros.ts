@@ -1,6 +1,7 @@
 import { deudaBanco } from './banco';
 // Logros del DT y Salón de la Fama del club.
 import { isDerby } from './extras';
+import { subio } from './regional';
 import { POS_LABEL } from './players';
 import type { Fixture, GameState, Player, SeasonRecord } from './types';
 
@@ -24,6 +25,7 @@ export const LOGROS: Logro[] = [
   { id: 'campeonC', icono: '🥉', titulo: 'Campeón de la C', desc: 'Salí campeón de Primera C.' },
   { id: 'campeonB', icono: '🥈', titulo: 'Campeón de la B', desc: 'Salí campeón de Primera B.' },
   { id: 'campeonA', icono: '🏆', titulo: 'Campeón del Top 14', desc: 'Salí campeón del Top 14.' },
+  { id: 'campeonP', icono: '🌾', titulo: 'Rey del Pampeano', desc: 'Salí campeón del Regional Pampeano A.' },
   { id: 'copa', icono: '🏺', titulo: 'Copa del Ñandubay', desc: 'Ganá la Copa del Ñandubay.' },
   { id: 'intl', icono: '🌎', titulo: 'Campeón de América', desc: 'Ganá la Copa Cruz del Sur.' },
   { id: 'seven', icono: '🏖️', titulo: 'Rey del Seven', desc: 'Ganá el Seven de Verano.' },
@@ -87,10 +89,11 @@ export function logrosSueltos(g: GameState): Logro[] {
 export function logrosTemporada(g: GameState, rec: SeasonRecord): Logro[] {
   const nuevos: Logro[] = [];
   const me = g.userClubId;
-  if (rec.asciende.includes(me) || rec.ascC?.includes(me)) dar(g, 'ascenso', nuevos);
+  if (subio(rec, me)) dar(g, 'ascenso', nuevos);
   if (rec.campeonC === me) dar(g, 'campeonC', nuevos);
   if (rec.campeonB === me) dar(g, 'campeonB', nuevos);
   if (rec.campeonA === me) dar(g, 'campeonA', nuevos);
+  if (rec.campeonP === me) dar(g, 'campeonP', nuevos);
   if (rec.campeonCopa === me) dar(g, 'copa', nuevos);
   if (rec.campeonIntl && rec.campeonIntl === g.clubs[me]?.nombre) dar(g, 'intl', nuevos);
   const c = g.clubs[me];

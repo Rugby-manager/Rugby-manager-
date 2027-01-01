@@ -2,6 +2,7 @@
 import { addClub, divisionClubs } from './game';
 import { marcarPumas7 } from './circuito7';
 import { CLUB_SEEDS_URBA } from './names';
+import { PLANTELES_PAMPEANO } from './pampeano';
 import { assignDorsal, ATTR_KEYS, generatePlayer, overall, ratingAs } from './players';
 import type { Rng } from './rng';
 import type { Attrs, Club, GameState, Pos } from './types';
@@ -11,14 +12,14 @@ export const FECHAS_TOP14 = 26;
 export const CLUBES_TOP14 = 14;
 export const CLUBES_B = 14;
 
-/** Suma los jugadores reales del club (si es de la URBA). Devuelve cuántos hay de cada puesto, o null si es inventado. */
+/** Suma los jugadores reales del club (si es de la URBA o del Pampeano). Devuelve cuántos hay de cada puesto, o null si es inventado. */
 export function plantelUrba(g: GameState, rng: Rng, club: Club, nuevoId: () => string): Partial<Record<Pos, number>> | null {
   const cuenta: Partial<Record<Pos, number>> = {};
-  const clave = club.codigo?.startsWith('U-') ? club.codigo.slice(2) : '';
-  const lista = PLANTELES_URBA[clave];
+  const clave = club.codigo?.slice(2) ?? '';
+  const lista = club.codigo?.startsWith('U-') ? PLANTELES_URBA[clave] : club.codigo?.startsWith('P-') ? PLANTELES_PAMPEANO[clave] : undefined;
   if (!lista) return null;
   for (const [nombre, apellido, pos, pos2, nivel, capitan] of lista) {
-    const p = generatePlayer(rng, nuevoId(), pos, club.reputacion + nivel + rng.normal(0, 2), edadUrba(clave, `${nombre} ${apellido}`));
+    const p = generatePlayer(rng, nuevoId(), pos, club.reputacion + nivel + rng.normal(0, 2), club.codigo!.startsWith('U-') ? edadUrba(clave, `${nombre} ${apellido}`) : undefined);
     Object.assign(p, { nombre, apellido, pos2: [...pos2], clubId: club.id });
     if (capitan) {
       p.attrs.liderazgo = Math.max(p.attrs.liderazgo, 88);
