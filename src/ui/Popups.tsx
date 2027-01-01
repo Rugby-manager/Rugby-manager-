@@ -9,7 +9,7 @@ import { formatMoney, porAnio } from './common';
 import { describirVida, resolverVida } from '../engine/vida';
 import { describirEvento, resolverEvento } from '../engine/vestuario';
 import { DIARIO_NOMBRE, RESPUESTAS_PRENSA, conferenciaPendiente, responderPrensa } from '../engine/diario';
-import { HOTEL, costoHotel, decidirHotel, hotelPendiente } from '../engine/hotel';
+import { HOTEL, HOTEL_NOMBRE, costoHotel, decidirHotel, hotelPendiente } from '../engine/hotel';
 import { avisoQuincho, hacerTercer, opcionesTercer, tercerPendiente } from '../engine/tercer';
 import { ALIENTO, alientoPendiente, darAliento } from '../engine/aliento';
 import { CONVENIOS, firmarAcuerdo, nombreLugar, textoConvenio } from '../engine/acuerdos';
@@ -400,17 +400,17 @@ function eventos(g: GameState): Evento[] {
       banda: 'Partido importante',
       color: '#b8860b',
       icono: '🏨',
-      titulo: '¿Concentramos en un hotel 5 estrellas?',
+      titulo: `¿Concentramos en el hotel ${HOTEL_NOMBRE}?`,
       club: rival,
       texto: (
         <>
-          Se viene <b>{rival.nombre}</b> ({COMP_NAME[fh.comp]}). En el hotel los jugadores descansan mejor y llegan con la moral por las nubes. En la caja hay <b>{formatMoney(yo.presupuesto)}</b>
+          Se viene <b>{rival.nombre}</b> ({COMP_NAME[fh.comp]}). Es un 5 estrellas: los jugadores descansan mejor y llegan con la moral por las nubes. En la caja hay <b>{formatMoney(yo.presupuesto)}</b>
           {alcanza ? '.' : ` y el hotel sale ${formatMoney(costo)}: no alcanza.`}
         </>
       ),
       opciones: [
         ...(alcanza
-          ? [{ texto: `Ir al hotel: ${formatMoney(costo)}`, sub: `Energía +${HOTEL.energia}, moral de todos a ${HOTEL.moral} y el equipo rinde más en este partido`, tono: 'si' as const, hacer: () => decidirHotel(g, true) }]
+          ? [{ texto: `Ir al ${HOTEL_NOMBRE}: ${formatMoney(costo)}`, sub: `Energía +${HOTEL.energia}, moral de todos a ${HOTEL.moral} y el equipo rinde más en este partido`, tono: 'si' as const, hacer: () => decidirHotel(g, true) }]
           : []),
         { texto: 'Que duerman en su casa', sub: 'No gastás nada', tono: 'no', hacer: () => decidirHotel(g, false) },
       ],
