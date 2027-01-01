@@ -42,7 +42,7 @@ export const EDADES_PAMPEANO_DEDUCIDAS: Record<string, Record<string, number>> =
 export const EDADES_PAMPEANO_ESTIMADAS: Record<string, Record<string, number>> = {
   SPO: { 'Lautaro Césari': 24, 'Mauricio Torrisi': 23, 'Uriel Troncoso': 21, 'Santiago Báncora': 26, 'Joaquín Giménez': 22, 'Juan Francisco Malanga': 23, 'Federico Stein': 25, 'Gerónimo Rivas Pompei': 23, 'Thiago Loiacono': 24, 'Tomás Inchausti': 23, 'Rafael Larrañaga Astibia': 25, 'Tomás Bermúdez': 24, 'Juan Cruz Samuel': 23, 'Alan Martínez': 25, 'Facundo Ferrandez': 24, 'Felipe Serrat': 23, 'Agustín Machado': 21 },
   MDP: { 'Leandro Ahrndt': 25, 'Benjamín Jensen': 22, 'Joaquín Rojas': 24, 'Franco Salamone': 24, 'Joaquín Solovioff': 21 },
-  SPR: { 'Guido Potente': 24, 'Martín Naselli': 24, 'Nicolás Figueroa': 23 },
+  SPR: { 'Josué Ballesteros': 27, 'Guido Potente': 24, 'Martín Naselli': 24, 'Nicolás Figueroa': 23 },
   UMP: { 'Benjamín Victoria': 22, 'Juan Bautista Victoria': 24, 'Joaquín Auzmendía': 22, 'Ramón Layral Sanchiz': 23, 'Fausto Poletti': 23, 'Gonzalo Bustos': 24, 'José Arregui': 23, 'Gonzalo Acuña': 23 },
   COM: { 'Valentino Di Filippo': 22, 'Rubén Ordoñez': 27, 'Salvador Rugo': 23, 'Juan Manuel Roldán': 25, 'Gonzalo Mora': 24, 'Emanuel Potis': 27, 'Benjamín Vázquez': 22, 'Lorenzo Kloberdanz': 22, 'Jeremías Commins': 23, 'Lucas Pérez': 24, 'Matías Puebla': 25 },
   CAR: { 'Benjamín Elissondo': 22, 'Agustín Parodi Pérez': 23, 'Fermín Pereyra': 22, 'Valentín Maturana': 23, 'Valentín Melendi': 22, 'Sebastián Marcilla': 24, 'Francisco Vázquez Bosch': 23, 'Francisco Linares': 23, 'Mateo Mesa': 22, 'Santiago Gascue': 23, 'Fernando Navarro': 25, 'Fermín Adem': 22 },

@@ -4,7 +4,7 @@ import { createGame, divisionClubs, migrate, playRound, standings, startNextSeas
 import { PLANTELES_PAMPEANO, SUMADOS_V89 } from '../src/engine/pampeano';
 import { clubesZona, FECHAS_CLASIF, hayRegional } from '../src/engine/regional';
 import { makeObjective } from '../src/engine/career';
-import { POS_ORDER, MIN_BY_POS, teamAverage } from '../src/engine/players';
+import {POS_ORDER, MIN_BY_POS, teamAverage, encajeTipo, overall } from '../src/engine/players';
 import { partidaConByC } from './vieja';
 import type { GameState } from '../src/engine/types';
 
@@ -134,5 +134,34 @@ describe('Regional Pampeano', () => {
     for (const k of A) for (const id of v.clubs[idDe(v, `P-${k}`)].plantel) v.players[id].edad = 26;
     v.version = 42;
     expect(edades(migrate(v))).toEqual(reales);
+  });
+
+  it('Josué Ballesteros es el mejor pilar de Sporting y juega de los dos lados, también en las partidas de la versión 43', () => {
+    const revisar = (x: GameState) => {
+      const pil = x.clubs[idDe(x, 'P-SPR')].plantel.map((id) => x.players[id]).filter((p) => p.pos === 'PIL');
+      const josue = pil.filter((p) => p.nombre === 'Josué');
+      expect(josue).toHaveLength(1);
+      expect([josue[0].ambos, josue[0].edad]).toEqual([true, 27]);
+      for (const o of pil) if (o !== josue[0]) expect(overall(o)).toBeLessThan(overall(josue[0]));
+      expect(encajeTipo(josue[0], 0)).toBe('natural');
+      expect(encajeTipo(josue[0], 2)).toBe('natural');
+      return josue[0];
+    };
+    for (const seed of [1, 4, 9]) {
+      const g = createGame({ seed, userClubIndex: 10 });
+      const id = revisar(g).id;
+      for (const mio of [false, true]) {
+        const v = copia(g);
+        const c = v.clubs[idDe(v, 'P-SPR')];
+        c.plantel = c.plantel.filter((x) => x !== id);
+        c.xv = c.xv.map((x) => (x === id ? null : x));
+        delete v.players[id];
+        if (mio) v.userClubId = c.id;
+        v.version = 43;
+        const m = migrate(v);
+        revisar(m);
+        expect(migrate(copia(m)).clubs[c.id].plantel).toEqual(m.clubs[c.id].plantel);
+      }
+    }
   });
 });
