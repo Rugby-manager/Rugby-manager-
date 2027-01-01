@@ -1,11 +1,11 @@
 // Más de un sponsor y convenios (Luca): cuanto mejor anda el equipo, más empresas se acercan, y no todo es plata.
-import { INST, INST_ESTADIO, costoDiv, enFrase, fechasObra, fechasRestantes, nivelInst, ofertaCriminal, ofertaICH, ofertaInmobiliaria, ofertaKampa, saldarGastos, SPONSOR_NOMBRES, baseSponsor } from './club';
-import { EFECTO, ICH, ICH_SPONSOR, KAMPA, ichSponsor, nivelConvenio, nivelKampa, textoKampa, INMOBILIARIAS, LAS_INMOBILIARIAS, textoInmobiliaria, type Inmobiliaria, CRIMINAL, nivelCriminal, textoGimnasio } from './convenios';
+import { INST, INST_ESTADIO, costoDiv, enFrase, fechasObra, fechasRestantes, nivelInst, ofertaClinica, ofertaCriminal, ofertaICH, ofertaInmobiliaria, ofertaKampa, saldarGastos, SPONSOR_NOMBRES, baseSponsor } from './club';
+import { EFECTO, ICH, ICH_SPONSOR, KAMPA, ichSponsor, nivelConvenio, nivelKampa, textoKampa, INMOBILIARIAS, LAS_INMOBILIARIAS, textoInmobiliaria, type Inmobiliaria, CRIMINAL, nivelCriminal, textoGimnasio, CLINICAS, clinicaSponsor, textoClinica } from './convenios';
 import { isDerby } from './extras';
 import { addNews } from './game';
 import { logMoney } from './market';
 import { Rng, clamp } from './rng';
-import type { Club, Convenio, ConvenioTipo, Fixture, GameState, InstKey, OfertaAcuerdo, SponsorChico } from './types';
+import type { Club, Convenio, ConvenioTipo, Fixture, GameState, InstKey, OfertaAcuerdo, SponsorChico, SponsorDeal } from './types';
 
 // ---------- Interés de las empresas ----------
 
@@ -50,7 +50,7 @@ const lugarLibre = (c: Club) => LUGARES.find((l) => !c.sponsorsChicos?.some((s) 
 const cientos = (x: number) => Math.round(x / 100_000) * 100_000;
 
 /** Regalos de los sponsors chicos: menos plata, pero suman otra cosa. */
-function regalo(c: Club, rng: Rng, conSalud: boolean, conICH: boolean, conKampa: boolean, inmob: Inmobiliaria[], conCriminal: boolean): NonNullable<SponsorChico['extra']> {
+function regalo(c: Club, rng: Rng, conSalud: boolean, conICH: boolean, conKampa: boolean, inmob: Inmobiliaria[], conCriminal: boolean, conClinica: boolean): NonNullable<SponsorChico['extra']> {
   const socios = Math.round((c.socios * 0.04) / 10) * 10;
   return rng.pick<NonNullable<SponsorChico['extra']>>([
     ...(conSalud ? [{ tipo: 'salud' as const, texto: TEXTO_SALUD }] : []),
@@ -59,6 +59,7 @@ function regalo(c: Club, rng: Rng, conSalud: boolean, conICH: boolean, conKampa:
     ...(conICH ? Array.from({ length: 2 }, () => ({ tipo: 'obras' as const, texto: `Es la constructora del club: las obras te salen ${Math.round(ICH_SPONSOR.chico * 100)}% menos y tardan una fecha menos.` })) : []),
     ...inmob.map((k) => ({ tipo: 'deptos' as const, texto: textoInmobiliaria(k, 1) })),
     ...(conCriminal ? [{ tipo: 'gimnasio' as const, texto: textoGimnasio(1) }] : []),
+    ...(conClinica ? Array.from({ length: 2 }, () => ({ tipo: 'clinica' as const, texto: textoClinica(1) })) : []),
     { tipo: 'trabajo', monto: 3, texto: 'Da 3 puestos de trabajo para ofrecerles a los jugadores.' },
     { tipo: 'ropa', monto: 6, texto: 'Ropa y botines nuevos para todo el plantel: la moral sube 6.' },
     { tipo: 'hinchada', monto: 8, texto: 'Regala banderas y entradas: la hinchada sube 8.' },
@@ -76,8 +77,8 @@ function ofertasSponsor(g: GameState, rng: Rng, renueva?: string): OfertaAcuerdo
   const usados = new Set([c.sponsor?.nombre, ...(c.sponsorsChicos ?? []).map((s) => s.nombre), ...g.sponsorOfertas.map((s) => s.nombre)]);
   const [a, b] = rng.shuffle(SPONSOR_NOMBRES.filter((n) => !usados.has(n)));
   const tieneSalud = c.sponsor?.extra?.tipo === 'salud' || !!c.sponsorsChicos?.some((s) => s.extra?.tipo === 'salud') || g.sponsorOfertas.some((s) => s.extra?.tipo === 'salud');
-  const extra = renueva ? { tipo: 'salud' as const, texto: TEXTO_SALUD } : regalo(c, rng, !tieneSalud, !ichSponsor(c) && !usados.has(ICH), !nivelKampa(c) && !usados.has(KAMPA), LAS_INMOBILIARIAS.filter((k) => !usados.has(INMOBILIARIAS[k].nombre)), !nivelCriminal(c) && !usados.has(CRIMINAL));
-  const nombre = renueva ?? (extra.tipo === 'salud' ? nombreObraSocial(rng) : extra.tipo === 'obras' ? ICH : extra.tipo === 'sano' ? KAMPA : extra.tipo === 'gimnasio' ? CRIMINAL : extra.tipo === 'deptos' ? INMOBILIARIAS[LAS_INMOBILIARIAS.find((k) => textoInmobiliaria(k, 1) === extra.texto)!].nombre : b);
+  const extra = renueva ? { tipo: 'salud' as const, texto: TEXTO_SALUD } : regalo(c, rng, !tieneSalud, !ichSponsor(c) && !usados.has(ICH), !nivelKampa(c) && !usados.has(KAMPA), LAS_INMOBILIARIAS.filter((k) => !usados.has(INMOBILIARIAS[k].nombre)), !nivelCriminal(c) && !usados.has(CRIMINAL), !clinicaSponsor(c) && !g.sponsorOfertas.some((s) => s.extra?.tipo === 'clinica'));
+  const nombre = renueva ?? (extra.tipo === 'salud' ? nombreObraSocial(rng) : extra.tipo === 'obras' ? ICH : extra.tipo === 'sano' ? KAMPA : extra.tipo === 'clinica' ? rng.pick(CLINICAS) : extra.tipo === 'gimnasio' ? CRIMINAL : extra.tipo === 'deptos' ? INMOBILIARIAS[LAS_INMOBILIARIAS.find((k) => textoInmobiliaria(k, 1) === extra.texto)!].nombre : b);
   return [
     { sponsor: { nombre: a, lugar: l.id, fijo: plata(1 + rng.next() * 0.1) } },
     { sponsor: { nombre, lugar: l.id, fijo: plata(0.55), extra }, renueva: !!renueva },
@@ -245,12 +246,26 @@ export function presentarKampa(g: GameState, rng: Rng) {
   ac.vista = false;
 }
 
-/** Partidas ya empezadas: las dos inmobiliarias y Criminal se ofrecen ahora, sin sacar las propuestas que ya tenías. */
+type Regalo = NonNullable<SponsorChico['extra']>;
+/** Partidas ya empezadas: las dos inmobiliarias y Criminal se ofrecen ahora. */
 export function presentarNuevos(g: GameState, rng: Rng) {
+  const base = baseSponsor(g.clubs[g.userClubId]);
+  ofrecerAhora(g, rng, [...LAS_INMOBILIARIAS.map((k) => ofertaInmobiliaria(k, base)), ofertaCriminal(base)], [
+    ...LAS_INMOBILIARIAS.map((k): [string, Regalo] => [INMOBILIARIAS[k].nombre, { tipo: 'deptos', texto: textoInmobiliaria(k, 1) }]),
+    [CRIMINAL, { tipo: 'gimnasio', texto: textoGimnasio(1) }],
+  ]);
+}
+/** Partidas ya empezadas: una clínica u hospital se ofrece ahora. */
+export function presentarClinica(g: GameState, rng: Rng) {
+  const nombre = rng.pick(CLINICAS);
+  ofrecerAhora(g, rng, [ofertaClinica(nombre, baseSponsor(g.clubs[g.userClubId]))], [[nombre, { tipo: 'clinica', texto: textoClinica(1) }]]);
+}
+/** Suma empresas con la temporada empezada, sin sacar las propuestas que ya tenías: de principal si todavía no elegiste, o de sponsor chico si hay lugar. */
+function ofrecerAhora(g: GameState, rng: Rng, principales: SponsorDeal[], nuevos: [string, Regalo][]) {
   const c = g.clubs[g.userClubId];
   if (g.phase !== 'regular' || g.career?.despedido) return;
   if (g.sponsorOfertas.length) {
-    g.sponsorOfertas.push(...LAS_INMOBILIARIAS.map((k) => ofertaInmobiliaria(k, baseSponsor(c))), ofertaCriminal(baseSponsor(c)));
+    g.sponsorOfertas.push(...principales);
     return;
   }
   if ((c.sponsorsChicos?.length ?? 0) + 1 >= lugaresSponsor(c)) return;
@@ -258,12 +273,8 @@ export function presentarNuevos(g: GameState, rng: Rng) {
   if (!ac.ofertas.some((o) => o.sponsor)) ac.ofertas.push(...ofertasSponsor(g, rng));
   const plata = ac.ofertas.find((o) => o.sponsor && !o.sponsor.extra);
   if (!plata) return;
-  const nuevos: [string, NonNullable<SponsorChico['extra']>][] = [
-    ...LAS_INMOBILIARIAS.map((k): [string, NonNullable<SponsorChico['extra']>] => [INMOBILIARIAS[k].nombre, { tipo: 'deptos', texto: textoInmobiliaria(k, 1) }]),
-    [CRIMINAL, { tipo: 'gimnasio', texto: textoGimnasio(1) }],
-  ];
   for (const [nombre, extra] of nuevos) {
-    if (ac.ofertas.some((o) => o.sponsor?.nombre === nombre)) continue;
+    if (ac.ofertas.some((o) => o.sponsor?.nombre === nombre || (extra.tipo === 'clinica' && o.sponsor?.extra?.tipo === 'clinica'))) continue;
     ac.ofertas.push({ id: `ac${g.nextId++}`, hasta: plata.hasta, sponsor: { nombre, lugar: plata.sponsor!.lugar, fijo: cientos(plata.sponsor!.fijo * 0.55), extra } });
   }
   ac.vista = false;

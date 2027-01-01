@@ -1,5 +1,5 @@
 import { Rng, clamp } from './rng';
-import { nivelConvenio } from './convenios';
+import { nivelClinica } from './convenios';
 import { lesionNombre } from './players';
 import type { Club, Fixture, GameState, Player } from './types';
 
@@ -9,7 +9,7 @@ const nivelKine = (c?: Club | null) => c?.staff?.kinesiologo ?? 0;
 /** Riesgo de recaer si lo hacés volver antes (0 a 1). */
 export function riesgoApurar(p: Player, c?: Club | null) {
   if (p.lesion <= 0) return 0;
-  return clamp(0.12 + 0.11 * p.lesion - 0.05 * nivelKine(c) - 0.04 * nivelConvenio(c, 'clinica'), 0.08, 0.75);
+  return clamp(0.12 + 0.11 * p.lesion - 0.05 * nivelKine(c) - 0.04 * nivelClinica(c), 0.08, 0.75);
 }
 
 /** El parte del kinesiólogo, en criollo. */

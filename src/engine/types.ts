@@ -141,7 +141,7 @@ export interface SponsorChico {
   nombre: string;
   lugar: 'manga' | 'short' | 'cartel';
   fijo: number;
-  extra?: { tipo: 'trabajo' | 'ropa' | 'hinchada' | 'socios' | 'salud' | 'obras' | 'sano' | 'deptos' | 'gimnasio'; monto?: number; texto: string };
+  extra?: { tipo: 'trabajo' | 'ropa' | 'hinchada' | 'socios' | 'salud' | 'obras' | 'sano' | 'deptos' | 'gimnasio' | 'clinica'; monto?: number; texto: string };
 }
 
 export type ConvenioTipo = 'clinica' | 'gimnasio' | 'constructora' | 'universidad' | 'mutual' | 'micros' | 'colegio';
@@ -182,7 +182,7 @@ export interface SponsorDeal {
 }
 
 export interface SponsorExtra {
-  tipo: 'obra' | 'sueldos' | 'titulo' | 'socios' | 'salud' | 'comida' | 'sano' | 'deptos' | 'gimnasio';
+  tipo: 'obra' | 'sueldos' | 'titulo' | 'socios' | 'salud' | 'comida' | 'sano' | 'deptos' | 'gimnasio' | 'clinica';
   /** Qué obra paga (tipo 'obra'). */
   inst?: InstKey;
   /** Premio si salís campeón o ascendés (tipo 'titulo'), o socios nuevos (tipo 'socios'). */

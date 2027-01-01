@@ -3,7 +3,7 @@
 import { atractivoClub } from './prestigio';
 import { categoria } from './regional';
 import { fechasRestantes, costoDiv, nivelInst } from './club';
-import { EFECTO, LAS_INMOBILIARIAS, INMOBILIARIAS, convenceDepto, descuentoDeptos, estrellasDeptos, nivelConvenio, nivelInmobiliaria, saludGratis } from './convenios';
+import { CLINICA_PAGA, EFECTO, clinicaSponsor, LAS_INMOBILIARIAS, INMOBILIARIAS, convenceDepto, descuentoDeptos, estrellasDeptos, nivelConvenio, nivelInmobiliaria, saludGratis } from './convenios';
 import { clamp } from './rng';
 import { overall, wageFor } from './players';
 import type { Beneficios, BenKey, Club, GameState, InstContacto, Player } from './types';
@@ -92,7 +92,7 @@ export const usados = (g: GameState, c: Club, k: BenKey, menos?: string) => c.pl
 export function costoBen(c: Club, k: BenKey, n: number): number {
   if (!n || (k === 'salud' && saludGratis(c))) return 0;
   const a = AMPLIA[k];
-  const beca = k === 'facultad' ? 1 - EFECTO.beca[nivelConvenio(c, 'universidad')] : k === 'depto' ? 1 - descuentoDeptos(c) : 1;
+  const beca = k === 'facultad' ? 1 - EFECTO.beca[nivelConvenio(c, 'universidad')] : k === 'depto' ? 1 - descuentoDeptos(c) : k === 'salud' ? 1 - CLINICA_PAGA[clinicaSponsor(c)] : 1;
   return Math.round((BEN[k].costo[n - 1] * costoDiv(c) * (1 - 0.2 * (a ? nivelInst(c, a) : 0)) * beca) / 100_000) * 100_000;
 }
 /** Lo que cuestan por fecha todos los beneficios de un jugador (el año se reparte en 18 cuotas). */

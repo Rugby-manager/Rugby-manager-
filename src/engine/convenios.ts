@@ -95,5 +95,18 @@ export function textoInmobiliaria(k: Inmobiliaria, n: 1 | 2): string {
     : `Inmobiliaria: ${menos} mientras sea tu sponsor.`;
 }
 
+/** Clínicas y hospitales que pueden ser sponsors (idea de Luca, nombres inventados). */
+export const CLINICAS = ['Hospital Privado El Faro', 'Clínica Los Aromos', 'Sanatorio del Parque', 'Hospital del Sur', 'Centro Médico La Loma', 'Clínica Bahía Serena'];
+/** 0 = no es sponsor, 1 = sponsor chico, 2 = el principal. */
+export const clinicaSponsor = (c: Club | null | undefined): 0 | 1 | 2 => (c?.sponsor?.extra?.tipo === 'clinica' ? 2 : c?.sponsorsChicos?.some((s) => s.extra?.tipo === 'clinica') ? 1 : 0);
+/** Lo que ayuda con las lesiones: vale el mejor entre el sponsor y el convenio, no se suman. */
+export const nivelClinica = (c: Club | null | undefined) => Math.max(clinicaSponsor(c), nivelConvenio(c, 'clinica'));
+/** Parte del sueldo del equipo médico y de la obra social que paga la clínica, según sea sponsor chico o principal. */
+export const CLINICA_PAGA = [0, 0.25, 0.5];
+/** Los empleados que son del equipo médico. */
+export const EQUIPO_MEDICO: readonly string[] = ['medico', 'kinesiologo', 'psicologo'];
+export const textoClinica = (n: 1 | 2) =>
+  `Atiende al plantel: los lesionados vuelven antes (${Math.round(EFECTO.clinicaCura[n] * 100)}% de chance por fecha de ganar una) y hay ${Math.round(EFECTO.clinicaLesion[n] * 100)}% menos de lesiones. Paga el ${CLINICA_PAGA[n] * 100}% del sueldo de tu médico, tu kinesiólogo y tu psicólogo, y la obra social de los jugadores te sale ${CLINICA_PAGA[n] * 100}% menos.`;
+
 /** ¿Un sponsor tuyo es una obra social? Entonces la de los jugadores no cuesta nada. */
 export const saludGratis = (c: Club) => c.sponsor?.extra?.tipo === 'salud' || !!c.sponsorsChicos?.some((s) => s.extra?.tipo === 'salud') || !!c.saludGracia;
