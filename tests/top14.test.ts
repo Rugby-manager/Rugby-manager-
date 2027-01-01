@@ -41,8 +41,8 @@ describe('Top 14 de la URBA', () => {
     const m = migrate(v);
     revisar(m);
     expect(divisionClubs(m, 'A').every(esUrba)).toBe(true);
-    expect(m.clubs[m.userClubId].division).toBe('P');
-    expect(Object.values(m.clubs).find((c) => c.codigo === 'MIS')!.division).toBe('P');
+    expect(m.clubs[m.userClubId].division).toBe('Q');
+    expect(Object.values(m.clubs).find((c) => c.codigo === 'MIS')!.division).toBe('Q');
     playRound(m);
     expect(migrate(JSON.parse(JSON.stringify(m))).fechas).toBe(26);
   });
