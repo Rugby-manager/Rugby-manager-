@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { createGame, playRound, startNextSeason } from '../src/engine/game';
-import { PUMAS, dejarPuma, pumasEsperando, quedarsePuma, sueldoPuma, venderPuma, ventaPuma } from '../src/engine/pumas';
+import { PUMAS, dejarPuma, pumasEsperando, pumasQueVuelven, quedarsePuma, sueldoPuma, venderPuma, ventaPuma } from '../src/engine/pumas';
+import * as nombres from '../src/engine/names';
 import { CLUB_SEEDS, CLUB_SEEDS_C, CLUB_SEEDS_URBA } from '../src/engine/names';
 import { PLANTELES_URBA } from '../src/engine/urba';
 import { PUMAS7 } from '../src/engine/circuito7';
 import { salePrice } from '../src/engine/market';
+import { Rng } from '../src/engine/rng';
 import { overall } from '../src/engine/players';
 import type { GameState } from '../src/engine/types';
 
@@ -16,12 +18,35 @@ const hastaQueVuelva = (seed: number, codigo = 'U-ALU') => {
 };
 const veces = (g: GameState, ap: string) => Object.values(g.players).filter((p) => p.apellido === ap && p.puma).length;
 
+const codigos = Object.values(nombres).flatMap((v): unknown[] => (Array.isArray(v) ? v : [])).map((s) => (s as { codigo?: string }).codigo);
+
 describe('Pumas que vuelven a su club', () => {
+  it('con Pueyrredón, Sclavi vuelve seguro cuando ya está grande, no al principio', () => {
+    const base = createGame({ seed: 8 });
+    const pue = Object.values(base.clubs).find((c) => c.codigo === 'P-PUE')!;
+    base.userClubId = pue.id;
+    const vuelta = new Set<number>();
+    for (let s = 1; s <= 12; s++) {
+      const g: GameState = JSON.parse(JSON.stringify(base));
+      let cuando = 0;
+      for (g.temporada = 2027; g.temporada < 2031 && !cuando; g.temporada++)
+        for (g.round = 1; g.round <= 26 && !cuando; g.round++) {
+          pumasQueVuelven(g, new Rng(s * 1000 + g.temporada * 50 + g.round));
+          if (pumasEsperando(g).some((x) => x.jugador.apellido === 'Sclavi')) cuando = g.temporada;
+        }
+      vuelta.add(cuando);
+      const j = pumasEsperando(g).find((x) => x.jugador.apellido === 'Sclavi')!.jugador;
+      expect(j.edad).toBe(cuando + 5 - 2000);
+      expect(overall(j)).toBeGreaterThan(80);
+    }
+    expect([...vuelta].sort()).toEqual([2028, 2029]);
+  });
+
   it('nadie está repetido y los clubes existen', () => {
     const otros = new Set([...Object.values(PLANTELES_URBA).flat(), ...PUMAS7].map((p) => `${p[0]} ${p[1]}`));
     for (const p of PUMAS) {
       expect(otros.has(`${p[0]} ${p[1]}`)).toBe(false);
-      if (p[7]) expect(CLUB_SEEDS_URBA.some((s) => s.codigo === p[7])).toBe(true);
+      if (p[7]) expect(codigos).toContain(p[7]);
     }
     expect(new Set(PUMAS.map((p) => `${p[0]} ${p[1]}`)).size).toBe(PUMAS.length);
   });
@@ -73,7 +98,7 @@ describe('Pumas que vuelven a su club', () => {
   });
 
   it('en tres temporadas vuelven varios, cada uno a su club o libre, sin repetirse', () => {
-    const g = createGame({ seed: 5, userClubIndex: 55 });
+    const g = createGame({ seed: 5, userClubIndex: 56 });
     const vistos: string[] = [];
     for (let t = 0; t < 3; t++) {
       while (g.phase !== 'fin') {
