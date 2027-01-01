@@ -17,7 +17,7 @@ import { PAPELON, responderPapelon } from '../engine/prestigio';
 import { SEVEN_NOMBRE, jugarSeven, rechazarSeven, sevenPendiente } from '../engine/seven';
 import { acceptOffer, nombreOfertante, rejectOffer, tentado } from '../engine/offers';
 import { textoBen, viaticoDe } from '../engine/propuesta';
-import { dejarPuma, pumasEsperando, quedanFechas, quedarsePuma, sueldoPuma, venderPuma, ventaPuma } from '../engine/pumas';
+import { dejarPuma, motivoVuelta, pumasEsperando, quedanFechas, quedarsePuma, sueldoPuma, venderPuma, ventaPuma } from '../engine/pumas';
 import { LOGROS } from '../engine/logros';
 import { PROPUESTA_FECHAS, aceptarPropuesta, makeObjective, prestigioTexto, propuestasVigentes, rechazarPropuesta } from '../engine/career';
 import { artDiv } from '../engine/regional';
@@ -247,7 +247,7 @@ function eventos(g: GameState): Evento[] {
       club: yo,
       texto: (
         <>
-          {j.nombre} {j.apellido} dejó de jugar afuera y volvió a su club. Lo tenés disponible.
+          {j.nombre} {j.apellido} {motivoVuelta(j)}. Lo tenés disponible.
           <br />
           {posText(j)}, {j.edad} años, <b>{overall(j)} de media</b>.
           <br />
