@@ -128,6 +128,18 @@ describe('vida afuera de la cancha', () => {
     console.log('eventos por temporada', total / T, vistos, macanas);
     expect(total / T).toBeGreaterThan(3);
     expect(total / T).toBeLessThan(10);
-    expect(Object.keys(vistos).sort()).toEqual(['casamiento', 'final', 'macana', 'recibida', 'viaje']);
+  });
+
+  it('salen todos los tipos', () => {
+    const vistos = new Set<string>();
+    const g = createGame({ seed: 140, userClubIndex: 2 });
+    while (g.round < 2) playRound(g);
+    for (let s = 1; s < 300; s++) {
+      g.vida = {};
+      delete g.vestuario;
+      const e = generarVida(g, new Rng(s), 26);
+      if (e) vistos.add(e.tipo);
+    }
+    expect([...vistos].sort()).toEqual(['casamiento', 'final', 'macana', 'recibida', 'viaje']);
   });
 });
