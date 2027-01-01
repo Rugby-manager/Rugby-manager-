@@ -8,8 +8,8 @@ import { formatMoney, porAnio } from './common';
 import { describirVida, resolverVida } from '../engine/vida';
 import { describirEvento, resolverEvento } from '../engine/vestuario';
 import { DIARIO_NOMBRE, RESPUESTAS_PRENSA, conferenciaPendiente, responderPrensa } from '../engine/diario';
-import { hacerTercer, opcionesTercer, tercerPendiente } from '../engine/tercer';
 import { HOTEL, costoHotel, decidirHotel, hotelPendiente } from '../engine/hotel';
+import { avisoQuincho, hacerTercer, opcionesTercer, tercerPendiente } from '../engine/tercer';
 import { ALIENTO, alientoPendiente, darAliento } from '../engine/aliento';
 import { PAPELON, responderPapelon } from '../engine/prestigio';
 import { SEVEN_NOMBRE, jugarSeven, rechazarSeven, sevenPendiente } from '../engine/seven';
@@ -457,7 +457,12 @@ function eventos(g: GameState): Evento[] {
       icono: '🍖',
       titulo: `${g.clubs[ft.home].corto} ${r.ptsH} - ${r.ptsA} ${g.clubs[ft.away].corto}`,
       club: rival,
-      texto: '¿Cómo sigue la noche?',
+      texto: (
+        <>
+          ¿Cómo sigue la noche?
+          {avisoQuincho(g, ft) && <small style={{ display: 'block', marginTop: 6 }}>🔒 {avisoQuincho(g, ft)}</small>}
+        </>
+      ),
       opciones: opcionesTercer(g, ft).map((o) => ({ texto: o.texto, sub: o.efecto, hacer: () => hacerTercer(g, o.id) })),
     });
   }

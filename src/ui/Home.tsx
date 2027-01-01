@@ -6,7 +6,7 @@ import { describirEvento, resolverEvento } from '../engine/vestuario';
 import { DIARIO_DIRECTOR, DIARIO_NOMBRE, RESPUESTAS_PRENSA, conferenciaPendiente, responderPrensa } from '../engine/diario';
 import { preseasonPending, skipPreseason } from '../engine/preseason';
 import { etapaActual, vuelta } from '../engine/circuito7';
-import { hacerTercer, opcionesTercer, tercerPendiente } from '../engine/tercer';
+import { avisoQuincho, hacerTercer, opcionesTercer, tercerPendiente } from '../engine/tercer';
 import { PLANES_POST, destinoGira, elegirPostemporada } from '../engine/postemporada';
 import { DecisionM19 } from './Cantera';
 import { ESTILO_DIR, directivaDe, pedidoExtra } from '../engine/elecciones';
@@ -1177,6 +1177,7 @@ function TercerTiempo() {
           <small>{o.efecto}</small>
         </button>
       ))}
+      {avisoQuincho(g, f) && <p className="small" style={{ margin: 0 }}>🔒 {avisoQuincho(g, f)}</p>}
     </section>
   );
 }
