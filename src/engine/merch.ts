@@ -7,7 +7,7 @@ import { logMoney } from './market';
 import { overall } from './players';
 import { prestigioClub } from './prestigio';
 import { Rng, clamp } from './rng';
-import type { Club, Fixture, GameState, MerchKey, MerchPrecio, Player } from './types';
+import type { Club, Fixture, GameState, MarcaRopa, MerchKey, MerchPrecio, Player } from './types';
 
 export interface MerchInfo {
   nombre: string;
@@ -50,6 +50,38 @@ export const PRECIOS: Record<MerchPrecio, { nombre: string; factor: number }> = 
   normal: { nombre: 'Normal', factor: 1 },
   caro: { nombre: 'Caro', factor: 1.25 },
 };
+
+/** Las marcas (nombres de Luca), de menos a más prestigio. `desde` es el prestigio del club que piden. */
+export const MARCAS: { id: MarcaRopa; nombre: string; desde: number; ventas: number }[] = [
+  { id: 'revoked', nombre: 'Revoked', desde: 0, ventas: 0.88 },
+  { id: 'sanmartin', nombre: 'San Martin', desde: 35, ventas: 0.94 },
+  { id: 'pajaritos', nombre: 'Los Pajaritos', desde: 45, ventas: 1 },
+  { id: 'tiras', nombre: 'Las Tres Tiras', desde: 58, ventas: 1.08 },
+  { id: 'rayo', nombre: 'El Rayo', desde: 72, ventas: 1.16 },
+];
+/** La marca que le toca a un club con ese prestigio (se compara redondeado, como se ve en pantalla). */
+export const marcaPorPrestigio = (p: number) => [...MARCAS].reverse().find((m) => Math.round(p) >= m.desde) ?? MARCAS[0];
+/** La marca de esta temporada. Si todavía no se firmó, la que toca hoy. */
+export function marcaDe(g: GameState, c: Club) {
+  const m = c.marcaRopa;
+  return (m?.temporada === g.temporada && MARCAS.find((x) => x.id === m.id)) || marcaPorPrestigio(prestigioClub(c));
+}
+/** La marca firma por toda la temporada. */
+function firmarMarca(g: GameState, c: Club) {
+  const marca = marcaDe(g, c);
+  c.marcaRopa = { temporada: g.temporada, id: marca.id };
+  return marca;
+}
+/** Arranca otra temporada: según el prestigio, sigue la misma marca o viene otra. Devuelve la noticia si cambió. */
+export function renovarMarca(g: GameState): string | null {
+  const c = g.clubs[g.userClubId];
+  const antes = MARCAS.find((x) => x.id === c.marcaRopa?.id);
+  const ahora = firmarMarca(g, c);
+  if (!antes || antes === ahora) return null;
+  return ahora.desde > antes.desde
+    ? `${ahora.nombre} reemplaza a ${antes.nombre}: subió el prestigio del club y te quiere una marca mejor. Vas a vender más en la tienda.`
+    : `${antes.nombre} se fue porque bajó el prestigio del club. Ahora te viste ${ahora.nombre}, que vende menos.`;
+}
 
 type Merch = NonNullable<Club['merch']>;
 const vacio = (): Merch => ({ stock: {}, precio: 'normal', tienda: 0 });
@@ -97,7 +129,7 @@ const ventaNormal = (g: GameState, c: Club, k: MerchKey) =>
   (hinchas(c) * MERCH[k].tasa * TIENDAS[merchDe(c).tienda].ventas) / FECHAS_TEMPORADA * (FECHAS_TEMPORADA / (g.fechas ?? FECHAS_TEMPORADA));
 
 /** Cuántas se venderían por fecha hoy, sin contar si sos local. */
-export const ventaEstimada = (g: GameState, c: Club, k: MerchKey, an = animo(g, c)) => ventaNormal(g, c, k) * an * ventaPorPrecio(merchDe(c).precio, an);
+export const ventaEstimada = (g: GameState, c: Club, k: MerchKey, an = animo(g, c)) => ventaNormal(g, c, k) * marcaDe(g, c).ventas * an * ventaPorPrecio(merchDe(c).precio, an);
 
 export function pedido(g: GameState, k: MerchKey, tanda: number): { unidades: number; costo: number } {
   const c = g.clubs[g.userClubId];
@@ -149,6 +181,7 @@ export function mejorarTienda(g: GameState): string {
 /** Después de cada partido oficial se vende lo que haya. Devuelve la noticia si algo se agotó. */
 export function venderMerch(g: GameState, f: Fixture | undefined, rng: Rng): string | null {
   const c = g.clubs[g.userClubId];
+  firmarMarca(g, c);
   const m = c.merch;
   if (!m || !f?.result || f.comp === 'AMISTOSO') return null;
   const local = f.home === c.id;

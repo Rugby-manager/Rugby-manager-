@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { useGame } from './App';
 import {
-  MERCH, MERCH_ORDER, PRECIOS, TANDAS, TIENDAS, animo, costoTienda, cuentaMerch, figura, mejorarTienda, merchDe, motivos, pedido, pedir, ponerPrecio, precioVenta, stockDe, ventaEstimada,
+  MARCAS, MERCH, MERCH_ORDER, PRECIOS, TANDAS, TIENDAS, animo, costoTienda, cuentaMerch, figura, marcaDe, marcaPorPrestigio, mejorarTienda, merchDe, motivos, pedido, pedir, ponerPrecio, precioVenta, stockDe, ventaEstimada,
 } from '../engine/merch';
 import type { MerchKey, MerchPrecio } from '../engine/types';
+import { prestigioClub } from '../engine/prestigio';
+import { LogoMarca } from './LogoMarca';
 import { Jersey, Seg, formatMoney } from './common';
 
 const miles = (n: number) => n.toLocaleString('es-AR');
@@ -24,6 +26,10 @@ export function MerchTienda() {
     }
   };
   const an = animo(g, c);
+  const marca = marcaDe(g, c);
+  const prest = Math.round(prestigioClub(c));
+  const proxima = marcaPorPrestigio(prest);
+  const total = an * marca.ventas;
   const cta = cuentaMerch(g, c);
   const gano = cta ? cta.ventas - cta.ropa : 0;
   const todo = MERCH_ORDER.reduce((s, k) => s + pedido(g, k, t).costo, 0);
@@ -48,8 +54,28 @@ export function MerchTienda() {
       </section>
 
       <section className="card stack">
-        <h3>Cómo se vende hoy: {Math.abs(an - 1) < 0.01 ? 'normal' : pct(an)}</h3>
-        {motivos(g, c).map((x) => (
+        <h3>Tu marca: {marca.nombre}</h3>
+        <p className="small" style={{ margin: 0 }}>
+          Te viste toda la temporada. Cuanto más prestigio tiene el club, mejor es la marca y más vendés. Hoy tu prestigio es {prest}:{' '}
+          <b>{proxima.id === marca.id ? 'con eso, el año que viene sigue.' : `con eso, el año que viene te toca ${proxima.nombre}.`}</b>
+        </p>
+        <div className="marcas">
+          {[...MARCAS].reverse().map((x) => (
+            <div key={x.id} className={`marca${x.id === marca.id ? ' on' : ''}`}>
+              <LogoMarca id={x.id} size={44} />
+              <div className="grow">
+                <b>{x.nombre}</b>
+                <div className="small">{x.desde ? `Prestigio ${x.desde} o más` : `Prestigio menor a ${MARCAS[1].desde}`}</div>
+              </div>
+              <b className="small num">{x.ventas === 1 ? 'Ventas normales' : `${pct(x.ventas)} de ventas`}</b>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="card stack">
+        <h3>Cómo se vende hoy: {Math.abs(total - 1) < 0.01 ? 'normal' : pct(total)}</h3>
+        {[...(marca.ventas === 1 ? [] : [{ texto: `La marca ${marca.nombre}`, f: marca.ventas }]), ...motivos(g, c)].map((x) => (
           <div key={x.texto} className="row small">
             <span style={{ flex: 1 }}>{x.texto}</span>
             <b className="num" style={{ color: x.f >= 1 ? 'var(--win)' : 'var(--loss)' }}>{pct(x.f)}</b>
