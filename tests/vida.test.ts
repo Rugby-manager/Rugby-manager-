@@ -106,6 +106,18 @@ describe('vida afuera de la cancha', () => {
     expect(g.news.some((n) => n.texto.startsWith('No contestaste'))).toBe(true);
   });
 
+  it('despedida en Río: van todos, vuelven cansados o viaja solo el novio', () => {
+    for (const op of [0, 1, 2]) {
+      const g = nueva();
+      const ids = sanos(g).slice(0, 3);
+      const antes = ids.map((id) => g.players[id].energia);
+      expect(poner(g, 'despedida', ids).opciones).toHaveLength(3);
+      resolverVida(g, op);
+      expect(ids.map((id) => isAvailable(g.players[id]))).toEqual(op === 0 ? [false, false, false] : op === 1 ? [true, true, true] : [false, true, true]);
+      if (op === 1) ids.forEach((id, i) => expect(g.players[id].energia).toBeLessThanOrEqual(antes[i] - 16));
+    }
+  });
+
   it('pasa cada tanto, nunca te deja sin equipo y no se arrastra a la otra temporada', () => {
     const vistos: Record<string, number> = {};
     const macanas: Record<string, number> = {};
@@ -136,14 +148,40 @@ describe('vida afuera de la cancha', () => {
 
   it('salen todos los tipos', () => {
     const vistos = new Set<string>();
+    let esqui = 0;
     const g = createGame({ seed: 140, userClubIndex: 2 });
     while (g.round < 2) playRound(g);
+    // Cada intento arranca con el plantel entero (las macanas lesionan).
+    const sanar = () => club(g).plantel.forEach((id) => (g.players[id].lesion = 0));
     for (let s = 1; s < 300; s++) {
+      sanar();
       g.vida = {};
       delete g.vestuario;
       const e = generarVida(g, new Rng(s), 26);
       if (e) vistos.add(e.tipo);
+      if (e?.esqui) {
+        esqui++;
+        expect(describirVida(g, e).titulo).toContain('esquiar');
+      }
     }
-    expect([...vistos].sort()).toEqual(['casamiento', 'final', 'macana', 'recibida', 'viaje']);
+    expect(esqui).toBeGreaterThan(10);
+    // En marzo y abril no se esquía y hay despedidas; en mayo casi no hay.
+    const contar = (round: number) => {
+      g.round = round;
+      let d = 0;
+      for (let s = 1; s < 300; s++) {
+        sanar();
+        g.vida = {};
+        const e = generarVida(g, new Rng(s), 26);
+        expect(e?.esqui).toBeFalsy();
+        if (e?.tipo !== 'despedida') continue;
+        vistos.add(e.tipo);
+        d++;
+        expect(e.players.length).toBeGreaterThanOrEqual(3);
+      }
+      return d;
+    };
+    expect(contar(8)).toBeGreaterThan(4 * Math.max(1, contar(16)));
+    expect([...vistos].sort()).toEqual(['casamiento', 'despedida', 'final', 'macana', 'recibida', 'viaje']);
   });
 });
