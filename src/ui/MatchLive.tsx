@@ -8,10 +8,11 @@ import { Situaciones } from './Situaciones';
 import { opcionesPenal, PENAL_LABEL, planDe, SITUACION, ZONA_LABEL } from '../engine/situaciones';
 import { LivePitch } from './LivePitch';
 import { LiveLineup } from './LiveLineup';
-import type { LiveMatch } from '../engine/match';
+import type { LesionPendiente, LiveMatch } from '../engine/match';
 import { avisosLocalia } from '../engine/viajes';
 import { alientoInput } from '../engine/aliento';
 import { CHARLA_DESC, CHARLA_LABEL, CLIMA_DESC, CLIMA_ICON, CLIMA_LABEL, climaDe, isDerby, type Charla } from '../engine/extras';
+import { posText } from '../engine/players';
 import type { Fixture, GameState, MatchEvent, MatchResult, SideStats } from '../engine/types';
 
 /** Cada posesión (unos 2 minutos de juego) dura esto en la pantalla: el partido entero, unos 2 minutos. */
@@ -106,6 +107,8 @@ export function LiveMatchScreen({ live, fixture, report, onFinish, onDone }: { l
         </div>
       )}
 
+      {pause?.kind === 'lesion' && <PideCambio key={pause.pid} live={live} l={pause} onChange={rerender} />}
+
       {pause?.kind === 'penal' && (
         <div className="card stack decide" role="dialog" aria-label="Penal a favor">
           <h3>¡Penal a favor! · {pause.min}'</h3>
@@ -181,6 +184,42 @@ export function LiveMatchScreen({ live, fixture, report, onFinish, onDone }: { l
         </>
       )}
     </section>
+  );
+}
+
+const fechas = (n: number) => (n === 1 ? 'la próxima fecha' : `las próximas ${n} fechas`);
+
+/** Se lesionó un jugador tuyo: elegís quién entra. */
+function PideCambio({ live, l, onChange }: { live: LiveMatch; l: LesionPendiente; onChange: () => void }) {
+  const p = live.playerById(l.pid);
+  const subs = live.suplentesPara(l.side, l.slot);
+  const ref = useRef<HTMLDivElement>(null);
+  // Si estabas leyendo más abajo, te lleva al aviso.
+  useEffect(() => { ref.current?.scrollIntoView({ block: 'start' }); }, []);
+  return (
+    <div ref={ref} className="card stack decide" role="dialog" aria-label="Lesionado" style={{ scrollMarginTop: 90 }}>
+      <h3>🚑 {p?.apellido} pide el cambio · {l.min}'</h3>
+      <p style={{ margin: 0 }}>
+        {p?.nombre} {p?.apellido} se lesionó y no puede seguir. <b>{l.tipo}</b>: se pierde {fechas(l.semanas)}.
+      </p>
+      {subs.length ? (
+        <>
+          <div className="label">¿Quién entra con la {l.slot + 1}? El número es cuánto rinde en ese puesto</div>
+          <div className="grid2">
+            {subs.map((b, i) => (
+              <button key={b.id} className={`btn ${i === 0 ? 'primary' : ''}`} onClick={() => { live.substitute(l.side, l.slot, b.id, '(por lesión)'); onChange(); }}>
+                {b.apellido}
+                <small className="sub">{posText(b)} · <b>{Math.round(live.liveRating(b, l.slot))}</b></small>
+              </button>
+            ))}
+          </div>
+        </>
+      ) : (
+        <button className="btn primary block" onClick={() => { live.resume(); onChange(); }}>
+          No quedan suplentes: seguir con uno menos
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -343,6 +382,19 @@ export function Summary({ g, f }: { g: GameState; f: Fixture }) {
           <div className="muted">{line('A')}</div>
         </div>
       </div>
+      {r.lesionados.length > 0 && (
+        <div className="small">
+          <div className="label">🚑 Lesionados</div>
+          {r.lesionados.map((l) => {
+            const p = g.players[l.playerId];
+            return p ? (
+              <div key={l.playerId} className={p.clubId === g.userClubId ? undefined : 'muted'}>
+                <b>{p.apellido}</b> ({p.clubId ? g.clubs[p.clubId].corto : 'sin club'}): {l.tipo ?? 'lesión'}, se pierde {l.semanas === 1 ? '1 fecha' : `${l.semanas} fechas`}
+              </div>
+            ) : null;
+          })}
+        </div>
+      )}
       {r.events?.some((e) => e.kind === 'cambio') && (
         <div className="small">
           <div className="label">Cambios</div>
@@ -355,7 +407,7 @@ export function Summary({ g, f }: { g: GameState; f: Fixture }) {
                 {cs.map((e) => {
                   const inn = e.pid ? g.players[e.pid]?.apellido : '?';
                   const out = e.out ? g.players[e.out]?.apellido : '';
-                  const why = e.text.includes('cansado') ? ' (cansado)' : e.text.includes('ayudante') ? ' (ayudante)' : '';
+                  const why = e.text.includes('cansado') ? ' (cansado)' : e.text.includes('ayudante') ? ' (ayudante)' : e.text.includes('por lesión') ? ' (lesión)' : '';
                   return `${e.min}' ${out ? `${out} → ` : ''}${inn}${why}`;
                 }).join(' · ')}
               </div>

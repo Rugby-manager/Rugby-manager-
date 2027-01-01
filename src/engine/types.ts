@@ -345,7 +345,8 @@ export interface MatchResult {
   amarillasH: number;
   amarillasA: number;
   scorers: ScoringEntry[];
-  lesionados: { playerId: string; semanas: number }[];
+  /** Los que se lesionaron: cuántas fechas se pierden y qué tienen. */
+  lesionados: { playerId: string; semanas: number; tipo?: string }[];
   jugaron: string[];
   events?: MatchEvent[];
   /** En eliminación, quién pasó si hubo empate. */
