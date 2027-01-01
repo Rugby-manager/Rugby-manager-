@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react';
 import type { Club, GameState } from '../engine/types';
 import { ELIGE_FIGURA } from '../engine/names';
 import { VerPlantel } from './VerPlantel';
+import { NombreSheet, SIN_NOMBRE } from './Nombre';
 import { useGame } from './App';
 import { formatMoney, porAnio } from './common';
 import { describirVida, resolverVida } from '../engine/vida';
@@ -121,22 +122,26 @@ export function Avatar({ nombre, size = 56 }: { nombre: string; size?: number })
 /** Tu ficha de DT, arriba de todo en Inicio. */
 export function FichaDT() {
   const { g, go } = useGame();
+  const [editando, setEditando] = useState(false);
   const c = g.clubs[g.userClubId];
   const titulo = g.career ? `DT ${prestigioTexto(g.career.prestigio).toLowerCase()}` : 'Director técnico';
   return (
+    <>
     <section className="ficha-dt">
       <Avatar nombre={g.manager} />
-      <div className="fd-main">
-        <b>{g.manager}</b>
-        <small>
-          {titulo} · {g.dt?.partidos ?? 0} PJ
-        </small>
-      </div>
+      <button className="fd-main fd-nombre" aria-label={`${g.manager}. Cambiar el nombre del manager`} onClick={() => setEditando(true)}>
+        <b>
+          {g.manager} <span aria-hidden="true">✏️</span>
+        </b>
+        <small>{g.manager === SIN_NOMBRE ? 'Tocá acá para ponerte nombre' : `${titulo} · ${g.dt?.partidos ?? 0} PJ`}</small>
+      </button>
       <button className="fd-caja" onClick={() => go('club', 'caja')}>
         <span className={c.presupuesto >= 0 ? 'pos' : 'neg'}>{formatMoney(c.presupuesto)}</span>
         <small>Caja del club</small>
       </button>
     </section>
+    {editando && <NombreSheet onClose={() => setEditando(false)} />}
+    </>
   );
 }
 

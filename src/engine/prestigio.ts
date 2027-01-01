@@ -32,10 +32,15 @@ export function moverPrestigio(g: GameState, d: number, motivo: string) {
   c.prestigioMotivos = [{ d, motivo }, ...(c.prestigioMotivos ?? [])].slice(0, 6);
 }
 
+/** Lo que sube el prestigio cuando se inaugura cada nivel del lugar de los viejos, y el piso que deja para siempre. */
+export const PRESTIGIO_VIEJOS = { inaugurar: 3, piso: 4 };
+/** El prestigio al que vuelve el club con el tiempo: 50, o más si cuidás a los viejos del club. */
+export const prestigioBase = (c: Club) => PRESTIGIO_CLUB_INICIAL + PRESTIGIO_VIEJOS.piso * (c.inst?.viejos ?? 0);
+
 /** Después de cada partido, lo bueno y lo malo se van olvidando de a poco. */
 export function olvidarPrestigio(c: Club) {
   const p = prestigioClub(c);
-  c.prestigio = Math.round((p + (50 - p) * 0.04) * 10) / 10;
+  c.prestigio = Math.round((p + (prestigioBase(c) - p) * 0.04) * 10) / 10;
 }
 
 export const PRESTIGIO_CONVOCADO = { cada: 2, max: 6 };

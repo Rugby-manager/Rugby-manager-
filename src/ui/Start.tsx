@@ -9,6 +9,7 @@ import { deleteGame, listSaves, loadGame, newSaveId, parseBackup, saveGame, stor
 import { teamAverage } from '../engine/players';
 import { CloudBadge, Jersey, Ovr } from './common';
 import { VerPlantel } from './VerPlantel';
+import { CampoNombre, limpiarNombre } from './Nombre';
 
 export function StartScreen({ onOpen }: { onOpen: (g: GameState, id: string) => void }) {
   const [saves, setSaves] = useState<SaveMeta[] | null>(null);
@@ -151,6 +152,7 @@ export function StartScreen({ onOpen }: { onOpen: (g: GameState, id: string) => 
 
 function NewGame({ onCancel, onOpen }: { onCancel: () => void; onOpen: (g: GameState, id: string) => void }) {
   const [name, setName] = useState('');
+  const [faltaNombre, setFaltaNombre] = useState(false);
   const [modo, setModo] = useState<'carrera' | 'libre'>('carrera');
   const [club, setClub] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
@@ -161,7 +163,7 @@ function NewGame({ onCancel, onOpen }: { onCancel: () => void; onOpen: (g: GameS
   // Los planteles salen de la misma semilla que la partida, así que el puntaje es el que va a tener el club.
   const medias = useMemo(() => CLUB_SEEDS.map((_, i) => (preview.clubs[`c${i}`] ? Math.round(teamAverage(preview.clubs[`c${i}`], preview.players)) : 0)), [preview]);
   const porMedia = (ids: number[]) => [...ids].sort((a, b) => medias[b] - medias[a]);
-  const crear = (i: number) => createGame({ seed, userClubIndex: i, manager: name, modo, amistosos: true, ayuda: ayuda === 'paciencia' && modo !== 'carrera' ? 'nada' : ayuda });
+  const crear = (i: number) => createGame({ seed, userClubIndex: i, manager: limpiarNombre(name), modo, amistosos: true, ayuda: ayuda === 'paciencia' && modo !== 'carrera' ? 'nada' : ayuda });
   // Al tocar un club se arma la partida de verdad con ese club: los jugadores que se ven son los que le tocan.
   const [viendo, setViendo] = useState<{ i: number; g: GameState } | null>(null);
   const boton = (i: number) => {
@@ -180,8 +182,9 @@ function NewGame({ onCancel, onOpen }: { onCancel: () => void; onOpen: (g: GameS
   return (
     <section className="stack">
       <div className="card stack">
-        <h3>Tu nombre</h3>
-        <input id="manager-name" className="text" placeholder="Ej.: Luca" value={name} maxLength={30} onChange={(e) => setName(e.target.value)} />
+        <h3>¿Cómo se llama el manager?</h3>
+        <CampoNombre id="manager-name" value={name} onChange={(v) => { setName(v); setFaltaNombre(false); }} />
+        {faltaNombre && <div className="notice" role="alert">Escribí el nombre del manager para empezar.</div>}
       </div>
       <div className="modes">
         <button aria-pressed={modo === 'carrera'} onClick={() => { setModo('carrera'); setClub(null); }}>
@@ -231,6 +234,13 @@ function NewGame({ onCancel, onOpen }: { onCancel: () => void; onOpen: (g: GameS
         className="btn primary block"
         disabled={club === null || busy}
         onClick={async () => {
+          if (!limpiarNombre(name)) {
+            setFaltaNombre(true);
+            const campo = document.getElementById('manager-name');
+            campo?.focus({ preventScroll: true });
+            campo?.scrollIntoView({ block: 'center' });
+            return;
+          }
           setBusy(true);
           const g = crear(club!);
           const id = newSaveId();
@@ -238,7 +248,7 @@ function NewGame({ onCancel, onOpen }: { onCancel: () => void; onOpen: (g: GameS
           onOpen(g, id);
         }}
       >
-        {club === null ? 'Elegí un club' : `Firmar con ${CLUB_SEEDS[club].nombre}`}
+        {club === null ? 'Elegí un club' : !limpiarNombre(name) ? 'Ponele nombre al manager' : `Firmar con ${CLUB_SEEDS[club].nombre}`}
       </button>
       <button className="btn block" onClick={onCancel}>
         Volver

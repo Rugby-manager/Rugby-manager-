@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useGame } from './App';
 import {
-  INST, INST_CONTACTOS, INST_ESTADIO, nivelInst, STAFF, STAFF_ORDER, asistencia, build, canBuild, fechasObra, candidatosStaff, capacidad, contratarStaff, cuotaSocio,
+  INST, INST_CONTACTOS, INST_ESTADIO, VIEJOS, ingresoViejos, nivelInst, STAFF, STAFF_ORDER, asistencia, build, canBuild, fechasObra, candidatosStaff, capacidad, contratarStaff, cuotaSocio,
   costoDiv, despedirStaff, fechasRestantes, fechasPorJugar, staffSueldo, gastosFecha, nombreStaff, precioReferencia, staffEstrellas,
 } from '../engine/club';
 import { isLeague, userFixture } from '../engine/game';
@@ -19,7 +19,7 @@ import { cupos, usados } from '../engine/propuesta';
 import type { Club, InstKey, StaffKey } from '../engine/types';
 import { TERCER_LOCAL } from '../engine/tercer';
 import { estadoHinchada, humor } from '../engine/hinchada';
-import { atractivoClub, estadoPrestigio, factorSponsor, prestigioClub } from '../engine/prestigio';
+import { atractivoClub, estadoPrestigio, factorSponsor, prestigioClub, prestigioBase } from '../engine/prestigio';
 
 type Sec = 'caja' | 'banco' | 'entradas' | 'estadio' | 'empleados' | 'merch' | 'sponsor' | 'juveniles';
 const SECS: { v: Sec; l: string; i: JSX.Element }[] = [
@@ -118,6 +118,7 @@ function Caja() {
         <h3>Lo que todavía puede entrar</h3>
         <ul className="small" style={{ margin: 0, paddingLeft: 18 }}>
           <li>Las entradas de cada partido de local{c.inst.quincho ? ' y el quincho' : ''}.</li>
+          {nivelInst(c, 'viejos') ? <li>Lo que dejan los viejos del club: unos {formatMoney(ingresoViejos(c))} por partido oficial.</li> : null}
           {c.sponsor?.porVictoria ? <li>{formatMoney(c.sponsor.porVictoria)} del sponsor por cada partido ganado.</li> : null}
           <li>Lo que se venda en la tienda del club{tienda ? ` (esta temporada: ${formatMoney(tienda.ventas)} en ventas y ${formatMoney(tienda.ropa)} en mercadería)` : ': pedí mercadería en Merchandising'}.</li>
           <li>Los premios de la Federación si salís campeón o ascendés, y la ayuda de cada temporada.</li>
@@ -213,7 +214,7 @@ function Entradas() {
           <Stat l="Socios" v={c.socios.toLocaleString('es-AR')} />
           <Stat l="Cuota por año" v={formatMoney(cuotaSocio(c.reputacion) * ANIO, true)} />
         </div>
-        <p className="small muted" style={{ margin: 0 }}>Se hacen socios cuando el equipo gana, cuando ascendés o salís campeón, y si tenés quincho. Se van si perdés seguido o descendés.</p>
+        <p className="small muted" style={{ margin: 0 }}>Se hacen socios cuando el equipo gana, cuando ascendés o salís campeón, y si tenés quincho o un lugar para los viejos del club. Se van si perdés seguido o descendés.</p>
       </section>
     </>
   );
@@ -245,7 +246,7 @@ function Ampliacion() {
       </section>
       {INST_CONTACTOS.map((k) => <Mejora key={k} k={k} />)}
       <section className="card stack">
-        <h3>Estadio y entrenamiento</h3>
+        <h3>Estadio e instalaciones</h3>
         <p className="small muted" style={{ margin: 0 }}>Entran {capacidad(c).toLocaleString('es-AR')} personas. Podés tener hasta dos obras a la vez.</p>
         <p className="small" style={{ margin: 0 }}>
           🏗️ Todas las obras las hace <b>{ICH}</b>, la constructora del club.{' '}
@@ -282,6 +283,19 @@ function Mejora({ k }: { k: InstKey }) {
               {t.nivel <= lvl ? '✅' : '🔒'} {t.nivel ? `Nivel ${t.nivel}` : 'Sin quincho'}: <b>{t.texto}</b>
             </div>
           ))}
+        </div>
+      )}
+      {k === 'viejos' && (
+        <div className="small stack" style={{ gap: 2 }}>
+          {VIEJOS.slice(1).map((t, i) => (
+            <div key={t} style={{ opacity: i < lvl ? 1 : 0.65 }}>
+              {i < lvl ? '✅' : '🔒'} Nivel {i + 1}: <b>{t}</b>
+            </div>
+          ))}
+          <div style={{ marginTop: 4 }}>
+            {lvl ? <>Hoy deja unos <b>{formatMoney(ingresoViejos(c))}</b> por partido. </> : null}
+            {lvl < info.max ? <>Con el nivel {lvl + 1} dejaría unos <b>{formatMoney(ingresoViejos(c, lvl + 1))}</b>. Cuantos más socios, más deja.</> : null}
+          </div>
         </div>
       )}
       <div className="small muted">Nivel {lvl} de {info.max}{lvl ? ` · Mantenimiento ${porAnio(Math.round(info.mant * lvl * costoDiv(c)))}` : ''}</div>
@@ -402,13 +416,14 @@ function Empleados() {
   );
 }
 
-/** Dibujo del club: crece con cada mejora (tribunas, gimnasio, campo y quincho). */
+/** Dibujo del club: crece con cada mejora (tribunas, gimnasio, campo, quincho y el lugar de los viejos). */
 function StadiumView({ c }: { c: Club }) {
   const t = c.inst.tribunas;
   const gym = c.inst.gimnasio;
   const campo = c.inst.campo;
   const q = c.inst.quincho;
   const casa = nivelInst(c, 'casa');
+  const v = nivelInst(c, 'viejos');
   const ofi = nivelInst(c, 'bolsa') + nivelInst(c, 'convenio') + nivelInst(c, 'marcas');
   const obra = new Set(c.obras.map((o) => o.tipo));
   const [c1, c2] = c.colores;
@@ -422,9 +437,9 @@ function StadiumView({ c }: { c: Club }) {
   return (
     <section className="card stack">
       <h3>Tu club</h3>
-      <svg viewBox="0 0 320 210" className="stadium" role="img" aria-label={`Estadio con ${t} ampliaciones de tribuna, gimnasio nivel ${gym}, campo nivel ${campo}, quincho nivel ${q} y casa del club nivel ${casa}`}>
+      <svg viewBox={`0 0 320 ${v ? 256 : 210}`} className="stadium" role="img" aria-label={`Estadio con ${t} ampliaciones de tribuna, gimnasio nivel ${gym}, campo nivel ${campo}, quincho nivel ${q}, casa del club nivel ${casa} y lugar de los viejos nivel ${v}`}>
         <rect x="0" y="0" width="320" height="210" fill="#8ec5ff" />
-        <rect x="0" y="120" width="320" height="90" fill="#5c9e3a" />
+        <rect x="0" y="120" width="320" height={v ? 136 : 90} fill="#5c9e3a" />
         {/* tribuna de enfrente */}
         {grada(112, filas, 40, 240)}
         <rect x={40} y={112 - filas * 6 - 6} width={240} height={6} fill="#333" />
@@ -483,6 +498,7 @@ function StadiumView({ c }: { c: Club }) {
             <text x={23} y={166} textAnchor="middle" fontSize="7" fill="#000">CASA</text>
           </g>
         )}
+        {v > 0 && <LugarViejos v={v} color={c1} />}
         {/* oficinas: trabajo, facultad y marcas */}
         {ofi > 0 && (
           <g>
@@ -499,8 +515,47 @@ function StadiumView({ c }: { c: Club }) {
           </g>
         ))}
       </svg>
-      <p className="small muted" style={{ margin: 0 }}>Cada mejora se ve acá: más gradas y gente, gimnasio, luces y césped en la cancha, el quincho, la casa del club y la oficina.</p>
+      <p className="small muted" style={{ margin: 0 }}>Cada mejora se ve acá: más gradas y gente, gimnasio, luces y césped en la cancha, el quincho, el lugar de los viejos, la casa del club y la oficina.</p>
     </section>
+  );
+}
+
+/** El lugar de los viejos, abajo de la cancha: tinglado, buffet, cantina o living. */
+function LugarViejos({ v, color }: { v: number; color: string }) {
+  const pared = ['', '', '#e9d3a8', '#b5654a', '#f1ead8'][v];
+  return (
+    <g stroke="#000" strokeWidth={0.8}>
+      {v === 1 ? (
+        <>
+          {[104, 160, 214].map((x) => <rect key={x} x={x} y={222} width={3} height={20} fill="#7a5230" />)}
+          <polygon points="96,222 224,222 216,214 104,214" fill="#9aa3ab" />
+          {[114, 170].map((x) => (
+            <g key={x}>
+              <rect x={x} y={233} width={36} height={3} fill="#a9713f" />
+              <rect x={x + 3} y={236} width={3} height={6} fill="#7a5230" />
+              <rect x={x + 30} y={236} width={3} height={6} fill="#7a5230" />
+            </g>
+          ))}
+        </>
+      ) : (
+        <>
+          {/* chimenea con humo: salamandra, hogar */}
+          <rect x={196} y={206} width={v === 2 ? 4 : 10} height={14} fill={v === 2 ? '#333' : '#8a3f2c'} />
+          <path d="M200 205 q 4 -4 0 -7 q -4 -3 0 -7" stroke="#eee" strokeWidth={2} fill="none" opacity={0.8} />
+          <rect x={100} y={220} width={120} height={22} fill={pared} />
+          <polygon points="94,221 226,221 216,211 104,211" fill={v === 4 ? '#37474f' : '#8b4a2b'} />
+          {[108, 128, 178, 198].map((x) => <rect key={x} x={x} y={225} width={13} height={9} fill="#ffe28a" />)}
+          <rect x={153} y={225} width={14} height={17} fill={color} />
+          {v === 4 && [70, 84, 228, 242].map((x) => (
+            <g key={x}>
+              <rect x={x} y={230} width={11} height={8} rx={2} fill="#7b3f1d" />
+              <rect x={x - 1} y={235} width={13} height={6} rx={2} fill="#96502a" />
+            </g>
+          ))}
+        </>
+      )}
+      <text x={160} y={251} textAnchor="middle" fontSize="8" fill="#000" stroke="none">LOS VIEJOS</text>
+    </g>
   );
 }
 
@@ -538,7 +593,7 @@ function PrestigioCard({ c }: { c: Club }) {
         </div>
       ) : null}
       <p className="small muted" style={{ margin: 0 }}>
-        Sube con un buen tercer tiempo y con jugadores en la Selección o en los Pumas 7. Baja si tu hinchada se porta mal o si dejás plantado al rival. También suma o resta algunos socios. Con el tiempo vuelve de a poco a 50. No es tu prestigio como DT: ese va con vos si cambiás de club, y este queda acá.
+        Sube con un buen tercer tiempo y con jugadores en la Selección o en los Pumas 7, y cuando mejorás el lugar de los viejos del club. Baja si tu hinchada se porta mal o si dejás plantado al rival. También suma o resta algunos socios. Con el tiempo vuelve de a poco a {prestigioBase(c)}{prestigioBase(c) > 50 ? ', gracias a los viejos del club' : ''}. No es tu prestigio como DT: ese va con vos si cambiás de club, y este queda acá.
       </p>
     </section>
   );
