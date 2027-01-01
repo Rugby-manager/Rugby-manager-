@@ -140,6 +140,10 @@ const ATAQUE_MOD = { forwards: { t: 0.97, p: 1.12 }, equilibrado: { t: 1, p: 1 }
 const PIE_MOD = { poco: { t: 1.06, p: 0.85, d: 0.4 }, medio: { t: 1, p: 1, d: 1 }, mucho: { t: 0.88, p: 1.25, d: 3 } };
 const DEF_MOD = { conservadora: { t: 1.06, p: 0.82, y: 0.6 }, equilibrada: { t: 1, p: 1, y: 1 }, agresiva: { t: 0.9, p: 1.28, y: 1.7 } };
 
+/** Cuánto sube la chance de try si la jugás apenas cobran el penal, cerca del ingoal rival. */
+export const BONUS_RAPIDO = 1.5;
+export const hayRapido = (z: ZonaPenal) => z === 'rival22' || z === 'rival5';
+
 export interface MatchInput {
   home: Club;
   away: Club;
@@ -608,8 +612,8 @@ export class LiveMatch {
     return e && e.hasta > this.t ? e : null;
   }
 
-  /** El usuario decide qué hacer con el penal. */
-  decidePenalty(choice: PenalOpcion, siempre = false, tiro?: Tactics['line']) {
+  /** El usuario decide qué hacer con el penal. `rapido`: la jugó apenas lo cobraron. */
+  decidePenalty(choice: PenalOpcion, siempre = false, tiro?: Tactics['line'], rapido = false) {
     const p = this.pause;
     if (p?.kind !== 'penal') return;
     this.pause = null;
@@ -618,7 +622,7 @@ export class LiveMatch {
     if (siempre) att.tactics = { ...att.tactics, penales: { ...att.tactics.penales, [p.zona]: choice } };
     const antes = att.tactics;
     if (tiro) att.tactics = { ...antes, lineJuego: lineJuegoDe(antes), line: tiro };
-    this.resolvePenalty(att, this.other(att), p.min, p.zona, p.dist, p.falta, choice);
+    this.resolvePenalty(att, this.other(att), p.min, p.zona, p.dist, p.falta, choice, rapido);
     att.tactics = antes;
   }
 
@@ -1487,10 +1491,14 @@ export class LiveMatch {
   }
 
   /** Chance (0 a 1) de que salga bien: los 3 puntos si es a los palos, el try en las demás. */
-  chancePenal(k: SideKey, choice: PenalOpcion, zona: ZonaPenal, dist: number, tiro?: Tactics['line']): number {
+  chancePenal(k: SideKey, choice: PenalOpcion, zona: ZonaPenal, dist: number, tiro?: Tactics['line'], rapido = false): number {
     const s = this.side(k);
     const c = this.partesPenal(tiro ? { ...s, tactics: { ...s.tactics, lineJuego: lineJuegoDe(s.tactics), line: tiro } } : s, choice, zona, dist);
-    return c.gana * c.exito;
+    return this.conRapido(c.gana * c.exito, choice, zona, rapido);
+  }
+
+  private conRapido(chance: number, choice: PenalOpcion, zona: ZonaPenal, rapido: boolean) {
+    return rapido && choice === 'jugar' && hayRapido(zona) ? Math.min(0.95, chance * BONUS_RAPIDO) : chance;
   }
 
   /** En el line de un penal: ¿la abren o arman el maul? */
@@ -1531,7 +1539,7 @@ export class LiveMatch {
     else this.resolvePenalty(fav, contra, min, zona, dist, falta, this.aiPenalty(fav, zona, dist));
   }
 
-  private resolvePenalty(att: LiveSide, def: LiveSide, min: number, zona: ZonaPenal, dist: number, falta: string, pedido: PenalOpcion) {
+  private resolvePenalty(att: LiveSide, def: LiveSide, min: number, zona: ZonaPenal, dist: number, falta: string, pedido: PenalOpcion, rapido = false) {
     const rng = this.rng;
     this.jugada = null;
     // Desde las 22 propias no hay quien llegue a los palos.
@@ -1591,8 +1599,8 @@ export class LiveMatch {
       return;
     }
     const nueve = nm(this.bySlot(att, 8));
-    if (rng.chance(gana * exito)) {
-      this.push(min, kind, att, `${penal}: ¡${nueve} la juega rápido y agarra mal parado a ${D}!`);
+    if (rng.chance(this.conRapido(gana * exito, choice, zona, rapido))) {
+      this.push(min, kind, att, rapido ? `${penal}: ¡${nueve} la juega al toque y ${D} ni se acomodó!` : `${penal}: ¡${nueve} la juega rápido y agarra mal parado a ${D}!`);
       this.scoreTry(att, def, min, lejos ? 'contra' : zona === 'rival5' ? 'pick' : 'backs');
     } else if (lejos && rng.chance(0.06)) {
       this.push(min, kind, att, `${penal} en sus 22: ${nueve} la juega rápido, pero la pierden cerca de su ingoal...`);
