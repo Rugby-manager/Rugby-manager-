@@ -1072,3 +1072,6 @@ span.fo-j { justify-content: center; }
 
 /* El recuadro de foco en los botones solo aparece si se navega con la tecla Tab (main.tsx pone data-teclado) */
 :root:not([data-teclado]) button:focus-visible { outline: none; }
+/* Dibujo del club: ocupa todo el ancho de la tarjeta */
+.club-dibujo { margin: 0 -16px; }
+.club-dibujo .stadium { border: 0; border-radius: 0; }
