@@ -751,9 +751,9 @@ export class LiveMatch {
     const mio = !att.auto ? att : !def.auto ? def : null;
     if (mio && tipo) {
       const cuando = mio.tactics.preguntar ?? 'importantes';
-      // Bastantes: todo lo que pasa cerca de un ingoal y una parte de lo demás.
-      const suelta = tipo === 'juego' || tipo === 'ruckDef' ? 0.13 : 0.22;
-      const pregunta = cuando === 'nunca' ? false : cuando === 'todas' || ultima ? true : cuando === 'pocas' ? pel.cerca && rng.chance(0.5) : pel.cerca || tipo === 'salida22' || (!att.auto && pel.propio) || rng.chance(suelta);
+      // Bastantes: casi todo lo que pasa cerca de un ingoal y una parte de lo demás (unas 28 veces por partido con salidas y penales).
+      const bastantes = pel.cerca ? (tipo === 'ruckDef' ? 0.5 : 1) : tipo === 'salida22' || (!att.auto && pel.propio) ? 0.5 : 0.1;
+      const pregunta = cuando === 'nunca' ? false : cuando === 'todas' || ultima ? true : cuando === 'pocas' ? pel.cerca && rng.chance(0.5) : rng.chance(bastantes);
       if (pregunta) {
         this.pendiente = pel;
         this.pause = { kind: 'situacion', side: mio.key, tipo, cerca: pel.cerca, propio: pel.propio, ultima: ultima && tipo === 'ataque22', min };
@@ -1043,7 +1043,9 @@ export class LiveMatch {
     const s = this.side(k);
     const min = Math.max(1, this.min);
     const cuando = s.tactics.preguntar ?? 'importantes';
-    if (!s.auto && cuando !== 'nunca' && (cuando !== 'pocas' || this.t >= 65)) {
+    // En una goleada hay una salida tras otra: ahí se usa la que dejaste elegida.
+    const goleada = Math.abs(s.pts - this.other(s).pts) > 30;
+    if (!s.auto && cuando !== 'nunca' && (cuando === 'todas' || (cuando === 'pocas' ? this.t >= 65 : !goleada))) {
       this.pause = { kind: 'salida', side: k, min };
       return true;
     }
