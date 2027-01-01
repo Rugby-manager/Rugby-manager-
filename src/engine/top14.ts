@@ -7,7 +7,8 @@ import { PLANTELES_PAMPEANO } from './pampeano';
 import { assignDorsal, ATTR_KEYS, bestXV, generatePlayer, overall, puedeSerTitular, ratingAs } from './players';
 import type { Rng } from './rng';
 import type { Attrs, Club, GameState, Player, Pos } from './types';
-import { AJUSTE_CASI, AJUSTE_TRAYECTORIA, BANCO_CASI, edadUrba, PLANTELES_URBA, XV_CASI } from './urba';
+import { edadPampeano } from './edadesPampeano';
+import { AJUSTE_CASI, AJUSTE_TRAYECTORIA, BANCO_CASI, edadUrba, type JugadorUrba, PLANTELES_URBA, XV_CASI } from './urba';
 
 export const FECHAS_TOP14 = 26;
 export const CLUBES_TOP14 = 14;
@@ -20,7 +21,7 @@ export function plantelUrba(g: GameState, rng: Rng, club: Club, nuevoId: () => s
   const lista = club.codigo?.startsWith('U-') ? PLANTELES_URBA[clave] : club.codigo?.startsWith('P-') ? PLANTELES_PAMPEANO[clave] : undefined;
   if (!lista) return null;
   for (const [nombre, apellido, pos, pos2, nivel, capitan] of lista) {
-    const p = generatePlayer(rng, nuevoId(), pos, club.reputacion + nivel + rng.normal(0, 2), club.codigo!.startsWith('U-') ? edadUrba(clave, `${nombre} ${apellido}`) : undefined);
+    const p = generatePlayer(rng, nuevoId(), pos, club.reputacion + nivel + rng.normal(0, 2), (club.codigo!.startsWith('U-') ? edadUrba : edadPampeano)(clave, `${nombre} ${apellido}`));
     Object.assign(p, { nombre, apellido, pos2: [...pos2], clubId: club.id });
     if (capitan) {
       p.attrs.liderazgo = Math.max(p.attrs.liderazgo, 88);
@@ -46,10 +47,19 @@ export function plantelUrba(g: GameState, rng: Rng, club: Club, nuevoId: () => s
  * A cada uno le suma las temporadas que lleva jugadas en la partida. No cambia lo que rinde hoy.
  */
 export function corregirEdades(g: GameState) {
+  ponerEdades(g, PLANTELES_URBA, edadUrba);
+}
+
+/** Lo mismo para los del Regional Pampeano. */
+export function corregirEdadesPampeano(g: GameState) {
+  ponerEdades(g, PLANTELES_PAMPEANO, edadPampeano);
+}
+
+function ponerEdades(g: GameState, planteles: Record<string, JugadorUrba[]>, edadDe: typeof edadUrba) {
   const reales = new Map<string, number>();
-  for (const [clave, lista] of Object.entries(PLANTELES_URBA))
+  for (const [clave, lista] of Object.entries(planteles))
     for (const [nombre, apellido, pos] of lista) {
-      const edad = edadUrba(clave, `${nombre} ${apellido}`);
+      const edad = edadDe(clave, `${nombre} ${apellido}`);
       if (edad) reales.set(`${nombre} ${apellido}|${pos}`, edad);
     }
   for (const p of Object.values(g.players)) {
