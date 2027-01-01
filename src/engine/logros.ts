@@ -29,7 +29,7 @@ export const LOGROS: Logro[] = [
   { id: 'campeonA', icono: '🏆', titulo: 'Campeón del Top 14', desc: 'Salí campeón del Top 14.' },
   { id: 'campeonP', icono: '🌾', titulo: 'Rey del Pampeano', desc: 'Salí campeón del Regional Pampeano A.' },
   { id: 'super', icono: '👑', titulo: 'Campeón de campeones', desc: 'Ganá la final entre el campeón del Top 14 y el del Pampeano.' },
-  { id: 'copa', icono: '🏺', titulo: 'Copa del Ñandubay', desc: 'Ganá la Copa del Ñandubay.' },
+  { id: 'copa', icono: '🏺', titulo: 'Copa Juan Manuel Durán', desc: 'Ganá la Copa Juan Manuel Durán.' },
   { id: 'intl', icono: '🌎', titulo: 'Campeón de América', desc: 'Ganá la Copa Cruz del Sur.' },
   { id: 'seven', icono: '🏖️', titulo: 'Rey del Seven', desc: 'Ganá el Seven de Verano.' },
   { id: 'tryman', icono: '👟', titulo: 'Tenés un tryman', desc: 'Que un jugador tuyo haga 12 tries en una temporada.' },

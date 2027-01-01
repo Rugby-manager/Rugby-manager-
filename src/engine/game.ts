@@ -211,7 +211,7 @@ export const divsDe = (g: GameState): DivId[] => (hayByC(g) ? ['A', 'B', 'C', 'P
 export const isLeague = (c: Comp) => c === 'A' || c === 'B' || c === 'C' || c === 'P' || c === 'Q' || c === 'CLA';
 export const COMP_NAME: Record<Comp, string> = {
   A: 'Top 14', B: 'Primera B', C: 'Primera C', SEMI: 'Semifinal', FINAL: 'Final del Top 14', SUPER: 'Final de Campeones',
-  AMISTOSO: 'Amistoso', COPA: 'Copa del Ñandubay', INTL: 'Copa Cruz del Sur',
+  AMISTOSO: 'Amistoso', COPA: 'Copa Juan Manuel Durán', INTL: 'Copa Cruz del Sur',
   CLA: 'Torneo Clasificatorio', P: 'Regional Pampeano A', Q: 'Regional Pampeano B', PSEMI: 'Semifinal del Pampeano', PFINAL: 'Final del Pampeano',
   PROMOP1: 'Reubicación Pampeano A-B (ida)', PROMOP2: 'Reubicación Pampeano A-B (vuelta)',
 };
@@ -1136,6 +1136,17 @@ function rearmarTemporada(g: GameState, rng: Rng) {
   if (g.career && !g.career.despedido) g.career.objetivo = makeObjective(g, g.clubs[g.userClubId]);
 }
 
+/** Cambia un texto por otro en todo lo guardado (noticias, títulos, caja, diario...). */
+function renombrarTextos(o: object, viejo: string, nuevo: string) {
+  const r = o as Record<string, unknown>;
+  for (const k of Object.keys(r)) {
+    const v = r[k];
+    if (typeof v === 'string') {
+      if (v.includes(viejo)) r[k] = v.split(viejo).join(nuevo);
+    } else if (v && typeof v === 'object') renombrarTextos(v, viejo, nuevo);
+  }
+}
+
 /** Actualiza partidas guardadas con versiones anteriores del juego. */
 export function migrate(g: GameState): GameState {
   const orig = g.version ?? 1;
@@ -1528,6 +1539,12 @@ export function migrate(g: GameState): GameState {
     if (!g.career?.despedido) iniciarAcuerdos(g, new Rng((g.rng ^ 0x46464646) >>> 0 || 46));
     addNews(g, '🤝 Más sponsors y convenios', 'Ahora podés tener más de un sponsor, y convenios con clínicas, gimnasios, constructoras, universidades y más. Cuanto mejor anda el equipo, más empresas se acercan. Tu sponsor de hoy sigue igual. Mirá las propuestas en Club > Sponsors.');
     g.version = 46;
+  }
+  if (g.version < 47) {
+    // Luca: la copa ahora se llama Juan Manuel Durán, también en los títulos y noticias ya guardados.
+    renombrarTextos(g, 'Copa del Ñandubay', COPA_NOMBRE);
+    addNews(g, '🏺 La copa cambia de nombre', `Desde ahora se llama ${COPA_NOMBRE}. Los títulos que ya ganaste siguen contando.`);
+    g.version = 47;
   }
   if (g.version < 48) {
     g.version = 48;
