@@ -7,3 +7,6 @@
 @font-face { font-family: 'Barlow'; font-weight: 700; font-display: swap; src: url('@fontsource/barlow/files/barlow-latin-700-normal.woff2') format('woff2'); }
 @font-face { font-family: 'RM Rotulo'; font-weight: 400 700; font-display: swap; size-adjust: 90%; src: url('@fontsource/barlow-condensed/files/barlow-condensed-latin-700-normal.woff2') format('woff2'); }
 @font-face { font-family: 'RM Numeros'; font-weight: 400 700; font-display: swap; size-adjust: 84%; src: url('@fontsource/barlow-condensed/files/barlow-condensed-latin-700-normal.woff2') format('woff2'); }
+/* Íconos del juego: reemplazan a los emojis en todos los textos (ver scripts/iconos.py y iconos/emoji.ts). */
+@font-face { font-family: 'RM Iconos'; font-weight: 100 900; src: url('./iconos/iconos.woff2') format('woff2'); unicode-range: U+E000-E1FF; }
+@font-face { font-family: 'RM Iconos'; font-weight: 100 900; font-style: italic; src: url('./iconos/iconos.woff2') format('woff2'); unicode-range: U+E000-E1FF; }

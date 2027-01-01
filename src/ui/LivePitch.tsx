@@ -1,5 +1,5 @@
 import { CLIMA_ICON, CLIMA_LABEL, type Clima } from '../engine/extras';
-import { ClubJersey } from './common';
+import { ClubJersey, colorFondo } from './common';
 import type { Club, MatchEvent } from '../engine/types';
 
 const SHORT: Partial<Record<MatchEvent['kind'], string>> = {
@@ -20,6 +20,9 @@ const SHORT: Partial<Record<MatchEvent['kind'], string>> = {
   line: 'Al line',
 };
 
+/** La gente en las dos tribunas: x, y y de qué color va. */
+const GENTE = Array.from({ length: 156 }, (_, k) => [3 + (k % 78) * 2.5 + (k % 3) * 0.3, (k < 78 ? 2.6 : 102.6) + (k % 2) * 3.4, (k * 7 + (k >> 2)) % 4] as const);
+
 /** Dónde está la pelota según la jugada (el local ataca hacia la derecha). */
 function ballX(e: MatchEvent | undefined, i: number): number {
   if (!e || e.kind === 'inicio' || e.kind === 'entretiempo') return 50;
@@ -36,17 +39,20 @@ function ballX(e: MatchEvent | undefined, i: number): number {
 
 export function LivePitch({ home, away, cur, index, done, label, clock, clima, clasico }: { home: Club; away: Club; cur?: MatchEvent; index: number; done: boolean; label: string; clock?: number; clima?: Clima; clasico?: boolean }) {
   const m = clock ?? cur?.min ?? 0;
-  const half = done ? 'FINAL' : cur?.kind === 'entretiempo' ? 'ENTRETIEMPO' : m < 40 ? 'PRIMER TIEMPO' : 'SEGUNDO TIEMPO';
+  const half = done ? 'Final' : cur?.kind === 'entretiempo' ? 'Entretiempo' : m < 40 ? 'Primer tiempo' : 'Segundo tiempo';
   const x = ballX(cur, index);
   const y = 30 + ((index * 53) % 40);
   const toastTxt = cur && cur.kind !== 'jugada' ? `${SHORT[cur.kind] ?? ''}${cur.side ? ` · ${(cur.side === 'H' ? home : away).corto}` : ''}` : cur ? cur.text : '';
-  const status = done ? 'FINAL' : cur?.kind === 'entretiempo' ? 'ENTRETIEMPO' : 'EN JUEGO';
+  // Si los dos clubes tienen el mismo color, el ingoal del visitante va con su segundo color.
+  const rgb = (c: string) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+  const parecidos = rgb(home.colores[0]).reduce((t, v, i) => t + Math.abs(v - rgb(away.colores[0])[i]), 0) < 90;
+  const status = done ? 'Terminado' : cur?.kind === 'entretiempo' ? 'Descanso' : 'En juego';
   return (
     <div className="live">
       <div className="live-half">
         {half}
-        {clima && ` · ${CLIMA_ICON[clima]} ${CLIMA_LABEL[clima].toUpperCase()}`}
-        {clasico && ' · 🔥 CLÁSICO'}
+        {clima && ` · ${CLIMA_ICON[clima]} ${CLIMA_LABEL[clima].toLowerCase()}`}
+        {clasico && ' · 🔥 Clásico'}
       </div>
       <div className="live-cards">
         <TeamCard club={home} side="Local" />
@@ -63,46 +69,34 @@ export function LivePitch({ home, away, cur, index, done, label, clock, clima, c
       </div>
       <div className={`live-field ${clima === 'lluvia' ? 'rain' : ''}`}>
         <svg viewBox="0 0 200 110" preserveAspectRatio="none" aria-label={`Cancha. ${label}`} role="img">
-          {/* tribunas */}
-          <rect x="0" y="0" width="200" height="110" fill="#0d1030" />
-          {Array.from({ length: 9 }, (_, k) => (
-            <rect key={`t${k}`} x={20 + k * 18} y="1" width="15" height="7" rx="1" fill="#252a63" />
-          ))}
-          {Array.from({ length: 9 }, (_, k) => (
-            <rect key={`b${k}`} x={20 + k * 18} y="102" width="15" height="7" rx="1" fill="#252a63" />
+          {/* tribunas con gente de los dos clubes */}
+          <rect width="200" height="110" fill="#14171f" />
+          {GENTE.map(([gx, gy, c], k) => (
+            <circle key={k} cx={gx} cy={gy} r="1.15" fill={[gx < 100 ? home.colores[0] : away.colores[0], gx < 100 ? home.colores[1] : away.colores[1], '#e9ecf2', '#8b93a5'][c]} opacity="0.85" />
           ))}
           {/* césped con franjas */}
-          {Array.from({ length: 10 }, (_, k) => (
-            <rect key={`g${k}`} x={10 + k * 18} y="11" width="18" height="88" fill={k % 2 ? '#2a8f45' : '#2f9c4c'} />
+          <rect x="6" y="11" width="188" height="88" rx="3" fill="#2c8a48" />
+          {Array.from({ length: 6 }, (_, k) => (
+            <rect key={k} x={22 + k * 26} y="11" width="13" height="88" fill="#329651" />
           ))}
-          {/* ingoals */}
-          <rect x="10" y="11" width="12" height="88" fill="#26803e" />
-          <rect x="178" y="11" width="12" height="88" fill="#26803e" />
-          <g stroke="#fff" strokeWidth="0.8" fill="none">
-            <rect x="10" y="11" width="180" height="88" />
-            <line x1="22" y1="11" x2="22" y2="99" strokeWidth="1.2" />
-            <line x1="178" y1="11" x2="178" y2="99" strokeWidth="1.2" />
-            <line x1="100" y1="11" x2="100" y2="99" strokeWidth="1.1" />
-            <line x1="57" y1="11" x2="57" y2="99" />
-            <line x1="143" y1="11" x2="143" y2="99" />
-            <line x1="86" y1="11" x2="86" y2="99" strokeDasharray="3 3" />
-            <line x1="114" y1="11" x2="114" y2="99" strokeDasharray="3 3" />
-            <line x1="27" y1="11" x2="27" y2="99" strokeDasharray="2 4" />
-            <line x1="173" y1="11" x2="173" y2="99" strokeDasharray="2 4" />
+          {/* ingoals con el color de cada uno */}
+          <path d="M9 11 H22 V99 H9 Q6 99 6 96 V14 Q6 11 9 11 Z" fill={colorFondo(home.colores[0])} />
+          <path d="M178 11 H191 Q194 11 194 14 V96 Q194 99 191 99 H178 Z" fill={colorFondo(away.colores[parecidos ? 1 : 0])} />
+          <g stroke="#fff" strokeWidth="0.7" fill="none" opacity="0.9">
+            <path d="M22 11 V99 M178 11 V99 M100 11 V99 M57 11 V99 M143 11 V99" />
+            <path d="M84 11 V99 M116 11 V99" strokeDasharray="4 4" opacity="0.7" />
+            <path d="M30 11 V99 M170 11 V99" strokeDasharray="2 6" opacity="0.6" />
+            <path d="M22 20 H178 M22 90 H178" strokeDasharray="2 8" opacity="0.5" />
           </g>
-          {/* palos (H) vistos de arriba */}
-          <g stroke="#fff" strokeWidth="1.6">
-            <line x1="22" y1="50" x2="22" y2="60" />
-            <line x1="178" y1="50" x2="178" y2="60" />
-          </g>
-          <g fill="#fff">
-            <circle cx="22" cy="50" r="1.4" />
-            <circle cx="22" cy="60" r="1.4" />
-            <circle cx="178" cy="50" r="1.4" />
-            <circle cx="178" cy="60" r="1.4" />
-          </g>
-          <text x="61" y="96" fill="#fff" fontSize="5" fontFamily="'RM Rotulo', sans-serif" opacity="0.8">22</text>
-          <text x="134" y="96" fill="#fff" fontSize="5" fontFamily="'RM Rotulo', sans-serif" opacity="0.8">22</text>
+          {/* palos, con su sombra */}
+          {[22, 178].map((px) => (
+            <g key={px} strokeLinecap="round">
+              <path d={`M${px + 1.2} 49 V63`} stroke="#000" strokeOpacity="0.25" strokeWidth="2.4" />
+              <path d={`M${px} 48 V62`} stroke="#fff" strokeWidth="1.8" />
+              <circle cx={px} cy="48" r="1.9" fill="#fff" />
+              <circle cx={px} cy="62" r="1.9" fill="#fff" />
+            </g>
+          ))}
         </svg>
         <div className="live-ball" style={{ left: `${5 + x * 0.9}%`, top: `${y}%` }} aria-hidden="true" />
         {toastTxt && <div className="live-toast">{toastTxt}</div>}

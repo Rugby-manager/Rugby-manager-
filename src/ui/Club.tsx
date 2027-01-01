@@ -7,7 +7,7 @@ import {
 } from '../engine/club';
 import { isLeague, userFixture } from '../engine/game';
 import { ANIO, formatMoney, porAnio } from './common';
-import { IcoBanco, IcoCaja, IcoContrato, IcoEntrada, IcoEstadio, IcoMerch, IcoPelota, IcoSilbato } from './icons';
+import { IcoBanco, IcoCaja, IcoEntrada, IcoEstadio, IcoJuveniles, IcoMerch, IcoSilbato, IcoSponsor } from './icons';
 import { Juveniles } from './Cantera';
 import { ICH, descuentoObras, ichSponsor } from '../engine/convenios';
 import { Banco } from './Banco';
@@ -31,8 +31,8 @@ const SECS: { v: Sec; l: string; i: JSX.Element }[] = [
   { v: 'entradas', l: 'Entradas', i: <IcoEntrada size={28} /> },
   { v: 'estadio', l: 'Ampliación', i: <IcoEstadio size={28} /> },
   { v: 'empleados', l: 'Empleados', i: <IcoSilbato size={28} /> },
-  { v: 'sponsor', l: 'Sponsors', i: <IcoContrato size={28} /> },
-  { v: 'juveniles', l: 'Juveniles', i: <IcoPelota size={28} /> },
+  { v: 'sponsor', l: 'Sponsors', i: <IcoSponsor size={28} /> },
+  { v: 'juveniles', l: 'Juveniles', i: <IcoJuveniles size={28} /> },
   { v: 'merch', l: 'Merchandising', i: <IcoMerch size={28} /> },
 ];
 

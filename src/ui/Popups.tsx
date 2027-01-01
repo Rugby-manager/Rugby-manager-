@@ -34,87 +34,81 @@ function hash(s: string) {
   return h;
 }
 
-const claro = (hex: string) => {
-  const n = parseInt(hex.slice(1), 16);
-  return ((n >> 16) & 255) * 0.299 + ((n >> 8) & 255) * 0.587 + (n & 255) * 0.114 > 150;
-};
-
 /** Escudo del club: sus colores, una banda y sus iniciales. Dibujo propio. */
 export function Escudo({ club, size = 48 }: { club: Club; size?: number }) {
   const [a, b] = club.colores;
   const id = `esc${club.id}`;
   const forma = hash(club.codigo ?? club.id) % 3;
-  const txt = claro(a) ? '#111' : '#fff';
+  const dentro = 'M10 9 H50 Q52 9 52 11 V34 C52 47 41 56.5 30 62 C19 56.5 8 47 8 34 V11 Q8 9 10 9 Z';
   return (
     <svg width={size} height={size * 1.15} viewBox="0 0 60 69" aria-label={`Escudo de ${club.nombre}`}>
       <defs>
         <clipPath id={id}>
-          <path d="M6 6 H54 V34 C54 50 42 60 30 66 C18 60 6 50 6 34 Z" />
+          <path d={dentro} />
         </clipPath>
+        <linearGradient id={`${id}-l`} x2="1">
+          <stop offset="0.5" stopColor="#fff" stopOpacity="0.14" />
+          <stop offset="0.5" stopColor="#000" stopOpacity="0.1" />
+        </linearGradient>
       </defs>
+      <path d="M9 3 H51 Q58 3 58 10 V34 C58 51 44 61.5 30 68 C16 61.5 2 51 2 34 V10 Q2 3 9 3 Z" fill="#fff" />
       <g clipPath={`url(#${id})`}>
         <rect width="60" height="69" fill={a} />
-        {forma === 0 && <path d="M0 40 L60 18 L60 30 L0 52 Z" fill={b} />}
-        {forma === 1 && <rect x="22" width="16" height="69" fill={b} />}
-        {forma === 2 && (
-          <>
-            <rect x="30" width="30" height="33" fill={b} />
-            <rect y="33" width="30" height="36" fill={b} />
-          </>
-        )}
-        <rect y="6" width="60" height="14" fill="#0009" />
+        {forma === 0 && <path d="M0 53 L60 31 V43 L0 65 Z" fill={b} />}
+        {forma === 1 && <path d="M0 44 H60 V69 H0 Z" fill={b} />}
+        {forma === 2 && <path d="M30 24 H60 V45 H30 Z M0 45 H30 V69 H0 Z" fill={b} />}
+        <rect width="60" height="69" fill={`url(#${id}-l)`} />
+        <rect width="60" height="26" fill="#14171f" />
       </g>
-      <path d="M6 6 H54 V34 C54 50 42 60 30 66 C18 60 6 50 6 34 Z" fill="none" stroke="#000" strokeWidth="3" />
-      <path d="M9 9 H51 V34 C51 48 41 57 30 62 C19 57 9 48 9 34 Z" fill="none" stroke="#ffd34d" strokeWidth="1.2" />
-      <text x="30" y="17.5" textAnchor="middle" fontFamily="'RM Rotulo', sans-serif" fontSize="11" fill="#ffd34d" letterSpacing="1">
+      <text x="30" y="22.2" textAnchor="middle" fontFamily="Kanit, 'Arial Black', sans-serif" fontStyle="italic" fontWeight="800" fontSize="13" fill="#fff" {...(club.corto.length > 4 ? { textLength: 38, lengthAdjust: 'spacingAndGlyphs' } : {})}>
         {club.corto}
       </text>
-      <ellipse cx="30" cy="40" rx="9" ry="5.5" fill="#7a3b14" stroke="#000" strokeWidth="1.2" transform="rotate(-25 30 40)" />
-      <path d="M25 41.5 L35 38.5" stroke="#fff" strokeWidth="1" />
-      <text
-        x="30"
-        y="56"
-        textAnchor="middle"
-        fontFamily="'RM Rotulo', sans-serif"
-        fontSize="7.5"
-        fill={txt}
-        opacity="0.9"
-        {...((club.ciudad?.length ?? 0) > 7 ? { textLength: 30, lengthAdjust: 'spacingAndGlyphs' } : {})}
-      >
-        {club.ciudad?.toUpperCase()}
-      </text>
+      <g transform="rotate(-38 30 42.5)">
+        <ellipse cx="30" cy="42.5" rx="12.4" ry="8" fill="#14171f" />
+        <ellipse cx="30" cy="42.5" rx="10.6" ry="6.3" fill="#fff" />
+        <path d="M25.5 42.5 H34.5 M27.5 40.7 V44.3 M30 40.7 V44.3 M32.5 40.7 V44.3" stroke="#14171f" strokeWidth="1.1" strokeLinecap="round" />
+      </g>
     </svg>
   );
 }
 
-/** La carita del DT: tono de piel, pelo y bigote salen del nombre. Dibujo propio. */
+/** La carita del DT: tono de piel, pelo y bigote salen del nombre; la ropa es del club. Dibujo propio. */
 export function Avatar({ nombre, size = 56 }: { nombre: string; size?: number }) {
   const h = hash(nombre || 'DT');
-  const piel = ['#f3d2b3', '#e8b98f', '#c98d5e', '#a8693f', '#7a4a2a'][h % 5];
-  const pelo = ['#2a1a10', '#5a3a1a', '#8a5a2a', '#c9a15a', '#555', '#ddd'][(h >> 3) % 6];
+  const [piel, sombra] = [['#f3d2b3', '#e0b692'], ['#e8b98f', '#d19d70'], ['#c98d5e', '#b07647'], ['#a8693f', '#8f5530'], ['#7a4a2a', '#643a1f']][h % 5];
+  const pelo = ['#2a1a10', '#5a3a1a', '#7a4d22', '#b98d48', '#4a4d55', '#c9ccd3'][(h >> 3) % 6];
   const pelado = (h >> 6) % 5 === 0;
   const bigote = (h >> 8) % 3 === 0;
   const barba = (h >> 10) % 4 === 0;
   const lentes = (h >> 12) % 4 === 0;
+  const id = `av${h % 9999}-${size}`;
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
-      <rect width="64" height="64" rx="8" fill="#1b2366" />
-      <path d="M8 64 C10 50 20 46 32 46 C44 46 54 50 56 64 Z" fill="#1f7a3a" stroke="#000" strokeWidth="2" />
-      <path d="M26 46 L32 54 L38 46" fill="#fff" stroke="#000" strokeWidth="1.5" />
-      <ellipse cx="32" cy="30" rx="14" ry="16" fill={piel} stroke="#000" strokeWidth="2" />
-      {!pelado && <path d="M18 27 C18 14 46 12 46 27 C44 20 38 18 32 19 C26 18 20 20 18 27 Z" fill={pelo} stroke="#000" strokeWidth="1.5" />}
-      {barba && <path d="M19 34 C21 46 43 46 45 34 C42 42 22 42 19 34 Z" fill={pelo} opacity="0.85" />}
-      <circle cx="26" cy="30" r="2" fill="#000" />
-      <circle cx="38" cy="30" r="2" fill="#000" />
-      {lentes && (
-        <g fill="none" stroke="#000" strokeWidth="1.5">
-          <circle cx="26" cy="30" r="5" />
-          <circle cx="38" cy="30" r="5" />
-          <path d="M31 30 H33" />
-        </g>
-      )}
-      {bigote && <path d="M25 38 C28 36 36 36 39 38 C36 39 28 39 25 38 Z" fill={pelo} stroke="#000" strokeWidth="0.8" />}
-      <path d="M28 41 C30 42.5 34 42.5 36 41" stroke="#000" strokeWidth="1.5" fill="none" />
+      <clipPath id={id}>
+        <rect width="64" height="64" rx="18" />
+      </clipPath>
+      <g clipPath={`url(#${id})`}>
+        <rect width="64" height="64" style={{ fill: 'color-mix(in srgb, var(--club) 45%, #fff)' }} />
+        <circle cx="50" cy="10" r="26" fill="#fff" opacity="0.16" />
+        {/* campera del club con cuello */}
+        <path d="M6 66 C6 53 17 48.5 32 48.5 C47 48.5 58 53 58 66 Z" style={{ fill: 'var(--club)' }} />
+        <path d="M32 48.5 C47 48.5 58 53 58 66 H32 Z" fill="#000" opacity="0.13" />
+        <path d="M25 41 H39 V50 C39 54.5 25 54.5 25 50 Z" fill={sombra} />
+        <path d="M21.5 49.5 L26 46.5 L32 55 L38 46.5 L42.5 49.5 L35 60 L32 56.5 L29 60 Z" fill="#fff" />
+        {/* cabeza */}
+        <ellipse cx="18.6" cy="31" rx="3" ry="4" fill={sombra} />
+        <ellipse cx="45.4" cy="31" rx="3" ry="4" fill={sombra} />
+        <path d="M19 27 C19 15 45 15 45 27 V32 C45 41 38.5 46.5 32 46.5 C25.5 46.5 19 41 19 32 Z" fill={piel} />
+        {barba && <path d="M19 31 C21 36 24 36.5 27 35.5 C30 34.6 34 34.6 37 35.5 C40 36.5 43 36 45 31 V33 C45 42.5 38.5 48 32 48 C25.5 48 19 42.5 19 33 Z" fill={pelo} />}
+        {!pelado && <path d="M18 29 C15.5 13 24 9 33 9.5 C44 10 48.5 17 46 29 C44.5 24 43 21.5 40 20.5 C34 22 27 21.5 23.5 20 C20.5 22 19.5 25 18 29 Z" fill={pelo} />}
+        <path d="M23.6 27 C25 25.9 27 25.9 28.4 26.8 M35.6 26.8 C37 25.9 39 25.9 40.4 27" stroke={pelado ? sombra : pelo} strokeWidth="1.7" strokeLinecap="round" fill="none" />
+        <circle cx="26.2" cy="31" r="1.7" fill="#1d1a1a" />
+        <circle cx="37.8" cy="31" r="1.7" fill="#1d1a1a" />
+        <path d="M32 31.5 V35.5" stroke={sombra} strokeWidth="2" strokeLinecap="round" />
+        {lentes && <path d="M21.6 31 a4.6 4.6 0 1 0 9.2 0 a4.6 4.6 0 1 0 -9.2 0 M33.2 31 a4.6 4.6 0 1 0 9.2 0 a4.6 4.6 0 1 0 -9.2 0 M30.8 30.5 H33.2" fill="none" stroke="#23262f" strokeWidth="1.4" />}
+        {bigote && <path d="M25.5 39.4 C27 36.4 30.5 36.4 32 37.8 C33.5 36.4 37 36.4 38.5 39.4 C36 40 33.5 39.8 32 39.2 C30.5 39.8 28 40 25.5 39.4 Z" fill={pelo} />}
+        <path d="M28.5 41.4 C30.4 43 33.6 43 35.5 41.4" stroke={barba ? '#fff' : '#8a3b2c'} strokeWidth="1.6" strokeLinecap="round" fill="none" />
+      </g>
     </svg>
   );
 }
@@ -154,7 +148,6 @@ interface Opcion {
 interface Evento {
   key: string;
   banda: string;
-  color: string;
   icono: string;
   titulo: string;
   club?: Club;
@@ -174,7 +167,6 @@ function eventos(g: GameState): Evento[] {
     out.push({
       key: `logro-${l.id}`,
       banda: 'Logro desbloqueado',
-      color: '#b8860b',
       icono: info.icono,
       titulo: info.titulo,
       texto: info.desc,
@@ -191,7 +183,6 @@ function eventos(g: GameState): Evento[] {
         key: `dt-${o.clubId}-${o.fecha}-si`,
         plantelDe: o.clubId,
         banda: 'Te vas a otro club',
-        color: '#1d8f3d',
         icono: '🤝',
         titulo: `¿Seguro que dejás ${yo.nombre}?`,
         club,
@@ -213,7 +204,6 @@ function eventos(g: GameState): Evento[] {
       key: `dt-${o.clubId}-${o.fecha}`,
       plantelDe: o.clubId,
       banda: 'Oferta para vos',
-      color: '#1d8f3d',
       icono: '🤝',
       titulo: `${club.nombre} te quiere como entrenador`,
       club,
@@ -241,7 +231,6 @@ function eventos(g: GameState): Evento[] {
     out.push({
       key: `puma-${j.id}`,
       banda: 'Vuelve un Puma',
-      color: '#3f8fc4',
       icono: '🇦🇷',
       titulo: `¡${j.apellido} volvió a ${yo.nombre}!`,
       club: yo,
@@ -270,7 +259,6 @@ function eventos(g: GameState): Evento[] {
       out.push({
         key: `oferta-${o.id}`,
         banda: 'Pedido de préstamo',
-        color: '#0f7c8c',
         icono: '🔁',
         titulo: `Piden a ${p.apellido} cedido`,
         club,
@@ -291,7 +279,6 @@ function eventos(g: GameState): Evento[] {
     out.push({
       key: `oferta-${o.id}`,
       banda: o.exterior ? 'Oferta del exterior' : 'Oferta por un jugador',
-      color: '#1f4fa3',
       icono: '✉️',
       titulo: `Quieren a ${p.apellido}`,
       club: o.exterior ? undefined : g.clubs[o.clubId],
@@ -322,7 +309,6 @@ function eventos(g: GameState): Evento[] {
     out.push({
       key: `contrato-${p.id}-${g.temporada}`,
       banda: 'Se termina su compromiso',
-      color: '#ee8a12',
       icono: '📄',
       titulo: `${p.nombre} ${p.apellido}`,
       club: yo,
@@ -354,7 +340,6 @@ function eventos(g: GameState): Evento[] {
     out.push({
       key: `vest-${g.vestuario.id}`,
       banda: g.vestuario.tipo === 'periodista' ? 'Salió en el diario' : 'Vestuario',
-      color: '#7b3fb5',
       icono: g.vestuario.tipo === 'periodista' ? '📰' : '🗣',
       titulo: d.titulo,
       club: yo,
@@ -367,7 +352,6 @@ function eventos(g: GameState): Evento[] {
     out.push({
       key: g.vida.evento.id,
       banda: d.banda,
-      color: '#0f7c8c',
       icono: d.icono,
       titulo: d.titulo,
       club: yo,
@@ -379,7 +363,6 @@ function eventos(g: GameState): Evento[] {
     out.push({
       key: `papelon-${g.papelon.fixtureId}`,
       banda: 'Papelón de la hinchada',
-      color: '#a32020',
       icono: '😳',
       titulo: g.papelon.titulo,
       club: yo,
@@ -398,7 +381,6 @@ function eventos(g: GameState): Evento[] {
     out.push({
       key: `hotel-${fh.id}`,
       banda: 'Partido importante',
-      color: '#b8860b',
       icono: '🏨',
       titulo: `¿Concentramos en el hotel ${HOTEL_NOMBRE}?`,
       club: rival,
@@ -421,7 +403,6 @@ function eventos(g: GameState): Evento[] {
     out.push({
       key: `grandes-${g.temporada}`,
       banda: 'Campeón del Top 14',
-      color: '#b8860b',
       icono: '🏆',
       titulo: 'Las empresas más grandes quieren tu camiseta',
       club: yo,
@@ -443,7 +424,6 @@ function eventos(g: GameState): Evento[] {
     out.push({
       key: 'cambio-sponsor',
       banda: 'Sponsor de la camiseta',
-      color: '#1d8f3d',
       icono: cs.oferta.grande ? '🏆' : '🍔',
       titulo: `${cs.oferta.nombre} quiere tu camiseta`,
       club: yo,
@@ -463,7 +443,6 @@ function eventos(g: GameState): Evento[] {
     out.push({
       key: `acuerdo-${os[0].id}`,
       banda: conv ? 'Propuesta de convenio' : 'Otro sponsor',
-      color: '#1d8f3d',
       icono: '🤝',
       titulo: conv ? (os[0].mejora ? 'Te mejoran un convenio' : 'Quieren hacer un convenio con el club') : `Quieren tu ${nombreLugar(os[0].sponsor!.lugar).toLowerCase()}`,
       club: yo,
@@ -485,7 +464,6 @@ function eventos(g: GameState): Evento[] {
     out.push({
       key: `aliento-${fa.id}`,
       banda: 'Se viene el clásico',
-      color: '#c0392b',
       icono: '📣',
       titulo: `La hinchada pide una mano contra ${rival.nombre}`,
       club: rival,
@@ -507,7 +485,6 @@ function eventos(g: GameState): Evento[] {
     out.push({
       key: `prensa-${fp.id}`,
       banda: isDerby(g.clubs[fp.home], g.clubs[fp.away]) ? 'Clásico · Conferencia' : 'Conferencia de prensa',
-      color: '#c0392b',
       icono: '🎤',
       titulo: `Antes de jugar con ${rival.nombre}`,
       club: rival,
@@ -522,7 +499,6 @@ function eventos(g: GameState): Evento[] {
     out.push({
       key: `tercer-${ft.id}`,
       banda: 'Tercer tiempo',
-      color: '#8a4a1a',
       icono: '🍖',
       titulo: `${g.clubs[ft.home].corto} ${r.ptsH} - ${r.ptsA} ${g.clubs[ft.away].corto}`,
       club: rival,
@@ -539,7 +515,6 @@ function eventos(g: GameState): Evento[] {
     out.push({
       key: `seven-${g.temporada}`,
       banda: 'Invitación',
-      color: '#0f7c8c',
       icono: '🏖️',
       titulo: SEVEN_NOMBRE,
       club: yo,
@@ -562,7 +537,6 @@ function eventos(g: GameState): Evento[] {
     out.push({
       key: `idolo-${i.id}`,
       banda: 'Colgó los botines',
-      color: '#b8860b',
       icono: '👴',
       titulo: i.nombre,
       club: yo,
@@ -591,7 +565,6 @@ function eventos(g: GameState): Evento[] {
       out.push({
         key: `eleccion-${g.temporada}`,
         banda: 'Elecciones en el club',
-        color: '#1f4fa3',
         icono: '🗳',
         titulo: '¿A quién apoyás?',
         club: yo,
@@ -616,7 +589,6 @@ function eventos(g: GameState): Evento[] {
     out.push({
       key: `gira-${gi.temporada}`,
       banda: 'Gira de verano',
-      color: '#0f7c8c',
       icono: '✈️',
       titulo: `Volvieron de ${gi.destino}`,
       club: yo,
@@ -648,18 +620,15 @@ export function PopupEventos() {
   if (viendo) return <VerPlantel g={g} clubId={viendo} onClose={() => setViendo(null)} />;
   return (
     <div className="pop-bg">
-      <div className="pop" role="dialog" aria-modal="true" style={{ borderColor: actual.color }}>
-        <div className="pop-banda" style={{ background: `linear-gradient(90deg, transparent, ${actual.color})` }}>
-          {actual.banda}
-        </div>
-        <div className="pop-tit">
-          <span>{actual.icono}</span> {actual.titulo}
-        </div>
-        {actual.club && (
-          <div className="pop-esc">
-            <Escudo club={actual.club} size={64} />
+      <div className="pop" role="dialog" aria-modal="true">
+        <div className="pop-hd">
+          <span className="pop-banda">{actual.banda}</span>
+          <div className="pop-dib">
+            {actual.club && <Escudo club={actual.club} size={66} />}
+            <span className="pop-ico" aria-hidden="true">{actual.icono}</span>
           </div>
-        )}
+        </div>
+        <h3 className="pop-tit">{actual.titulo}</h3>
         {resultado ? (
           <>
             <p className="pop-txt">{resultado.texto}</p>

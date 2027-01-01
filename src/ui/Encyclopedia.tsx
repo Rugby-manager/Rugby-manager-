@@ -15,40 +15,30 @@ import { RECORD_LABEL, SELECCION, convocatoria, rivalOf, type RecordKey } from '
 
 type Sec = 'campeones' | 'clubes' | 'jugadores' | 'records' | 'seleccion' | 'premios' | 'logros' | 'fama';
 
+const SECS: { v: Sec; l: string; i: string }[] = [
+  { v: 'campeones', l: 'Campeones', i: '🏺' },
+  { v: 'clubes', l: 'Clubes', i: '🛡' },
+  { v: 'jugadores', l: 'Jugadores', i: '👕' },
+  { v: 'records', l: 'Récords', i: '📈' },
+  { v: 'premios', l: 'Premios', i: '🥈' },
+  { v: 'seleccion', l: 'Selección', i: '🌎' },
+  { v: 'logros', l: 'Logros', i: '🎯' },
+  { v: 'fama', l: 'Leyendas', i: '🧓' },
+];
+
 export function EncycloScreen() {
   const [sec, setSec] = useState<Sec>('campeones');
   return (
     <>
       <h2>Enciclopedia</h2>
-      <Seg
-        label="Sección"
-        value={sec}
-        onChange={setSec}
-        options={[
-          { v: 'campeones', l: 'Campeones' },
-          { v: 'clubes', l: 'Clubes' },
-          { v: 'jugadores', l: 'Jugadores' },
-        ]}
-      />
-      <Seg
-        label="Más"
-        value={sec}
-        onChange={setSec}
-        options={[
-          { v: 'records', l: 'Récords' },
-          { v: 'premios', l: 'Premios' },
-          { v: 'seleccion', l: 'Selección' },
-        ]}
-      />
-      <Seg
-        label="Tuyo"
-        value={sec}
-        onChange={setSec}
-        options={[
-          { v: 'logros', l: 'Logros' },
-          { v: 'fama', l: 'Salón de la Fama' },
-        ]}
-      />
+      <div className="clubnav" role="tablist" aria-label="Sección">
+        {SECS.map((x) => (
+          <button key={x.v} role="tab" aria-selected={sec === x.v} onClick={() => setSec(x.v)}>
+            <span className="ico">{x.i}</span>
+            <span>{x.l}</span>
+          </button>
+        ))}
+      </div>
       {sec === 'campeones' && <Campeones />}
       {sec === 'clubes' && <Clubes />}
       {sec === 'jugadores' && <Jugadores />}

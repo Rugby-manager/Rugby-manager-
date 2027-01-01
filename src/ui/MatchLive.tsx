@@ -246,7 +246,7 @@ export function LiveMatchScreen({ live, fixture, report, onFinish, onDone }: { l
       {!done && !pause && (
         <div className="grid3">
           <button className={`btn ${stopped ? 'primary' : ''}`} onClick={() => setStopped(!stopped)}>
-            {stopped ? '▶ Seguir' : '❚❚ Pausa'}
+            {stopped ? '▶ Seguir' : '⏸ Pausa'}
           </button>
           <button className="btn" onClick={() => setSpeed(speed === 1 ? 3 : speed === 3 ? 8 : 1)}>
             Velocidad x{speed}
