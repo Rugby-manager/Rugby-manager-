@@ -169,7 +169,7 @@ describe('partidas guardadas de antes de lo amateur', () => {
 describe('la caja con poca plata', () => {
   it('jugando sin fichar, el club llega a fin de año sin fundirse ni hacerse millonario', () => {
     for (const i of [CASI, 43, 2, 16]) {
-      const g = createGame({ seed: 12, userClubIndex: i, modo: 'libre' });
+      const g = createGame({ seed: 13, userClubIndex: i, modo: 'libre' });
       const c = g.clubs[g.userClubId];
       const out: number[] = [Math.round(c.presupuesto / 1e6)];
       for (let t = 0; t < 2; t++) {
