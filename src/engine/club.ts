@@ -54,7 +54,7 @@ export const INST: Record<InstKey, InstInfo> = {
     costo: (n) => 4_000_000 * n,
     fechas: 3,
     mant: 30_000,
-    efecto: 'Asado y bebida después de cada partido de local: deja plata por cada persona que va a la cancha y suma socios.',
+    efecto: 'Cada nivel te deja hacer un tercer tiempo más grande cuando jugás de local. Además deja plata por cada persona que va a la cancha y suma socios.',
   },
   bolsa: {
     nombre: 'Bolsa de trabajo',
