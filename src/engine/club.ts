@@ -1,6 +1,6 @@
 import { categoria } from './regional';
 import { isDerby } from './extras';
-import { AHORRO_COMIDAS, COCINA, EFECTO, ICH, ICH_SPONSOR, ahorroFechas, comidaGratis, descuentoObras, nivelConvenio } from './convenios';
+import { AHORRO_COMIDAS, COCINA, EFECTO, ICH, ICH_SPONSOR, KAMPA, ahorroFechas, comidaGratis, descuentoObras, nivelConvenio, textoKampa } from './convenios';
 import { TEXTO_SALUD, nombreObraSocial } from './acuerdos';
 import { factorSponsor, sociosPrestigio } from './prestigio';
 import { Rng, clamp } from './rng';
@@ -513,8 +513,12 @@ export function sponsorOffers(rep: number, rng: Rng, club?: Club, renuevaSalud?:
     // Hollyfood siempre está entre las opciones.
     ofertaCocina(r(base * PARTE_COCINA)),
     ...(club ? [ofertaICH(club, base, rng)] : []),
+    ofertaKampa(base),
   ];
 }
+
+/** Kampa siempre se ofrece: menos plata, pero el plantel come sano y llega mejor físicamente. */
+export const ofertaKampa = (base: number): SponsorDeal => ({ nombre: KAMPA, tipo: 'fijo', fijo: Math.round((base * 0.4) / 100_000) * 100_000, porVictoria: 0, extra: { tipo: 'sano', texto: textoKampa(2) } });
 
 /** ICH siempre se ofrece de sponsor: pone poca plata, pero abarata todas las obras y hace una gratis si no vale más que la camiseta. */
 export function ofertaICH(c: Club, base: number, rng: Rng): SponsorDeal {
@@ -578,7 +582,7 @@ export function pierdeSponsor(c: Club): string {
   const t = s.extra?.tipo;
   return [
     s.porVictoria ? 'el premio por cada partido ganado' : '',
-    t === 'sueldos' ? 'los sueldos de los empleados pagos' : t === 'titulo' ? 'el premio por salir campeón' : t === 'salud' ? 'la obra social gratis' : t === 'obra' && s.nombre === ICH ? 'el descuento en las obras' : '',
+    t === 'sueldos' ? 'los sueldos de los empleados pagos' : t === 'titulo' ? 'el premio por salir campeón' : t === 'salud' ? 'la obra social gratis' : t === 'obra' && s.nombre === ICH ? 'el descuento en las obras' : t === 'sano' ? 'la comida saludable' : '',
   ].filter(Boolean).join(' y ');
 }
 

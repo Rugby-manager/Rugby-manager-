@@ -43,14 +43,14 @@ import { INTL_NOMBRE, INTL_PREMIO, avanzarIntl, elegirRivales, fixturesGrupo } f
 import { rematarCamisetas, renovarMarca, venderMerch } from './merch';
 import { asistencia, cobrarTemporada, pasarAAmateur, initClubBusiness, saldarGastos, ofrecerCocina, signSponsor, sponsorOffers, weeklyFinances } from './club';
 import { cobrarCuotasBanco } from './banco';
-import { acuerdosTrasPartido, iniciarAcuerdos, nuevaTemporadaAcuerdos, presentarICH, vencerGracia } from './acuerdos';
-import { EFECTO, ICH, nivelConvenio, nivelGimnasio } from './convenios';
+import { acuerdosTrasPartido, iniciarAcuerdos, nuevaTemporadaAcuerdos, presentarICH, presentarKampa, vencerGracia } from './acuerdos';
+import { EFECTO, ICH, SANO, nivelConvenio, nivelGimnasio, nivelKampa } from './convenios';
 import { afterUserMatch, closeCareerSeason, generarPropuesta, makeObjective, newCareer, startCareerSeason } from './career';
 import type {
   Club, Comp, DivId, Fixture, GameState, MatchResult, Player, Pos, SeasonRecord, StandingRow, Tactics,
 } from './types';
 
-export const SAVE_VERSION = 49;
+export const SAVE_VERSION = 50;
 /** Cuántas fechas tiene la liga esta temporada (26 con el Top 14; las temporadas viejas, 18). */
 export const fechasLiga = (g: Pick<GameState, 'fechas'>) => g.fechas ?? 18;
 /** La última ronda del año: la Final de Campeones (o las finales, si en esa temporada no se jugó el Pampeano). */
@@ -557,7 +557,7 @@ function weeklyRecovery(g: GameState, played: Fixture[], rng: Rng) {
     // El kinesiólogo acelera la recuperación.
     if (p.lesion > 1 && club && rng.chance(0.18 * (club.staff?.kinesiologo ?? 0))) p.lesion--;
     if (p.lesion > 1 && nivelConvenio(club, 'clinica') && rng.chance(EFECTO.clinicaCura[nivelConvenio(club, 'clinica')])) p.lesion--;
-    const extra = club ? ENERGIA_ENTRENO[club.entrenamiento.intensidad] + 2.5 * (club.staff?.nutricionista ?? 0) + 1.5 * nivelGimnasio(club) + nivelConvenio(club, 'micros') : 10;
+    const extra = club ? ENERGIA_ENTRENO[club.entrenamiento.intensidad] + 2.5 * (club.staff?.nutricionista ?? 0) + 1.5 * nivelGimnasio(club) + SANO.energia[nivelKampa(club)] + nivelConvenio(club, 'micros') : 10;
     p.energia = Math.round(clamp(p.energia + (playedIds.has(p.id) ? 20 : 26) + extra, 0, 100));
   }
 }
@@ -1556,6 +1556,12 @@ export function migrate(g: GameState): GameState {
     presentarICH(g, new Rng((g.rng ^ 0x49494949) >>> 0 || 49));
     addNews(g, '🏗️ ICH, la constructora del club', 'Desde ahora ICH hace todas las obras. Si es tu sponsor o firmás un convenio, las obras te salen más baratas y alguna puede ser gratis.');
     g.version = 49;
+  }
+  if (g.version < 50) {
+    // Luca: Kampa, sponsor de comida saludable.
+    presentarKampa(g, new Rng((g.rng ^ 0x50505050) >>> 0 || 50));
+    addNews(g, '🥗 Kampa quiere ser sponsor', 'Trae comida saludable: con ellos el plantel recupera más energía, se cansa menos, se lesiona menos y mejora el físico. Se ofrece en Club > Sponsors.');
+    g.version = 50;
   }
   // Luca: los pilares son izquierdos o derechos (no cambia nada si ya tienen lado).
   if (ponerLados(g)) addNews(g, '💪 Pilares izquierdos y derechos', 'Cada pilar ahora tiene su lado: el izquierdo usa la 1 y el derecho la 3. Del otro lado rinden menos. Algunos juegan de los dos lados y valen más. Además, los pilares se cansan más que el resto: conviene cambiarlos en el segundo tiempo.');

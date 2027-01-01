@@ -1,4 +1,4 @@
-import { EFECTO, nivelConvenio } from './convenios';
+import { EFECTO, SANO, TOPE_CANSANCIO, nivelConvenio, nivelKampa } from './convenios';
 import { Rng, clamp } from './rng';
 import { SHIRT_POS, actitudMult, condition, encaje, CANSANCIO_PILAR, ratingAs, isForward, benchOf, lesionNombre } from './players';
 import { captainOf, type Charla, type Clima } from './extras';
@@ -672,7 +672,7 @@ export class LiveMatch {
       s.xv.forEach((p, i) => {
         if (!p || s.rojas.includes(i)) return;
         this.mins.set(p.id, (this.mins.get(p.id) ?? 0) + dt);
-        const nutri = 1 - 0.05 * (s.club.staff?.nutricionista ?? 0);
+        const nutri = 1 - Math.min(TOPE_CANSANCIO, 0.05 * (s.club.staff?.nutricionista ?? 0) + SANO.cansancio[nivelKampa(s.club)]);
         const drain = (TUNING.desgaste - p.attrs.resistencia / 1000) * (1.1 - (p.attrs.actitud ?? 66) / 660) * nutri * CLIMA_DRAIN[this.input.clima ?? 'nublado'] * (SHIRT_POS[i] === 'PIL' ? CANSANCIO_PILAR : 1);
         this.energia.set(p.id, Math.max(5, (this.energia.get(p.id) ?? 100) - dt * drain));
       });
@@ -965,7 +965,7 @@ export class LiveMatch {
       }
     }
     // Lesiones.
-    for (const s of [att, def]) if (rng.chance(TUNING.lesion * (1 - 0.15 * (s.club.staff?.medico ?? 0)) * (1 - EFECTO.clinicaLesion[nivelConvenio(s.club, 'clinica')]))) this.injure(s, min);
+    for (const s of [att, def]) if (rng.chance(TUNING.lesion * (1 - 0.15 * (s.club.staff?.medico ?? 0)) * (1 - EFECTO.clinicaLesion[nivelConvenio(s.club, 'clinica')]) * (1 - SANO.lesion[nivelKampa(s.club)]))) this.injure(s, min);
   }
 
   private amarilla(s: LiveSide, min: number, slot: number, motivo: string) {
