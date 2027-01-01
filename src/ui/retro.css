@@ -230,6 +230,12 @@ input.text, textarea.text { background: #fff; color: var(--fg); border: 2px soli
 .bar { border: 1px solid #000; border-radius: 1px; background: #0b0f24; }
 
 /* Partido en vivo: cancha vista desde arriba */
+.seguir {
+  position: sticky; z-index: 15;
+  top: calc(env(safe-area-inset-top, 0px) + 72px);
+  bottom: calc(var(--tab-h) + 10px + env(safe-area-inset-bottom, 0px));
+}
+.seguir .btn { min-height: 54px; font-size: 1.5rem; box-shadow: 0 0 0 2px #000, 0 6px 14px rgba(0, 0, 0, 0.55); }
 .live { display: flex; flex-direction: column; gap: 6px; }
 .live-half { align-self: center; font-family: var(--font-display); font-size: 1.1rem; letter-spacing: 0.12em; background: #0b0f24; color: #fff; border: 2px solid #4a6ee0; border-radius: 3px; padding: 2px 12px 0; }
 .live-cards { display: grid; grid-template-columns: 1fr auto 1fr; gap: 6px; align-items: stretch; }
