@@ -9,6 +9,7 @@ import { ANIO, formatMoney, porAnio } from './common';
 import { IcoBanco, IcoCaja, IcoContrato, IcoEntrada, IcoEstadio, IcoMerch, IcoPelota, IcoSilbato } from './icons';
 import { Juveniles } from './Cantera';
 import { Banco } from './Banco';
+import { PateadoresBox } from './Pateadores';
 import { Sponsors } from './Sponsors';
 import { MerchTienda } from './Merch';
 import { cuentaMerch } from '../engine/merch';
@@ -342,6 +343,7 @@ function Empleados() {
             ) : (
               <div className="small muted">No tenés {STAFF[k].nombre.toLowerCase()}.</div>
             )}
+            {k === 'pateo' && e > 0 && <PateadoresBox sinNombre onChange={refresh} />}
             <div className="row" style={{ gap: 8 }}>
               <button className="btn small grow" onClick={() => setElegir(k)}>
                 {e > 0 ? 'Buscar otro' : 'Ver candidatos'}
