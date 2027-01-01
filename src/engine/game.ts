@@ -24,6 +24,7 @@ import { actualizarCircuito7, sumarPumas7 } from './circuito7';
 import { describirVida, generarVida, limpiarVida, pasarFechaVida, vencerVida } from './vida';
 import { equilibrarLado, pilaresDe, ponerLados } from './lados';
 import { corregirEdades, corregirTrayectorias, FECHAS_TOP14, pasarATop14, plantelUrba } from './top14';
+import { sumarRealesV89 } from './pampeano';
 import { bajo as bajoDeDivision, categoria, clubesZona, esRegional, FECHAS_CLASIF, ganadoresClasif, hayRegional, sumarPampeano, subio as subioDeDivision, zonaDe, ZONA_NOMBRE, type Zona } from './regional';
 import { Rng, clamp } from './rng';
 import { CLUB_SEEDS, CLUB_SEEDS_C, CLUB_SEEDS_PAMPEANO, CLUB_SEEDS_URBA, type ClubSeed } from './names';
@@ -43,7 +44,7 @@ import type {
   Club, Comp, DivId, Fixture, GameState, MatchResult, Player, Pos, SeasonRecord, StandingRow, Tactics,
 } from './types';
 
-export const SAVE_VERSION = 38;
+export const SAVE_VERSION = 39;
 /** Cuántas fechas tiene la liga esta temporada (26 con el Top 14; las temporadas viejas, 18). */
 export const fechasLiga = (g: Pick<GameState, 'fechas'>) => g.fechas ?? 18;
 /** La última ronda del año: la final y la vuelta de los repechajes. */
@@ -173,7 +174,9 @@ export function addClub(g: GameState, rng: Rng, id: string, seedClub: ClubSeed, 
     const pos = POS_ORDER.reduce((a, b) => (falta(club, b, g) > falta(club, a, g) ? b : a));
     addPlayer(g, rng, club, pos, rep - 3 + rng.normal(0, 4.5));
   }
-  while (Math.min(pilaresDe(club, g.players, 'I'), pilaresDe(club, g.players, 'D')) < 2) addPlayer(g, rng, club, 'PIL', rep - 3 + rng.normal(0, 4.5));
+  // Siempre dos pilares de cada lado (con su propio azar, para no cambiar el resto).
+  const rp = new Rng((rng.s ^ 0x1b1b1b1b) >>> 0 || 13);
+  while (Math.min(pilaresDe(club, g.players, 'I'), pilaresDe(club, g.players, 'D')) < 2) addPlayer(g, rp, club, 'PIL', rep - 3 + rp.normal(0, 4.5));
   club.xv = bestXV(club, g.players);
   return club;
 }
@@ -1411,6 +1414,11 @@ export function migrate(g: GameState): GameState {
       if (s) Object.assign(c, { colores: s.colores, color3: s.color3, patron: s.patron });
     }
     g.version = 38;
+  }
+  if (g.version < 39) {
+    // Luca: que los jugadores del Pampeano sean reales.
+    sumarRealesV89(g, new Rng((g.rng ^ 0x39393939) >>> 0 || 39), () => newId(g, 'p'));
+    g.version = 39;
   }
   // Luca: los pilares son izquierdos o derechos (no cambia nada si ya tienen lado).
   if (ponerLados(g)) addNews(g, '💪 Pilares izquierdos y derechos', 'Cada pilar ahora tiene su lado: el izquierdo usa la 1 y el derecho la 3. Del otro lado rinden menos. Algunos juegan de los dos lados y valen más. Además, los pilares se cansan más que el resto: conviene cambiarlos en el segundo tiempo.');

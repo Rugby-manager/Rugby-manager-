@@ -397,6 +397,22 @@ export function bestXV(club: Club, players: Record<string, Player>, fixed: (stri
   });
   for (const i of PICK_ORDER) {
     if (xv[i]) continue;
+    if (i === 0 && !xv[2]) {
+      // Los dos pilares se eligen juntos: así el que juega de los dos lados va donde más conviene.
+      const cands = club.plantel.map((id) => players[id]).filter((p): p is Player => puede(p) && !used.has(p.id) && (esPilar(p) || !!p.pos2?.includes('PIL')));
+      const r = cands.map((p) => [0, 2].map((k) => slotRating(p, k) + preferencia(p, k)));
+      let max = -1;
+      cands.forEach((a, x) => cands.forEach((b, y) => {
+        if (x === y || r[x][0] + r[y][1] <= max) return;
+        max = r[x][0] + r[y][1];
+        xv[0] = a.id;
+        xv[2] = b.id;
+      }));
+      if (xv[0]) {
+        used.add(xv[0]).add(xv[2]!);
+        continue;
+      }
+    }
     let best: string | null = null;
     let bestR = -1;
     for (const id of club.plantel) {
@@ -412,19 +428,6 @@ export function bestXV(club: Club, players: Record<string, Player>, fixed: (stri
     }
     xv[i] = best;
     if (best) used.add(best);
-  }
-  // Los dos pilares se eligen juntos: si uno juega de los dos lados, va donde más conviene.
-  const libre = [0, 2].map((i) => !(fixed[i] && fixed[i] === xv[i]));
-  if (libre[0] && libre[1]) {
-    const cands = club.plantel.map((id) => players[id]).filter((p) => puede(p) && (!used.has(p.id) || p.id === xv[0] || p.id === xv[2]) && (esPilar(p) || p.pos2?.includes('PIL')));
-    const r = cands.map((p) => [slotRating(p, 0) + preferencia(p, 0), slotRating(p, 2) + preferencia(p, 2)]);
-    let max = -1;
-    cands.forEach((a, x) => cands.forEach((b, y) => {
-      if (x === y || r[x][0] + r[y][1] <= max) return;
-      max = r[x][0] + r[y][1];
-      xv[0] = a.id;
-      xv[2] = b.id;
-    }));
   }
   return xv;
 }

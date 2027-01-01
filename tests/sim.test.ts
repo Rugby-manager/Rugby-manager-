@@ -101,7 +101,7 @@ describe('motor de simulación: muchas temporadas', () => {
         expect(c.plantel.length).toBeGreaterThanOrEqual(26);
         expect(c.plantel.length).toBeLessThanOrEqual(34);
         const a = teamAverage(c, g.players);
-        expect(a).toBeGreaterThan(52);
+        expect(a).toBeGreaterThan(50); // el más flojo del Pampeano B ronda 51 a 55
         expect(a).toBeLessThan(88);
       }
       expect(divisionClubs(g, 'A').length).toBe(14);
