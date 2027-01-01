@@ -91,9 +91,9 @@ export function FixtureScreen() {
               <button key={f.id} className="li" onClick={() => (r ? setOpen(f) : setRound(f.round))}>
                 <span className="label" style={{ width: 54 }}>{isLeague(f.comp) ? `F${f.round}` : f.comp === 'COPA' ? `Copa ${['8vos', '4tos', 'Semi', 'Final'][f.etapa ?? 0]}` : f.comp === 'INTL' ? INTL_CHIP[f.etapa ?? 0] : COMP_NAME[f.comp]}</span>
                 <span className="grow name">
-                  {home ? 'vs' : 'en cancha de'} {rival.nombre}
+                  {home || f.comp === 'SUPER' ? 'vs' : 'en cancha de'} {rival.nombre}
                 </span>
-                {r ? <span className={`pill ${cls} num`}>{my} - {op}</span> : <span className="small muted">{home ? 'Local' : 'Visitante'}</span>}
+                {r ? <span className={`pill ${cls} num`}>{my} - {op}</span> : <span className="small muted">{f.comp === 'SUPER' ? 'Neutral' : home ? 'Local' : 'Visitante'}</span>}
               </button>
             );
           })}

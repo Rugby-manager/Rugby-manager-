@@ -56,11 +56,16 @@ export function HomeScreen() {
         live={live.live}
         fixture={live.fixture}
         report={report}
-        onFinish={async (res) => {
-          const rep = playRound(g, res);
+        onFinish={(res) => {
+          // El botón para seguir no espera al guardado: si el teléfono tarda en guardar, igual podés continuar.
+          // Y si fallara algo al cerrar la fecha, el botón aparece lo mismo.
+          try {
+            setReport(playRound(g, res));
+          } catch (e) {
+            console.error(e);
+          }
           refresh();
-          await saveNow();
-          setReport(rep);
+          void saveNow();
         }}
         onDone={finish}
       />
@@ -84,7 +89,7 @@ export function HomeScreen() {
   const myRow = table[pos - 1];
   const last = [...g.fixtures].reverse().find((f) => f.result && (f.home === club.id || f.away === club.id));
 
-  const play = async (rapido = false) => {
+  const play = (rapido = false) => {
     if (ventanaPendiente(g)) {
       toast('Primero jugá los partidos de tu selección');
       go('seleccion');
@@ -99,10 +104,9 @@ export function HomeScreen() {
         return;
       }
     }
-    const rep = playRound(g);
+    setReport(playRound(g));
     refresh();
-    await saveNow();
-    setReport(rep);
+    void saveNow();
     window.scrollTo(0, 0);
   };
 
@@ -235,7 +239,7 @@ export function HomeScreen() {
               <div className="small" style={{ opacity: 0.75 }}>
                 {COMP_NAME[fx.comp]}
                 <br />
-                {fx.home === club.id ? 'De local' : 'De visitante'}
+                {fx.comp === 'SUPER' ? 'Cancha neutral' : fx.home === club.id ? 'De local' : 'De visitante'}
                 <br />
                 <span title={CLIMA_DESC[climaDe(fx, g.temporada)]}>
                   {CLIMA_ICON[climaDe(fx, g.temporada)]} {CLIMA_LABEL[climaDe(fx, g.temporada)]}
@@ -1118,7 +1122,7 @@ function TercerTiempo() {
     <section className="tercer">
       <div className="tt-hd">🍖 Tercer tiempo</div>
       <p className="small" style={{ margin: 0 }}>
-        Terminó {g.clubs[f.home].corto} {r.ptsH}-{r.ptsA} {g.clubs[f.away].corto}. {f.home === me ? `Vino ${rival.nombre} a tu club.` : `Jugaste en la cancha de ${rival.nombre}.`} ¿Cómo sigue la noche?
+        Terminó {g.clubs[f.home].corto} {r.ptsH}-{r.ptsA} {g.clubs[f.away].corto}. {f.comp === 'SUPER' ? 'Fue en cancha neutral.' : f.home === me ? `Vino ${rival.nombre} a tu club.` : `Jugaste en la cancha de ${rival.nombre}.`} ¿Cómo sigue la noche?
       </p>
       {opcionesTercer(g, f).map((o) => (
         <button
