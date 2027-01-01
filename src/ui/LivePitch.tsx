@@ -101,8 +101,8 @@ export function LivePitch({ home, away, cur, index, done, label, clock, clima, c
             <circle cx="178" cy="50" r="1.4" />
             <circle cx="178" cy="60" r="1.4" />
           </g>
-          <text x="61" y="96" fill="#fff" fontSize="5" fontFamily="Teko, sans-serif" opacity="0.8">22</text>
-          <text x="134" y="96" fill="#fff" fontSize="5" fontFamily="Teko, sans-serif" opacity="0.8">22</text>
+          <text x="61" y="96" fill="#fff" fontSize="5" fontFamily="'RM Rotulo', sans-serif" opacity="0.8">22</text>
+          <text x="134" y="96" fill="#fff" fontSize="5" fontFamily="'RM Rotulo', sans-serif" opacity="0.8">22</text>
         </svg>
         <div className="live-ball" style={{ left: `${5 + x * 0.9}%`, top: `${y}%` }} aria-hidden="true" />
         {toastTxt && <div className="live-toast">{toastTxt}</div>}
