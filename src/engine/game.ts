@@ -11,6 +11,7 @@ import { aplicarAyuda, ponerEnXV, type AyudaInicial } from './ayuda';
 import { eventosVestuario } from './vestuario';
 import { PERIODISTA, notaPeriodista, terminarCastigo } from './periodista';
 import { alientoInput, riesgoAliento } from './aliento';
+import { hotelInput } from './hotel';
 import { moverPrestigio, prestigioTrasPartido } from './prestigio';
 import { HINCHADA_INICIAL, hinchadaTrasPartido } from './hinchada';
 import { cerrarPrensa, editarDiario, premiosTemporada } from './diario';
@@ -353,7 +354,7 @@ export function startUserMatch(g: GameState): { fixture: Fixture; live: LiveMatc
   const away = g.clubs[f.away];
   const side = home.id === g.userClubId ? 'H' : 'A';
   const live = new LiveMatch(
-    { home, away, homeXV: readyXV(home, g.players).xv, awayXV: readyXV(away, g.players).xv, players: g.players, neutral: f.comp === 'SUPER', amistoso: f.comp === 'AMISTOSO', detailed: true, usuario: g.userClubId, interactive: side, clima: climaDe(f, g.temporada), clasico: isDerby(home, away), aliento: alientoInput(g, f), arbitro: arbitroInput(f, g.temporada) },
+    { home, away, homeXV: readyXV(home, g.players).xv, awayXV: readyXV(away, g.players).xv, players: g.players, neutral: f.comp === 'SUPER', amistoso: f.comp === 'AMISTOSO', detailed: true, usuario: g.userClubId, interactive: side, clima: climaDe(f, g.temporada), clasico: isDerby(home, away), aliento: alientoInput(g, f), hotel: hotelInput(g, f), arbitro: arbitroInput(f, g.temporada) },
     new Rng((g.rng ^ 0x5bd1e995) >>> 0 || 1),
   );
   return { fixture: f, live };
@@ -395,7 +396,7 @@ export function playRound(g: GameState, userResult?: MatchResult): RoundReport {
     const res =
       isUser && userResult
         ? userResult
-        : simulateMatch({ home, away, homeXV: hx.xv, awayXV: ax.xv, players: g.players, neutral: f.comp === 'SUPER', detailed: isUser, usuario: g.userClubId, clima: climaDe(f, g.temporada), clasico: isDerby(home, away), aliento: alientoInput(g, f), arbitro: arbitroInput(f, g.temporada) }, rng);
+        : simulateMatch({ home, away, homeXV: hx.xv, awayXV: ax.xv, players: g.players, neutral: f.comp === 'SUPER', detailed: isUser, usuario: g.userClubId, clima: climaDe(f, g.temporada), clasico: isDerby(home, away), aliento: alientoInput(g, f), hotel: hotelInput(g, f), arbitro: arbitroInput(f, g.temporada) }, rng);
     if ((f.comp === 'SEMI' || f.comp === 'FINAL' || f.comp === 'PSEMI' || f.comp === 'PFINAL' || f.comp === 'SUPER' || (f.comp === 'INTL' && f.etapa === 3)) && res.ptsH === res.ptsA) {
       res.definicion = res.triesH !== res.triesA
         ? `Empate: pasa ${res.triesH > res.triesA ? home.nombre : away.nombre} por más tries.`

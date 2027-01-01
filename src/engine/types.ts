@@ -527,6 +527,8 @@ export interface GameState {
   tercerTiempo?: { fixtureId: string };
   /** Lo que le diste a la hinchada para el clásico (0 = nada). */
   aliento?: { fixtureId: string; nivel: 0 | 1 | 2 };
+  /** Si concentraste en el hotel 5 estrellas antes del partido importante. */
+  hotel?: { fixtureId: string; va: boolean };
   /** La hinchada se portó mal en el último partido y falta decidir qué hace el club. */
   papelon?: { fixtureId: string; titulo: string; texto: string };
   /** Logros del DT. */

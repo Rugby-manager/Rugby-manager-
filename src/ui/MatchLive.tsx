@@ -11,6 +11,7 @@ import { LiveLineup } from './LiveLineup';
 import type { LesionPendiente, LiveMatch } from '../engine/match';
 import { avisosLocalia } from '../engine/viajes';
 import { alientoInput } from '../engine/aliento';
+import { hotelInput } from '../engine/hotel';
 import { CHARLA_DESC, CHARLA_LABEL, CLIMA_DESC, CLIMA_ICON, CLIMA_LABEL, climaDe, isDerby, type Charla } from '../engine/extras';
 import { posText } from '../engine/players';
 import type { Fixture, GameState, MatchEvent, MatchResult, SideStats } from '../engine/types';
@@ -98,6 +99,7 @@ export function LiveMatchScreen({ live, fixture, report, onFinish, onDone }: { l
           </div>
           {avisosLocalia(g.clubs[fixture.home], g.clubs[fixture.away], g.userClubId).map((t) => <div className="small" key={t}>🚌 {t}</div>)}
           {alientoInput(g, fixture) && <div className="small">📣 <b>Tu hinchada vino con todo:</b> el equipo juega con más empuje.</div>}
+          {hotelInput(g, fixture) && <div className="small">🏨 <b>Concentraron en el hotel:</b> el plantel llega descansado y con la moral por las nubes.</div>}
           {clasico && <div className="small">Partido caliente: la gente llena la cancha, hay más tarjetas y cualquiera puede ganar. Ganarlo (o perderlo) pesa el doble para la directiva y el plantel.</div>}
           <div className="small">
             Capitán: <b>{me.capitan ? live.playerById(me.capitan)?.apellido : '—'}</b>
