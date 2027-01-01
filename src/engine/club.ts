@@ -2,7 +2,7 @@ import { categoria } from './regional';
 import { isDerby } from './extras';
 import { AHORRO_COMIDAS, COCINA, EFECTO, ICH, ICH_SPONSOR, ahorroFechas, comidaGratis, descuentoObras, nivelConvenio } from './convenios';
 import { TEXTO_SALUD, nombreObraSocial } from './acuerdos';
-import { factorSponsor, sociosPrestigio } from './prestigio';
+import { PRESTIGIO_VIEJOS, factorSponsor, moverPrestigio, sociosPrestigio } from './prestigio';
 import { Rng, clamp } from './rng';
 import { overall } from './players';
 import { BEN_KEYS, CONVENCIDO, costoBenFecha, costoPropuesta, firmarPropuesta, interes, interesMaximo, limpiarBeneficios, revisar, sugerir, type Propuesta } from './propuesta';
@@ -58,6 +58,14 @@ export const INST: Record<InstKey, InstInfo> = {
     mant: 30_000,
     efecto: 'Cada nivel te deja hacer un tercer tiempo más grande cuando jugás de local. Además deja plata por cada persona que va a la cancha y suma socios.',
   },
+  viejos: {
+    nombre: 'Lugar de los viejos',
+    max: 4,
+    costo: (n) => 3_000_000 * n,
+    fechas: 3,
+    mant: 30_000,
+    efecto: 'Un lugar para los viejos del club, los que están siempre. Suma prestigio, trae socios y deja plata en cada fecha, juegues de local o de visitante.',
+  },
   bolsa: {
     nombre: 'Bolsa de trabajo',
     max: 5,
@@ -93,11 +101,18 @@ export const INST: Record<InstKey, InstInfo> = {
 };
 
 /** El estadio y dónde se entrena: son obras de verdad y todas le sirven a un sponsor. */
-export const INST_ESTADIO: InstKey[] = ['tribunas', 'gimnasio', 'campo', 'quincho'];
+export const INST_ESTADIO: InstKey[] = ['tribunas', 'gimnasio', 'campo', 'quincho', 'viejos'];
 /** Lo que te deja ofrecer más cosas para fichar. */
 export const INST_CONTACTOS: InstContacto[] = ['bolsa', 'casa', 'convenio', 'marcas'];
 export const INST_ORDER: InstKey[] = [...INST_CONTACTOS, ...INST_ESTADIO];
 export const nivelInst = (c: Club, k: InstKey) => c.inst?.[k] ?? 0;
+
+/** Cómo es el lugar de los viejos en cada nivel (textos de Luca). */
+export const VIEJOS = ['', 'Tinglado con bancos de madera', 'Buffet con salamandra', 'Cantina con hogar y reserva de whiskeys', 'Living con sillones de cuero y servicio de mesa'];
+/** Lo que dejan los viejos en cada partido oficial: cuantos más socios, más consumen. */
+export const ingresoViejos = (c: Club, n = nivelInst(c, 'viejos')) => Math.round((c.socios * 60 * n) / 1000) * 1000;
+/** Lo que crecen los socios por fecha con cada nivel (0,1%). */
+export const SOCIOS_VIEJOS = 0.001;
 
 export const capacidad = (c: Club) => 2_000 + 1_500 * (c.inst?.tribunas ?? 0);
 
@@ -456,13 +471,26 @@ export function weeklyFinances(g: GameState, userFixture: Fixture | undefined, r
     }
   }
   if (c.precioEntrada > precioReferencia(c.reputacion) * 1.6) d -= 0.004;
-  d += 0.0015 * (c.inst.quincho ?? 0) + sociosPrestigio(c);
+  d += 0.0015 * (c.inst.quincho ?? 0) + SOCIOS_VIEJOS * nivelInst(c, 'viejos') + sociosPrestigio(c);
   c.socios = Math.max(200, Math.round(c.socios * (1 + d + rng.normal(0, 0.002))));
+
+  // Lo que consumen los viejos del club (en los partidos oficiales).
+  const viejos = userFixture?.result && userFixture.comp !== 'AMISTOSO' ? ingresoViejos(c) : 0;
+  if (viejos) {
+    c.presupuesto += viejos;
+    logMoney(g, `Los viejos del club: ${VIEJOS[nivelInst(c, 'viejos')].split(' ')[0].toLowerCase()}`, viejos);
+  }
 
   // Obras.
   for (const o of c.obras) o.fechas--;
   for (const o of c.obras.filter((x) => x.fechas <= 0)) {
     c.inst[o.tipo] = nivelInst(c, o.tipo) + 1;
+    if (o.tipo === 'viejos') {
+      const lugar = VIEJOS[nivelInst(c, 'viejos')];
+      moverPrestigio(g, PRESTIGIO_VIEJOS.inaugurar, `Los viejos estrenan: ${lugar.toLowerCase()}`);
+      addNewsLocal(g, '🥃 Los viejos del club están de estreno', `${ICH} terminó la obra: ${lugar.toLowerCase()}. El prestigio del club sube ${PRESTIGIO_VIEJOS.inaugurar}.`);
+      continue;
+    }
     addNewsLocal(g, `¡Obra terminada!`, `${ICH} terminó la obra: ${INST[o.tipo].nombre.toLowerCase()} nivel ${c.inst[o.tipo]}.`);
   }
   c.obras = c.obras.filter((x) => x.fechas > 0);
