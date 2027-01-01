@@ -90,4 +90,14 @@ describe('Regional Pampeano', () => {
       playRound(m);
     }
   }, 60_000);
+
+  it('las partidas de la versión 37 reciben las camisetas corregidas', () => {
+    const g = createGame({ seed: 4, userClubIndex: 10 });
+    const v = copia(g);
+    for (const c of Object.values(v.clubs)) if (c.codigo?.startsWith('P-')) Object.assign(c, { colores: ['#000000', '#000000'], color3: undefined, patron: 'cuartos' });
+    v.version = 37;
+    const m = migrate(v);
+    const ropa = (x: GameState) => Object.values(x.clubs).map((c) => [c.nombre, c.colores, c.color3, c.patron]);
+    expect(ropa(m)).toEqual(ropa(g));
+  });
 });
