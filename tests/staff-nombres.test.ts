@@ -12,6 +12,7 @@ describe('los empleados con nombre propio', () => {
       nutricionista: { 5: 'Luca Satti' },
       kinesiologo: { 5: 'Ignacio Belaunzarán', 4: 'Luca Gravelloni' },
       medico: { 5: 'Franco Porini' },
+      ojeador: { 5: 'Tomás Oliveti' },
     });
   });
 
