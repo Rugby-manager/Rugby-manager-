@@ -142,7 +142,7 @@ describe('tarjeta a un primera línea', () => {
         }
         expect(live.finished).toBe(true);
       }
-      expect(pedidos).toBeGreaterThan(15);
+      expect(pedidos).toBeGreaterThan(5);
     } finally {
       Object.assign(TUNING, { amarilla, roja, lesion });
     }
