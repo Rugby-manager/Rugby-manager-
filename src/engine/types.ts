@@ -208,6 +208,8 @@ export interface Club {
   capitan?: string | null;
   /** Solo los clubes extranjeros. */
   pais?: string;
+  /** Jugaba en la Primera B o la C y ya no existe: queda solo para el historial. */
+  disuelto?: boolean;
   /** Humor de la hinchada, 0 a 100 (solo el club del usuario). */
   hinchada?: number;
 }
@@ -243,9 +245,11 @@ export interface Movimiento {
   monto: number; // positivo entra, negativo sale
 }
 
-export type Comp = 'AMISTOSO' | 'A' | 'B' | 'C' | 'SEMI' | 'FINAL' | 'PROMO1' | 'PROMO2' | 'PROMOC1' | 'PROMOC2' | 'COPA' | 'INTL'
+export type Comp = 'AMISTOSO' | 'A' | 'B' | 'C' | 'SEMI' | 'FINAL' | 'COPA' | 'INTL'
   // Regional Pampeano: clasificatorio por zonas, A, B, semis, final y reubicación.
-  | 'CLA' | 'P' | 'Q' | 'PSEMI' | 'PFINAL' | 'PROMOP1' | 'PROMOP2';
+  | 'CLA' | 'P' | 'Q' | 'PSEMI' | 'PFINAL' | 'PROMOP1' | 'PROMOP2'
+  /** Final de Campeones, en cancha neutral. */
+  | 'SUPER';
 
 export type EventKind =
   | 'inicio'
@@ -364,8 +368,11 @@ export interface SeasonRecord {
   /** Campeón de la Copa Cruz del Sur (texto, porque los extranjeros no quedan guardados). */
   campeonIntl?: string;
   subcampeonA: string;
-  campeonB: string;
-  /** Movimientos entre el Top 14 y la Primera B. */
+  /** Final de Campeones: el del Top 14 contra el del Pampeano A. */
+  superfinal?: { ganador: string; perdedor: string; texto: string };
+  /** La Primera B y la C existieron hasta la versión 88: sus datos quedan en el historial de las partidas viejas. */
+  campeonB?: string;
+  /** Movimientos entre el Top 14 y la Primera B (vacío desde que no hay ascensos). */
   asciende: string[];
   desciende: string[];
   campeonC?: string;

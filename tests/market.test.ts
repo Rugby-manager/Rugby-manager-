@@ -4,7 +4,7 @@ import { describe, it, expect } from 'vitest';
 import { createGame, playRound, startNextSeason, startUserMatch, migrate } from '../src/engine/game';
 import { buyPlayer, canBuy, canSell, freeAgents, sellPlayer, askingPrice, salePrice, MAX_SQUAD, MIN_SQUAD } from '../src/engine/market';
 import { marketValue, overall } from '../src/engine/players';
-import { partidaVieja } from './vieja';
+import { partidaConByC, partidaVieja } from './vieja';
 import { trainClub } from '../src/engine/training';
 import { loanOut } from '../src/engine/loans';
 import { acceptOffer } from '../src/engine/offers';
@@ -184,7 +184,7 @@ describe('partidas viejas', () => {
     }
     for (const p of Object.values(old.players) as any[]) delete p.ovrInicio;
     const m = migrate(old);
-    expect(m.version).toBe(38);
+    expect(m.version).toBe(39);
     expect(m.libres.length).toBeGreaterThan(0);
     expect(m.clubs[m.userClubId].presupuesto).toBeGreaterThan(0);
     while (m.phase !== 'fin') playRound(m);
@@ -192,7 +192,7 @@ describe('partidas viejas', () => {
     expect(m.temporada).toBe(2028);
   });
 
-  it('una partida con dos categorías suma la Primera C la temporada siguiente', () => {
+  it('una partida con dos categorías suma la Primera C, y la temporada siguiente se van las dos', () => {
     const g = partidaVieja(34, 0);
     playRound(g);
     const old = JSON.parse(JSON.stringify(g));
@@ -211,7 +211,7 @@ describe('partidas viejas', () => {
     }
     old.fixtures = old.fixtures.filter((f: any) => f.comp !== 'C');
     const m = migrate(old);
-    expect(m.version).toBe(38);
+    expect(m.version).toBe(39);
     expect(Object.values(m.clubs).filter((c) => c.division === 'C').length).toBe(10);
     expect(m.fixtures.some((f) => f.comp === 'C')).toBe(false);
     // Galera RC quedó en la A y Uvita bajó a la C.
@@ -220,11 +220,11 @@ describe('partidas viejas', () => {
     while (m.phase !== 'fin') playRound(m);
     expect(m.history[0].ascC).toBeUndefined();
     startNextSeason(m);
-    expect(m.fixtures.filter((f) => f.comp === 'C').length).toBe(208);
+    expect(m.fixtures.some((f) => f.comp === 'B' || f.comp === 'C')).toBe(false);
   });
 
   it('los clubes de Primera A toman los nombres nuevos y siguen siendo clásicos', () => {
-    const g = createGame({ seed: 36 });
+    const g = partidaConByC(36, 0);
     const old = JSON.parse(JSON.stringify(g));
     old.version = 11;
     Object.assign(old.clubs.c0, { nombre: 'Los Ñandúes RC', corto: 'ÑAN' });
@@ -232,7 +232,7 @@ describe('partidas viejas', () => {
     delete old.clubs.c0.codigo;
     delete old.clubs.c4.codigo;
     const m = migrate(old);
-    expect(m.version).toBe(38);
+    expect(m.version).toBe(39);
     expect(m.clubs.c0.nombre).toBe('Club Lobos de Mar');
     expect(m.clubs.c0.corto).toBe('LOB');
     expect(m.clubs.c4.nombre).toBe('Lagartos RC');

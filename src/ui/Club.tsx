@@ -127,7 +127,7 @@ function Caja() {
               <div className="grow">
                 <div className="name">{m.concepto}</div>
                 <div className="small muted">
-                  Temporada {m.temporada} · {m.round > (g.fechas ?? 18) + 2 ? 'Pretemporada' : `Fecha ${m.round}`}
+                  Temporada {m.temporada} · {m.round > (g.fechas ?? 18) + 3 ? 'Pretemporada' : `Fecha ${m.round}`}
                 </div>
               </div>
               <Money v={m.monto} sign />

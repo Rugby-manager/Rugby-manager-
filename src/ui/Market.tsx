@@ -10,7 +10,7 @@ import { marketValue } from '../engine/players';
 import { CONVENCIDO, costoPropuesta, interesMaximo, revisar, sugerir, textoBen, type Propuesta } from '../engine/propuesta';
 import { ContactosClub, PropuestaBox } from './Propuesta';
 import { SIN_FILTROS, filtrar, ordenar, type Filtros, type Orden } from '../engine/buscar';
-import { DIV_NAME, DIVS } from '../engine/game';
+import { DIV_NAME, divsDe } from '../engine/game';
 import { ClubJersey, Ovr, Sheet, formatMoney, porAnio } from './common';
 import { PlayerSheet } from './Squad';
 import type { Player, Pos } from '../engine/types';
@@ -249,7 +249,7 @@ function ElegirClub({ valor, cuantos, onPick, onClose }: { valor: string | null;
   return (
     <Sheet title="Elegí un club" onClose={onClose}>
       <button className="btn block" onClick={() => onPick(null)}>Todos los clubes</button>
-      {DIVS.map((d) => (
+      {divsDe(g).map((d) => (
         <section key={d}>
           <h3 className="mk-div">{DIV_NAME[d]}</h3>
           <div className="mk-clubes">

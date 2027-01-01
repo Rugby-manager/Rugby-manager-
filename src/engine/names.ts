@@ -15,7 +15,8 @@ export interface ClubSeed {
   rep?: number;
 }
 
-// Los clubes de la B y la C son inventados. No cambiar el orden: el id de cada club es su lugar en la lista.
+// Clubes inventados. Los de división B y C ya no juegan (Luca borró esas categorías): quedan en la lista para poder abrir
+// partidas viejas. No cambiar el orden ni borrar ninguno: el id de cada club es su lugar en la lista.
 export const CLUB_SEEDS: ClubSeed[] = [
   { nombre: 'Club Lobos de Mar', corto: 'LOB', codigo: 'ÑAN', ciudad: 'Puerto Lobos', apodo: 'Los Lobos', colores: ['#1f4fa3', '#f2c230'], patron: 'aros', division: 'B' },
   { nombre: 'Uvita RC', corto: 'UVI', codigo: 'CRN', ciudad: 'Uvita', apodo: 'Los Uveros', colores: ['#5b3a1e', '#f0e6d2'], patron: 'banda', division: 'C' },
@@ -27,7 +28,7 @@ export const CLUB_SEEDS: ClubSeed[] = [
   { nombre: 'El Puerto RC', corto: 'PTO', codigo: 'PQU', ciudad: 'El Puerto', apodo: 'Los Portuarios', colores: ['#c62828', '#151515'], patron: 'aros', division: 'B' },
   { nombre: 'La Puna RC', corto: 'PUN', codigo: 'MED', ciudad: 'La Puna', apodo: 'Los Puneños', colores: ['#ef7d1a', '#151515'], patron: 'banda', division: 'B' },
   { nombre: 'Club Arroyitos', corto: 'ARR', codigo: 'ARH', ciudad: 'Arroyitos', apodo: 'Los del Arroyo', colores: ['#0f5132', '#151515'], patron: 'lisa', division: 'B' },
-  { nombre: 'Deportivo Camet', corto: 'DCA', codigo: 'LAG', ciudad: 'Camet', apodo: 'Los Patos', colores: ['#ffffff', '#f2f2f2'], patron: 'lisa', division: 'B' },
+  { nombre: 'Deportivo Camet', corto: 'DCA', codigo: 'LAG', ciudad: 'Camet', apodo: 'Los Patos', colores: ['#ffffff', '#f2f2f2'], patron: 'lisa', division: 'P', rep: 62 },
   { nombre: 'Club Mataderos', corto: 'MAT', codigo: 'QUE', ciudad: 'Mataderos', apodo: 'Los Quebrachos', colores: ['#1f4fa3', '#ffffff'], patron: 'banda', division: 'B' },
   { nombre: 'Club Atlético El Puerto', corto: 'CEP', codigo: 'ESP', ciudad: 'El Puerto', apodo: 'El Espinillo', colores: ['#f2c230', '#1d7a3a'], patron: 'aros', division: 'B' },
   { nombre: 'Club Social Playa Grande', corto: 'PGR', codigo: 'CER', ciudad: 'Playa Grande', apodo: 'Los del Cerro', colores: ['#4a5560', '#ffffff'], patron: 'cuartos', division: 'C' },
@@ -47,7 +48,7 @@ export const CLUB_SEEDS_C: ClubSeed[] = [
   { nombre: 'Pacheco Club', corto: 'PAC', codigo: 'CRE', ciudad: 'Pacheco', apodo: 'Los Camineros', colores: ['#b71c1c', '#f0e6d2'], patron: 'cuartos', division: 'C' },
   { nombre: 'Carupá RC', corto: 'CRP', codigo: 'CAÑ', ciudad: 'Carupá', apodo: 'Los de la Cañada', colores: ['#00838f', '#151515'], patron: 'cuartos', division: 'C' },
   { nombre: 'Santa Celina', corto: 'SCE', codigo: 'BAÑ', ciudad: 'Santa Celina', apodo: 'Los Celinenses', colores: ['#2e7d32', '#6d3b1a'], patron: 'aros', division: 'C' },
-  { nombre: 'Galera RC', corto: 'GAL', codigo: 'MIS', ciudad: 'Galera', apodo: 'Los de Galera', colores: ['#151515', '#1f1f1f'], patron: 'lisa', division: 'B' },
+  { nombre: 'Galera RC', corto: 'GAL', codigo: 'MIS', ciudad: 'Galera', apodo: 'Los de Galera', colores: ['#151515', '#1f1f1f'], patron: 'lisa', division: 'P', rep: 62 },
   { nombre: 'Club Jarilla', corto: 'JAR', ciudad: 'Jarilla', apodo: 'Los Jarilleros', colores: ['#f9a825', '#151515'], patron: 'cuartos', division: 'C' },
   { nombre: 'Sierras de los Padres RC', corto: 'SDP', codigo: 'CUB', ciudad: 'Sierras de los Padres', apodo: 'Los Serranos', colores: ['#7ec8f0', '#ffffff'], patron: 'lisa', division: 'C' },
   { nombre: 'ODP RC', corto: 'ODP', codigo: 'PEN', ciudad: 'ODP', apodo: 'Los de ODP', colores: ['#151515', '#ffffff'], patron: 'aros', division: 'C' },

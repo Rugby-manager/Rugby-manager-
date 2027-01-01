@@ -19,7 +19,9 @@ const mas = (d: Date, dias: number) => new Date(d.getTime() + dias * DIA);
 
 /** Fecha de cada jornada del club. Arranca el primer sábado de febrero (o de marzo con 18 fechas); las de copa son el miércoles. */
 export function fechaRonda(y: number, round: number, fechas = 18): Date {
-  const base = Math.max(1, Math.floor(Math.min(round, fechas + 2)));
+  // La Final de Campeones es el viernes siguiente a las finales: el sábado arranca el Rugby Championship.
+  if (round >= fechas + 3) return mas(fechaRonda(y, fechas + 2, fechas), 6);
+  const base = Math.max(1, Math.floor(round));
   // En el medio se para por los 3 tests de julio (y una semana libre más si la liga es de 18 fechas).
   const semanas = base - 1 + (base > rondaVentana(fechas) ? (fechas > 18 ? 3 : 4) : 0);
   return mas(inicio(y, fechas), semanas * 7 + (Number.isInteger(round) ? 0 : 4));

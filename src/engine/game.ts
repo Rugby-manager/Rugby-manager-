@@ -23,7 +23,7 @@ import { pumasQueVuelven } from './pumas';
 import { actualizarCircuito7, sumarPumas7 } from './circuito7';
 import { describirVida, generarVida, limpiarVida, pasarFechaVida, vencerVida } from './vida';
 import { corregirEdades, corregirTrayectorias, FECHAS_TOP14, pasarATop14, plantelUrba } from './top14';
-import { bajo as bajoDeDivision, categoria, clubesZona, esRegional, FECHAS_CLASIF, ganadoresClasif, hayRegional, sumarPampeano, subio as subioDeDivision, zonaDe, ZONA_NOMBRE, type Zona } from './regional';
+import { bajo as bajoDeDivision, categoria, clubesZona, esRegional, FECHAS_CLASIF, ganadoresClasif, hayRegional, sumarPampeano, subio as subioDeDivision, zonaDe, ZONA_NOMBRE, type Zona, dejarTop14YPampeano, hayByC } from './regional';
 import { Rng, clamp } from './rng';
 import { CLUB_SEEDS, CLUB_SEEDS_C, CLUB_SEEDS_PAMPEANO, CLUB_SEEDS_URBA, type ClubSeed } from './names';
 import { LiveMatch, simulateMatch } from './match';
@@ -42,11 +42,11 @@ import type {
   Club, Comp, DivId, Fixture, GameState, MatchResult, Player, Pos, SeasonRecord, StandingRow, Tactics,
 } from './types';
 
-export const SAVE_VERSION = 38;
+export const SAVE_VERSION = 39;
 /** Cuántas fechas tiene la liga esta temporada (26 con el Top 14; las temporadas viejas, 18). */
 export const fechasLiga = (g: Pick<GameState, 'fechas'>) => g.fechas ?? 18;
-/** La última ronda del año: la final y la vuelta de los repechajes. */
-export const ultimaRonda = (g: Pick<GameState, 'fechas'>) => fechasLiga(g) + 2;
+/** La última ronda del año: la Final de Campeones (o las finales, si en esa temporada no se jugó el Pampeano). */
+export const ultimaRonda = (g: Pick<GameState, 'fechas' | 'fixtures'>) => fechasLiga(g) + (g.fixtures.some((f) => f.comp === 'P') ? 3 : 2);
 export const FIRST_SEASON = 2027;
 
 export const DEFAULT_TACTICS: Tactics = { ataque: 'equilibrado', pie: 'medio', defensa: 'equilibrada' };
@@ -59,6 +59,9 @@ const AI_TACTICS: Tactics[] = [
   { ataque: 'abrir', pie: 'medio', defensa: 'conservadora' },
   { ataque: 'equilibrado', pie: 'mucho', defensa: 'conservadora' },
 ];
+
+/** Todos los clubes en orden: el lugar en esta lista es el id. */
+export const TODOS_LOS_CLUBES: ClubSeed[] = [...CLUB_SEEDS, ...CLUB_SEEDS_C, ...CLUB_SEEDS_URBA, ...CLUB_SEEDS_PAMPEANO];
 
 function newId(g: GameState, prefix: string) {
   return `${prefix}${(g.nextId++).toString(36)}`;
@@ -90,20 +93,16 @@ export function createGame(opts: { seed?: number; userClubIndex?: number; manage
     sponsorOfertas: [],
     juveniles: [],
   };
-  const reps: Record<DivId, number[]> = {
-    A: [],
-    B: rng.shuffle([67, 66, 66, 65, 64, 63, 63, 62, 61, 60, 60, 59, 58, 57]),
-    C: rng.shuffle([57, 56, 56, 55, 55, 54, 53, 53, 52, 52, 51, 50, 50, 49, 48, 47]),
-    P: [],
-    Q: [],
-    X: [],
-  };
-  // Los del Top 14 y el Pampeano van al final: el id de cada club es su lugar en la lista y no puede cambiar.
-  [...CLUB_SEEDS, ...CLUB_SEEDS_C, ...CLUB_SEEDS_URBA, ...CLUB_SEEDS_PAMPEANO].forEach((seedClub, i) => addClub(g, rng, `c${i}`, seedClub, seedClub.rep ?? reps[seedClub.division].pop()!));
+  // El id de cada club es su lugar en la lista y no puede cambiar. Los de la B y la C ya no juegan.
+  TODOS_LOS_CLUBES.forEach((s, i) => {
+    if (DIVS.includes(s.division)) addClub(g, rng, `c${i}`, s, s.rep!);
+  });
   sumarAmigos(g);
   for (const c of Object.values(g.clubs)) c.xv = bestXV(c, g.players);
-  const userIdx = clamp(opts.userClubIndex ?? 0, 0, Object.keys(g.clubs).length - 1);
-  g.userClubId = `c${userIdx}`;
+  // Si ese lugar es de un club que ya no juega, toca uno de los que siguen.
+  const idx = Math.max(0, opts.userClubIndex ?? 0);
+  const ids = Object.keys(g.clubs);
+  g.userClubId = g.clubs[`c${idx}`] ? `c${idx}` : ids[idx % ids.length];
   g.clubs[g.userClubId].tactica = { ...DEFAULT_TACTICS };
   g.clubs[g.userClubId].hinchada = HINCHADA_INICIAL;
   g.fixtures = makeLeagueFixtures(g, rng);
@@ -191,13 +190,13 @@ export function addNews(g: GameState, titulo: string, texto: string) {
 }
 
 export const DIV_NAME: Record<DivId, string> = { A: 'Top 14', B: 'Primera B', C: 'Primera C', P: 'Pampeano A', Q: 'Pampeano B', X: 'Internacional' };
-export const DIVS: DivId[] = ['A', 'B', 'C', 'P', 'Q'];
+export const DIVS: DivId[] = ['A', 'P', 'Q'];
+/** Las divisiones de esta partida: la B y la C solo mientras termina una temporada vieja. */
+export const divsDe = (g: GameState): DivId[] => (hayByC(g) ? ['A', 'B', 'C', 'P', 'Q'] : DIVS);
 export const isLeague = (c: Comp) => c === 'A' || c === 'B' || c === 'C' || c === 'P' || c === 'Q' || c === 'CLA';
-/** La Primera C se juega esta temporada (en partidas viejas arranca la temporada siguiente). */
-export const hasC = (g: GameState) => g.fixtures.some((f) => f.comp === 'C');
 export const COMP_NAME: Record<Comp, string> = {
-  A: 'Top 14', B: 'Primera B', C: 'Primera C', SEMI: 'Semifinal', FINAL: 'Final', PROMO1: 'Repechaje Top 14-B (ida)', PROMO2: 'Repechaje Top 14-B (vuelta)',
-  AMISTOSO: 'Amistoso', PROMOC1: 'Repechaje B-C (ida)', PROMOC2: 'Repechaje B-C (vuelta)', COPA: 'Copa del Ñandubay', INTL: 'Copa Cruz del Sur',
+  A: 'Top 14', B: 'Primera B', C: 'Primera C', SEMI: 'Semifinal', FINAL: 'Final del Top 14', SUPER: 'Final de Campeones',
+  AMISTOSO: 'Amistoso', COPA: 'Copa del Ñandubay', INTL: 'Copa Cruz del Sur',
   CLA: 'Torneo Clasificatorio', P: 'Regional Pampeano A', Q: 'Regional Pampeano B', PSEMI: 'Semifinal del Pampeano', PFINAL: 'Final del Pampeano',
   PROMOP1: 'Reubicación Pampeano A-B (ida)', PROMOP2: 'Reubicación Pampeano A-B (vuelta)',
 };
@@ -229,7 +228,7 @@ export function makeLeagueFixtures(g: GameState, rng: Rng, divs: DivId[] = DIVS)
   for (const d of divs) {
     const ids = divisionClubs(g, d).map((c) => c.id);
     if (ids.length < 2) continue;
-    // Con 16 clubes (Primera C) no entran todas las revanchas: se juegan las primeras 26 fechas.
+    // Con 10 clubes (Pampeano A) no entran todas las revanchas: todos contra todos y 5 revanchas.
     const desde = esRegional(d) ? FECHAS_CLASIF : 0;
     roundRobin(ids, rng).slice(0, fechasLiga(g) - desde).forEach((pairs, r) => {
       for (const [home, away] of pairs) out.push({ id: newId(g, 'f'), round: desde + r + 1, comp: d as Comp, home, away });
@@ -342,7 +341,7 @@ export function startUserMatch(g: GameState): { fixture: Fixture; live: LiveMatc
   const away = g.clubs[f.away];
   const side = home.id === g.userClubId ? 'H' : 'A';
   const live = new LiveMatch(
-    { home, away, homeXV: readyXV(home, g.players).xv, awayXV: readyXV(away, g.players).xv, players: g.players, neutral: false, detailed: true, interactive: side, clima: climaDe(f, g.temporada), clasico: isDerby(home, away), arbitro: arbitroInput(f, g.temporada) },
+    { home, away, homeXV: readyXV(home, g.players).xv, awayXV: readyXV(away, g.players).xv, players: g.players, neutral: f.comp === 'SUPER', detailed: true, interactive: side, clima: climaDe(f, g.temporada), clasico: isDerby(home, away), arbitro: arbitroInput(f, g.temporada) },
     new Rng((g.rng ^ 0x5bd1e995) >>> 0 || 1),
   );
   return { fixture: f, live };
@@ -384,11 +383,13 @@ export function playRound(g: GameState, userResult?: MatchResult): RoundReport {
     const res =
       isUser && userResult
         ? userResult
-        : simulateMatch({ home, away, homeXV: hx.xv, awayXV: ax.xv, players: g.players, neutral: false, detailed: isUser, clima: climaDe(f, g.temporada), clasico: isDerby(home, away), arbitro: arbitroInput(f, g.temporada) }, rng);
-    if ((f.comp === 'SEMI' || f.comp === 'FINAL' || f.comp === 'PSEMI' || f.comp === 'PFINAL' || (f.comp === 'INTL' && f.etapa === 3)) && res.ptsH === res.ptsA) {
+        : simulateMatch({ home, away, homeXV: hx.xv, awayXV: ax.xv, players: g.players, neutral: f.comp === 'SUPER', detailed: isUser, clima: climaDe(f, g.temporada), clasico: isDerby(home, away), arbitro: arbitroInput(f, g.temporada) }, rng);
+    if ((f.comp === 'SEMI' || f.comp === 'FINAL' || f.comp === 'PSEMI' || f.comp === 'PFINAL' || f.comp === 'SUPER' || (f.comp === 'INTL' && f.etapa === 3)) && res.ptsH === res.ptsA) {
       res.definicion = res.triesH !== res.triesA
         ? `Empate: pasa ${res.triesH > res.triesA ? home.nombre : away.nombre} por más tries.`
-        : `Empate en tries: pasa ${home.nombre} por mejor ubicación en la tabla.`;
+        : f.comp === 'SUPER'
+          ? `Empate en tries: gana ${home.nombre} en la definición con patadas a los palos.`
+          : `Empate en tries: pasa ${home.nombre} por mejor ubicación en la tabla.`;
     }
     f.result = res;
     applyMatchEffects(g, f, rng);
@@ -398,7 +399,9 @@ export function playRound(g: GameState, userResult?: MatchResult): RoundReport {
     if (isUser) for (const t of hinchadaTrasPartido(g, f, matchWinner(f))) addNews(g, '📣 Hinchada', t);
     // La recaudación es para el local (en la promoción y los playoffs, un poco más).
     const playoff = !isLeague(f.comp);
-    if (home === user) {
+    if (f.comp === 'SUPER') {
+      // Cancha neutral: no hay entradas para nadie, la federación paga un premio.
+    } else if (home === user) {
       const a = asistencia(g, home, away, playoff);
       home.ultimaAsistencia = a.total;
       home.presupuesto += a.recaudacion + a.quincho;
@@ -494,7 +497,7 @@ export function matchWinner(f: Fixture): string | null {
   const r = f.result;
   if (!r) return null;
   if (r.ptsH !== r.ptsA) return r.ptsH > r.ptsA ? f.home : f.away;
-  if (isLeague(f.comp) || f.comp === 'PROMO1' || f.comp === 'PROMOC1' || f.comp === 'PROMOP1' || (f.comp === 'INTL' && (f.etapa ?? 0) < 3)) return null;
+  if (isLeague(f.comp) || f.comp === 'PROMOP1' || (f.comp === 'INTL' && (f.etapa ?? 0) < 3)) return null;
   if (r.triesH !== r.triesA) return r.triesH > r.triesA ? f.home : f.away;
   return f.home;
 }
@@ -535,24 +538,12 @@ function advanceCalendar(g: GameState, rng: Rng) {
   if (finished === F) {
     g.phase = 'playoffs';
     const tA = standings(g, 'A');
-    const tB = standings(g, 'B');
     const [a1, a2, a3, a4] = tA.map((r) => r.clubId);
     g.fixtures.push(
       { id: newId(g, 'f'), round: F + 1, comp: 'SEMI', home: a1, away: a4 },
       { id: newId(g, 'f'), round: F + 1, comp: 'SEMI', home: a2, away: a3 },
-      // Repechajes: ida en la cancha del de Primera B, vuelta en la del de Primera A.
-      { id: newId(g, 'f'), round: F + 1, comp: 'PROMO1', serie: 0, home: tB[2].clubId, away: tA[tA.length - 3].clubId },
-      { id: newId(g, 'f'), round: F + 1, comp: 'PROMO1', serie: 1, home: tB[3].clubId, away: tA[tA.length - 4].clubId },
     );
-    let extraC = '';
-    if (hasC(g)) {
-      const tC = standings(g, 'C');
-      g.fixtures.push(
-        { id: newId(g, 'f'), round: F + 1, comp: 'PROMOC1', serie: 0, home: tC[2].clubId, away: tB[tB.length - 3].clubId },
-        { id: newId(g, 'f'), round: F + 1, comp: 'PROMOC1', serie: 1, home: tC[3].clubId, away: tB[tB.length - 4].clubId },
-      );
-      extraC = ` En Primera C suben directo ${g.clubs[tC[0].clubId].nombre} y ${g.clubs[tC[1].clubId].nombre}.`;
-    }
+    let extra = '';
     if (hayRegional(g)) {
       const tP = standings(g, 'P').map((r) => r.clubId);
       const tQ = standings(g, 'Q').map((r) => r.clubId);
@@ -560,13 +551,13 @@ function advanceCalendar(g: GameState, rng: Rng) {
         { id: newId(g, 'f'), round: F + 1, comp: 'PSEMI', home: tP[0], away: tP[3] },
         { id: newId(g, 'f'), round: F + 1, comp: 'PSEMI', home: tP[1], away: tP[2] },
         // Reubicación: los dos primeros del B contra los dos últimos del A, ida y vuelta.
-        { id: newId(g, 'f'), round: F + 1, comp: 'PROMOP1', serie: 0, home: tQ[0], away: tP[7] },
-        { id: newId(g, 'f'), round: F + 1, comp: 'PROMOP1', serie: 1, home: tQ[1], away: tP[6] },
+        { id: newId(g, 'f'), round: F + 1, comp: 'PROMOP1', serie: 0, home: tQ[0], away: tP[tP.length - 1] },
+        { id: newId(g, 'f'), round: F + 1, comp: 'PROMOP1', serie: 1, home: tQ[1], away: tP[tP.length - 2] },
       );
-      extraC += ` En el Pampeano A terminó primero ${g.clubs[tP[0]].nombre}, y el B lo ganó ${g.clubs[tQ[0]].nombre}.`;
+      extra = ` En el Pampeano A terminó primero ${g.clubs[tP[0]].nombre}, y el B lo ganó ${g.clubs[tQ[0]].nombre}.`;
     }
     const pos = standings(g, user.division).findIndex((r) => r.clubId === user.id) + 1;
-    addNews(g, 'Terminó la fase regular', `${g.clubs[a1].nombre} terminó primero en el Top 14. De la B suben directo ${g.clubs[tB[0].clubId].nombre} (campeón) y ${g.clubs[tB[1].clubId].nombre}; los dos últimos de cada categoría bajan y los dos de más arriba juegan repechaje contra el 3.º y el 4.º de abajo.${extraC} Tu equipo terminó ${pos}.º en ${DIV_NAME[user.division]}.`);
+    addNews(g, 'Terminó la fase regular', `${g.clubs[a1].nombre} terminó primero en el Top 14. Los cuatro primeros juegan las semifinales.${extra} Tu equipo terminó ${pos}.º en ${DIV_NAME[user.division]}.`);
   } else if (finished === F + 1) {
     const semis = g.fixtures.filter((f) => f.comp === 'SEMI');
     const tA = standings(g, 'A');
@@ -580,13 +571,28 @@ function advanceCalendar(g: GameState, rng: Rng) {
       const [h, a] = (semisP.map(matchWinner) as string[]).sort((x, y) => orden.indexOf(x) - orden.indexOf(y));
       g.fixtures.push({ id: newId(g, 'f'), round: F + 2, comp: 'PFINAL', home: h, away: a });
     }
-    for (const p1 of g.fixtures.filter((f) => f.comp === 'PROMO1' || f.comp === 'PROMOC1' || f.comp === 'PROMOP1')) {
-      g.fixtures.push({ id: newId(g, 'f'), round: F + 2, comp: p1.comp === 'PROMO1' ? 'PROMO2' : p1.comp === 'PROMOC1' ? 'PROMOC2' : 'PROMOP2', serie: p1.serie, home: p1.away, away: p1.home });
+    for (const p1 of g.fixtures.filter((f) => f.comp === 'PROMOP1')) {
+      g.fixtures.push({ id: newId(g, 'f'), round: F + 2, comp: 'PROMOP2', serie: p1.serie, home: p1.away, away: p1.home });
     }
-  } else if (finished === F + 2) {
+  } else if (finished === F + 2 && armarSuperfinal(g, rng)) {
+    // Falta un partido: la Final de Campeones.
+  } else if (finished >= F + 2) {
     g.phase = 'fin';
     closeSeason(g, rng);
   }
+}
+
+/** El campeón del Top 14 contra el del Pampeano A, en cancha neutral. Devuelve false si esta temporada no hay con quién. */
+function armarSuperfinal(g: GameState, rng: Rng): boolean {
+  const [a, p] = (['FINAL', 'PFINAL'] as const).map((c) => g.fixtures.find((f) => f.comp === c && f.result));
+  if (!a || !p) return false;
+  const top = matchWinner(a)!;
+  const pam = matchWinner(p)!;
+  const [home, away] = rng.chance(0.5) ? [top, pam] : [pam, top];
+  g.fixtures.push({ id: newId(g, 'f'), round: fechasLiga(g) + 3, comp: 'SUPER', home, away });
+  const mia = [top, pam].includes(g.userClubId);
+  addNews(g, '👑 Se viene la Final de Campeones', `${g.clubs[top].nombre}, campeón del Top 14, contra ${g.clubs[pam].nombre}, campeón del Pampeano A. Un partido, en cancha neutral.${mia ? ` ¡Lo jugás vos! Si ganás, la federación paga ${millones(PREMIO_SUPER.ganar)}.` : ''}`);
+  return true;
 }
 
 /** Premio por ganar tu zona del Clasificatorio. */
@@ -629,8 +635,10 @@ function cerrarFechaIntl(g: GameState, finished: number) {
 
 /** El campeón del Top 14 juega la Copa Cruz del Sur con 3 clubes de afuera. */
 function drawIntl(g: GameState, rng: Rng) {
-  const campeon = g.history[g.history.length - 1]?.campeonA;
+  let campeon = g.history[g.history.length - 1]?.campeonA;
   if (!campeon || !g.clubs[campeon]) return;
+  // Si el campeón era de los que ya no existen, va el más grande del Top 14.
+  if (g.clubs[campeon].disuelto) campeon = divisionClubs(g, 'A').sort((a, b) => b.reputacion - a.reputacion)[0].id;
   const ids = [campeon];
   for (const s of elegirRivales(rng)) {
     const c = addClub(g, rng, newId(g, 'x'), s, rng.int(69, 76));
@@ -650,17 +658,16 @@ function drawIntl(g: GameState, rng: Rng) {
 /** Los clubes de afuera se van cuando termina la temporada. */
 function quitarExtranjeros(g: GameState) {
   for (const c of Object.values(g.clubs)) {
-    if (c.division !== 'X') continue;
+    if (c.division !== 'X' || c.disuelto) continue;
     for (const id of c.plantel) if (g.players[id]?.clubId === c.id) delete g.players[id];
     delete g.clubs[c.id];
   }
 }
 
-/** Todos los repechajes de una categoría ('A' entre A y B, 'C' entre B y C). */
-const PROMOS = { A: ['PROMO1', 'PROMO2'], C: ['PROMOC1', 'PROMOC2'], P: ['PROMOP1', 'PROMOP2'] } as const;
-export function promoSeries(g: GameState, cual: 'A' | 'C' | 'P' = 'A') {
-  const series = [...new Set(g.fixtures.filter((f) => f.comp === PROMOS[cual][0]).map((f) => f.serie ?? 0))].sort();
-  return series.map((s) => promoAggregate(g, cual, s)!);
+/** Las dos series de reubicación entre el Pampeano A y el B. */
+export function promoSeries(g: GameState) {
+  const series = [...new Set(g.fixtures.filter((f) => f.comp === 'PROMOP1').map((f) => f.serie ?? 0))].sort();
+  return series.map((s) => promoAggregate(g, s)!);
 }
 
 /** Premios en plata por el campeonato y los ascensos (para todos los clubes). */
@@ -672,9 +679,10 @@ export const PREMIOS_LIGA = {
   campeonP: 16_000_000,
   subcampeonP: 6_000_000,
   campeonQ: 10_000_000,
-  ascensoDirecto: 8_000_000,
   ascensoRepechaje: 5_000_000,
 };
+/** Final de Campeones: se suma al premio de la liga. */
+export const PREMIO_SUPER = { ganar: 10_000_000, perder: 4_000_000 };
 /** Ayuda de la federación a cada club al empezar la temporada, según la categoría. */
 export const AYUDA_TEMPORADA: Record<'A' | 'B' | 'C', number> = { A: 8_000_000, B: 6_500_000, C: 5_500_000 };
 
@@ -687,11 +695,7 @@ function pagarPremiosTemporada(g: GameState, rec: SeasonRecord) {
     if (!id || !g.clubs[id] || (pagos.get(id)?.monto ?? 0) >= monto) return;
     pagos.set(id, { monto, motivo });
   };
-  const directos = new Set([...rec.asciende.slice(0, 2), ...(rec.ascC ?? []).slice(0, 2)]);
-  for (const id of [...rec.asciende, ...(rec.ascC ?? []), ...(rec.ascP ?? [])]) {
-    const porRepechaje = !!rec.repechajes && !directos.has(id);
-    dar(id, porRepechaje ? PREMIOS_LIGA.ascensoRepechaje : PREMIOS_LIGA.ascensoDirecto, porRepechaje ? 'premio por ascender en el repechaje' : 'premio por el ascenso');
-  }
+  for (const id of rec.ascP ?? []) dar(id, PREMIOS_LIGA.ascensoRepechaje, 'premio por ascender en la reubicación');
   dar(rec.subcampeonA, PREMIOS_LIGA.subcampeonA, 'premio por el subcampeonato del Top 14');
   dar(rec.subcampeonP, PREMIOS_LIGA.subcampeonP, 'premio por el subcampeonato del Regional Pampeano');
   dar(rec.campeonP, PREMIOS_LIGA.campeonP, 'premio por salir campeón del Regional Pampeano');
@@ -707,6 +711,14 @@ function pagarPremiosTemporada(g: GameState, rec: SeasonRecord) {
     logMoney(g, `Premio de ${user.sponsor!.nombre} por el título`, sx.monto);
     (rec.cobros ??= []).push({ texto: `Premio del sponsor ${user.sponsor!.nombre}`, monto: sx.monto });
     addNews(g, 'Premio del sponsor', `${user.sponsor!.nombre} cumplió: pagó ${millones(sx.monto)} extra por la gran temporada.`);
+  }
+  if (rec.superfinal) {
+    for (const [id, monto, motivo] of [[rec.superfinal.ganador, PREMIO_SUPER.ganar, 'por ganar la Final de Campeones'], [rec.superfinal.perdedor, PREMIO_SUPER.perder, 'por jugar la Final de Campeones']] as const) {
+      g.clubs[id].presupuesto += monto;
+      if (id !== user.id) continue;
+      logMoney(g, `Federación: premio ${motivo}`, monto);
+      (rec.cobros ??= []).push({ texto: `Federación: premio ${motivo}`, monto });
+    }
   }
   for (const [id, p] of pagos) {
     g.clubs[id].presupuesto += p.monto;
@@ -727,10 +739,10 @@ function pagarAyudaTemporada(g: GameState) {
   }
 }
 
-/** Serie de repechaje: 'A' entre el Top 14 y la B, 'C' entre Primera B y C. */
-export function promoAggregate(g: GameState, cual: 'A' | 'C' | 'P' = 'A', serie = 0) {
-  const p1 = g.fixtures.find((f) => f.comp === PROMOS[cual][0] && (f.serie ?? 0) === serie);
-  const p2 = g.fixtures.find((f) => f.comp === PROMOS[cual][1] && (f.serie ?? 0) === serie);
+/** Una serie de reubicación, con el global: aTeam es el del Pampeano A y bTeam el del B. */
+export function promoAggregate(g: GameState, serie = 0) {
+  const p1 = g.fixtures.find((f) => f.comp === 'PROMOP1' && (f.serie ?? 0) === serie);
+  const p2 = g.fixtures.find((f) => f.comp === 'PROMOP2' && (f.serie ?? 0) === serie);
   if (!p1) return null;
   const bTeam = p1.home;
   const aTeam = p1.away;
@@ -753,7 +765,7 @@ export function promoAggregate(g: GameState, cual: 'A' | 'C' | 'P' = 'A', serie 
       motivo = ' (por más tries en la serie)';
     } else {
       winner = aTeam;
-      motivo = ` (empate total: se queda el ${cual === 'A' ? 'del Top 14' : cual === 'C' ? 'de Primera B' : 'del Pampeano A'})`;
+      motivo = ` (empate total: se queda el del Pampeano A)`;
     }
   }
   return { aTeam, bTeam, ptsA, ptsB, triesA, triesB, winner, motivo };
@@ -761,47 +773,11 @@ export function promoAggregate(g: GameState, cual: 'A' | 'C' | 'P' = 'A', serie 
 
 function closeSeason(g: GameState, rng: Rng) {
   limpiarVida(g);
-  const tA = standings(g, 'A');
-  const tB = standings(g, 'B');
   const final = g.fixtures.find((f) => f.comp === 'FINAL')!;
   const campeon = matchWinner(final)!;
   const sub = campeon === final.home ? final.away : final.home;
-  // Desde que hay dos repechajes, suben y bajan dos directo (partidas viejas en playoffs: uno).
-  const dos = g.fixtures.some((f) => f.comp === 'PROMO1' && f.serie != null);
-  const promos = promoSeries(g, 'A');
-  const promo = promos[0];
-  const asciende = dos ? [tB[0].clubId, tB[1].clubId] : [tB[0].clubId];
-  const desciende = dos ? [tA[tA.length - 1].clubId, tA[tA.length - 2].clubId] : [tA[tA.length - 1].clubId];
   const glob = (p: NonNullable<ReturnType<typeof promoAggregate>>) => `${g.clubs[p.aTeam].corto} ${p.ptsA} - ${p.ptsB} ${g.clubs[p.bTeam].corto}`;
   const repechajes: NonNullable<SeasonRecord['repechajes']> = [];
-  for (const p of promos) {
-    if (p.winner === p.bTeam) {
-      asciende.push(p.bTeam);
-      desciende.push(p.aTeam);
-    }
-    repechajes.push({ cual: 'A', primera: p.aTeam, ascenso: p.bTeam, ganador: p.winner!, global: glob(p) });
-  }
-  let ascC: string[] | undefined;
-  let descB: string[] | undefined;
-  let campeonC: string | undefined;
-  let promocionC: SeasonRecord['promocionC'];
-  const pcs = hasC(g) ? promoSeries(g, 'C') : [];
-  if (pcs.length) {
-    const tC = standings(g, 'C');
-    const dosC = g.fixtures.some((f) => f.comp === 'PROMOC1' && f.serie != null);
-    campeonC = tC[0].clubId;
-    ascC = dosC ? [tC[0].clubId, tC[1].clubId] : [tC[0].clubId];
-    descB = dosC ? [tB[tB.length - 1].clubId, tB[tB.length - 2].clubId] : [tB[tB.length - 1].clubId];
-    for (const pc of pcs) {
-      if (pc.winner === pc.bTeam) {
-        ascC.push(pc.bTeam);
-        descB.push(pc.aTeam);
-      }
-      repechajes.push({ cual: 'C', primera: pc.aTeam, ascenso: pc.bTeam, ganador: pc.winner!, global: glob(pc) });
-    }
-    const pc = pcs[0];
-    promocionC = { primera: pc.aTeam, ascenso: pc.bTeam, ganador: pc.winner!, global: glob(pc) };
-  }
   // Regional Pampeano.
   const finalP = g.fixtures.find((f) => f.comp === 'PFINAL');
   const regional: Partial<SeasonRecord> = {};
@@ -811,13 +787,19 @@ function closeSeason(g: GameState, rng: Rng) {
     regional.campeonQ = standings(g, 'Q')[0].clubId;
     regional.ascP = [];
     regional.descP = [];
-    for (const p of promoSeries(g, 'P')) {
+    for (const p of promoSeries(g)) {
       if (p.winner === p.bTeam) {
         regional.ascP.push(p.bTeam);
         regional.descP.push(p.aTeam);
       }
       repechajes.push({ cual: 'P', primera: p.aTeam, ascenso: p.bTeam, ganador: p.winner!, global: glob(p) });
     }
+  }
+  const fs = g.fixtures.find((f) => f.comp === 'SUPER' && f.result);
+  let superfinal: SeasonRecord['superfinal'];
+  if (fs) {
+    const ganador = matchWinner(fs)!;
+    superfinal = { ganador, perdedor: ganador === fs.home ? fs.away : fs.home, texto: `${g.clubs[fs.home].corto} ${fs.result!.ptsH} - ${fs.result!.ptsA} ${g.clubs[fs.away].corto}` };
   }
   const user = g.clubs[g.userClubId];
   const table = standings(g, user.division);
@@ -834,21 +816,14 @@ function closeSeason(g: GameState, rng: Rng) {
     temporada: g.temporada,
     campeonA: campeon,
     subcampeonA: sub,
-    campeonB: tB[0].clubId,
-    asciende,
-    desciende,
-    campeonC,
-    ascC,
-    descB,
+    // En la última temporada con Primera B y C, su primero es campeón pero nadie sube ni baja.
+    campeonB: standings(g, 'B')[0]?.clubId,
+    campeonC: standings(g, 'C')[0]?.clubId,
+    asciende: [],
+    desciende: [],
     ...regional,
-    promocionC,
+    superfinal,
     repechajes,
-    promocion: {
-      primera: promo.aTeam,
-      ascenso: promo.bTeam,
-      ganador: promo.winner!,
-      global: `${g.clubs[promo.aTeam].corto} ${promo.ptsA} - ${promo.ptsB} ${g.clubs[promo.bTeam].corto}`,
-    },
     maxTrymanA: top ? { playerId: top.id, nombre: `${top.nombre} ${top.apellido}`, clubId: top.clubId!, tries: top.temporada.tries } : undefined,
     posicionUsuario: { division: user.division, puesto: table.findIndex((r) => r.clubId === user.id) + 1 },
   };
@@ -863,10 +838,9 @@ function closeSeason(g: GameState, rng: Rng) {
   addNews(
     g,
     `¡${g.clubs[campeon].nombre} campeón!`,
-    `${g.clubs[campeon].nombre} le ganó la final a ${g.clubs[sub].nombre} y es campeón del Top 14 ${g.temporada}. ` +
-      `Ascienden al Top 14: ${asciende.map((id) => g.clubs[id].nombre).join(' y ')}. Descienden: ${desciende.map((id) => g.clubs[id].nombre).join(' y ')}.` +
-      (ascC ? ` De la C a la B suben ${ascC.map((id) => g.clubs[id].nombre).join(' y ')}; bajan ${descB!.map((id) => g.clubs[id].nombre).join(' y ')}.` : '') +
-      (rec.campeonP ? ` ${g.clubs[rec.campeonP].nombre} ganó el Regional Pampeano.` : ''),
+    `${g.clubs[campeon].nombre} le ganó la final a ${g.clubs[sub].nombre} y es campeón del Top 14 ${g.temporada}.` +
+      (rec.campeonP ? ` ${g.clubs[rec.campeonP].nombre} ganó el Regional Pampeano.` : '') +
+      (superfinal ? ` Y ${g.clubs[superfinal.ganador].nombre} se quedó con la Final de Campeones (${superfinal.texto}).` : ''),
   );
 }
 
@@ -877,10 +851,6 @@ export function startNextSeason(g: GameState): string[] {
   const rng = new Rng(g.rng);
   quitarExtranjeros(g);
   const rec = g.history[g.history.length - 1];
-  for (const id of rec.desciende) g.clubs[id].division = 'B';
-  for (const id of rec.descB ?? []) g.clubs[id].division = 'C';
-  for (const id of rec.ascC ?? []) g.clubs[id].division = 'B';
-  for (const id of rec.asciende) g.clubs[id].division = 'A';
   for (const id of rec.descP ?? []) g.clubs[id].division = 'Q';
   for (const id of rec.ascP ?? []) g.clubs[id].division = 'P';
   const informes: string[] = [];
@@ -896,10 +866,12 @@ export function startNextSeason(g: GameState): string[] {
   if (vuelven.length) informes.push(`Préstamos: ${vuelven.join(', ')}.`);
 
   for (const c of Object.values(g.clubs)) {
+    if (c.disuelto) continue;
     // Reputación según el resultado.
     if (subioDeDivision(rec, c.id)) c.reputacion += 2;
     if (bajoDeDivision(rec, c.id)) c.reputacion -= 2;
     if (c.id === rec.campeonA || c.id === rec.campeonP) c.reputacion += 1;
+    if (c.id === rec.superfinal?.ganador) c.reputacion += 1;
     c.reputacion = clamp(c.reputacion, 45, 82);
 
     const retirados: Player[] = [];
@@ -1007,6 +979,8 @@ export function startNextSeason(g: GameState): string[] {
   const cambioTop14 = g.fechas == null ? pasarATop14(g, rng) : '';
   // Y los del Regional Pampeano, si todavía no estaban.
   const cambioPampeano = sumarPampeano(g, rng, false);
+  // Y se van la Primera B y la C.
+  const cambioLigas = hayByC(g) ? dejarTop14YPampeano(g) : '';
   refreshFreeAgents(g, rng);
   refreshTransferibles(g, rng);
   nuevaTemporadaSel(g, rng);
@@ -1038,6 +1012,7 @@ export function startNextSeason(g: GameState): string[] {
   addNews(g, `Arranca la temporada ${g.temporada}`, `${user.nombre} juega en ${DIV_NAME[user.division]}. ${informes.join(' ')}`);
   if (cambioTop14) addNews(g, '🏉 Llega el Top 14 de la URBA', cambioTop14);
   if (cambioPampeano) addNews(g, '🌾 Llega el Regional Pampeano', cambioPampeano);
+  if (cambioLigas) addNews(g, NOTICIA_LIGAS, cambioLigas);
   if (joya) addNews(g, '💎 Apareció una joya en la M19', textoJoya(joya));
   avisarCircuito7(g);
   if (europa.length) addNews(g, 'Se van a Europa', `Clubes de afuera se llevaron a ${europa.join(', ')}.`);
@@ -1072,6 +1047,12 @@ export function developPlayer(p: Player, rng: Rng) {
   const now = Math.round(ratingAs(p.attrs, p.pos));
   if (now > p.potencial) p.potencial = now;
 }
+
+const NOTICIA_LIGAS = '🏉 Se van la Primera B y la C';
+
+/** La temporada todavía no arrancó: no se jugó nada, ni amistosos ni selecciones. */
+const sinEmpezar = (g: GameState) =>
+  g.phase === 'regular' && g.round === 1 && !g.fixtures.some((f) => f.result) && !g.pretemporada?.partidos.some((f) => f.result) && !g.nacional?.ventanas.some((v) => v.temporada === g.temporada && v.partidos.some((p) => p.ph != null));
 
 /** Actualiza partidas guardadas con versiones anteriores del juego. */
 export function migrate(g: GameState): GameState {
@@ -1209,7 +1190,7 @@ export function migrate(g: GameState): GameState {
       CLUB_SEEDS_C.forEach((s, i) => addClub(g, rng, `c${base + i}`, { ...s, division: 'C' }, reps[i]));
       const empezo = g.fixtures.some((f) => f.result) || g.phase !== 'regular' || g.round > 1;
       if (!empezo) {
-        const nuevos = makeLeagueFixtures(g, rng).filter((f) => f.comp === 'C');
+        const nuevos = makeLeagueFixtures(g, rng, ['C']);
         g.fixtures.push(...nuevos);
       }
       addNews(g, 'Nace la Primera C', `Se suman diez clubes en una tercera categoría.${empezo ? ' Empiezan a jugar la temporada que viene.' : ''} Los dos primeros de la C suben a la B, y el 3.º y el 4.º juegan repechaje con el 8.º y el 7.º de la B.`);
@@ -1312,8 +1293,7 @@ export function migrate(g: GameState): GameState {
   }
   if (g.version < 30) {
     // Luca: la primera división es el Top 14 de la URBA. Si la temporada no empezó, entra ya; si no, en la próxima.
-    const sinEmpezar = g.phase === 'regular' && g.round === 1 && !g.fixtures.some((f) => f.result) && !(g.pretemporada?.partidos.some((f) => f.result)) && !g.nacional?.ventanas.some((v) => v.temporada === g.temporada && v.partidos.some((p) => p.ph != null));
-    if (g.fechas == null && sinEmpezar) {
+    if (g.fechas == null && sinEmpezar(g)) {
       const rng = new Rng(g.rng || 3030);
       const texto = pasarATop14(g, rng);
       const intl = g.fixtures.filter((f) => f.comp === 'INTL');
@@ -1406,6 +1386,31 @@ export function migrate(g: GameState): GameState {
       if (s) Object.assign(c, { colores: s.colores, color3: s.color3, patron: s.patron });
     }
     g.version = 38;
+  }
+  if (g.version < 39) {
+    // Luca: se borran la Primera B y la C. Si la temporada no empezó, ya; si está en marcha, al terminar.
+    if (hayByC(g)) {
+      if (sinEmpezar(g)) {
+        const rng = new Rng((g.rng ^ 0x39393939) >>> 0 || 39);
+        const texto = dejarTop14YPampeano(g);
+        const intl = g.fixtures.filter((f) => f.comp === 'INTL');
+        g.fixtures = [...makeLeagueFixtures(g, rng), ...intl];
+        drawCup(g, rng);
+        delete (g as Partial<GameState>).pretemporada;
+        if (g.amistosos) makePreseason(g, rng);
+        if (g.m19) {
+          g.m19.tabla = [];
+          initM19(g);
+        }
+        if (g.career && !g.career.despedido) g.career.objetivo = makeObjective(g, g.clubs[g.userClubId]);
+        addNews(g, NOTICIA_LIGAS, texto);
+      } else {
+        // Los repechajes entre ligas ya no se juegan.
+        g.fixtures = g.fixtures.filter((f) => !/^PROMOC?[12]$/.test(f.comp));
+        addNews(g, NOTICIA_LIGAS, 'Es la última temporada con Primera B y Primera C: termina como arrancó, pero nadie sube ni baja. Desde la próxima quedan el Top 14 y el Regional Pampeano, cada uno por su lado, y los dos campeones juegan una final.');
+      }
+    }
+    g.version = 39;
   }
   // Presupuesto anual: las partidas viejas arman el presupuesto de lo que queda de la temporada.
   saldarGastos(g);

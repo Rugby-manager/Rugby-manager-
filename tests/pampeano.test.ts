@@ -4,6 +4,7 @@ import { PLANTELES_PAMPEANO } from '../src/engine/pampeano';
 import { clubesZona, FECHAS_CLASIF, hayRegional } from '../src/engine/regional';
 import { makeObjective } from '../src/engine/career';
 import { POS_ORDER, MIN_BY_POS, teamAverage } from '../src/engine/players';
+import { partidaConByC } from './vieja';
 import type { GameState } from '../src/engine/types';
 
 const copia = (g: GameState): GameState => JSON.parse(JSON.stringify(g));
@@ -24,8 +25,8 @@ function sinPampeano(g: GameState): GameState {
 describe('Regional Pampeano', () => {
   it('16 clubes con sus jugadores publicados y planteles completos; los más fuertes, en el A', () => {
     const g = createGame({ seed: 3, userClubIndex: 10 });
-    expect(['A', 'B', 'C', 'P', 'Q'].map((d) => divisionClubs(g, d as 'P').length)).toEqual([14, 14, 16, 8, 8]);
-    expect([clubesZona(g, 'mdp').length, clubesZona(g, 'interior').length]).toEqual([8, 8]);
+    expect(['A', 'B', 'C', 'P', 'Q'].map((d) => divisionClubs(g, d as 'P').length)).toEqual([14, 0, 0, 10, 8]);
+    expect([clubesZona(g, 'mdp').length, clubesZona(g, 'interior').length]).toEqual([10, 8]);
     for (const [k, lista] of Object.entries(PLANTELES_PAMPEANO)) {
       const c = g.clubs[idDe(g, `P-${k}`)];
       const nombres = c.plantel.map((id) => `${g.players[id].nombre} ${g.players[id].apellido}`);
@@ -49,8 +50,8 @@ describe('Regional Pampeano', () => {
     const u = g.userClubId;
     for (let t = 0; t < 2; t++) {
       expect(torneoDe(g, g.clubs[u])).toContain('Clasificatorio');
-      expect(tablaDe(g, g.clubs[u]).length).toBe(8);
-      expect(makeObjective(g, g.clubs[u]).puesto).toBeLessThanOrEqual(6);
+      expect([8, 10]).toContain(tablaDe(g, g.clubs[u]).length);
+      expect(makeObjective(g, g.clubs[u]).puesto).toBeLessThanOrEqual(8);
       while (g.round <= FECHAS_CLASIF) playRound(g);
       expect(torneoDe(g, g.clubs[u])).toContain('Pampeano');
       // Un partido por fecha, sin fechas libres.
@@ -65,28 +66,28 @@ describe('Regional Pampeano', () => {
       startNextSeason(g);
       for (const id of rec.ascP!) expect(g.clubs[id].division).toBe('P');
       for (const id of rec.descP!) expect(g.clubs[id].division).toBe('Q');
-      expect([divisionClubs(g, 'P').length, divisionClubs(g, 'Q').length]).toEqual([8, 8]);
+      expect([divisionClubs(g, 'P').length, divisionClubs(g, 'Q').length]).toEqual([10, 8]);
     }
   }, 60_000);
 
   it('partidas guardadas: entra en el momento que corresponde y no cambia lo que ya había', () => {
     for (const [fechas, clasif, liga] of [[0, true, true], [6, false, true], [20, false, false]] as const) {
-      const g = sinPampeano(createGame({ seed: 12, userClubIndex: 26 }));
+      const g = sinPampeano(partidaConByC(12, 26));
       while (g.round <= fechas) playRound(g);
       const antes = copia(g);
       const m = migrate(copia(g));
       expect([m.fixtures.some((f) => f.comp === 'CLA'), hayRegional(m)]).toEqual([clasif, liga]);
       for (const c of Object.values(antes.clubs)) {
-        expect([m.clubs[c.id].nombre, m.clubs[c.id].division, m.clubs[c.id].plantel]).toEqual([c.nombre, c.division, c.plantel]);
+        if (fechas) expect([m.clubs[c.id].nombre, m.clubs[c.id].division, m.clubs[c.id].plantel]).toEqual([c.nombre, c.division, c.plantel]);
       }
-      expect(m.fixtures.slice(0, antes.fixtures.length)).toEqual(antes.fixtures);
+      if (fechas) expect(m.fixtures.slice(0, antes.fixtures.length)).toEqual(antes.fixtures);
       expect(m.round).toBe(antes.round);
       expect(Object.keys(migrate(copia(m)).clubs).length).toBe(Object.keys(m.clubs).length);
       while (m.phase !== 'fin') playRound(m);
       expect(!!m.history[0].campeonP).toBe(liga);
       startNextSeason(m);
-      expect(divisionClubs(m, 'P').length).toBe(8);
-      expect(m.fixtures.filter((f) => f.comp === 'CLA').length).toBe(96);
+      expect(divisionClubs(m, 'P').length).toBe(10);
+      expect(m.fixtures.filter((f) => f.comp === 'CLA').length).toBe(108);
       playRound(m);
     }
   }, 60_000);

@@ -95,26 +95,23 @@ export function makeObjective(g: GameState, club: Club): Objetivo {
     if (r <= 2) return { tipo: 'campeon', puesto: 1, texto: 'Salir campeón del Top 14' };
     if (r <= mitad) return { tipo: 'playoffs', puesto: 4, texto: 'Meterse en los playoffs (los 4 primeros)' };
     if (r <= arribaDe) return { tipo: 'mitad', puesto: mitad, texto: `Terminar en la mitad de arriba (${mitad}.º o mejor)` };
-    return { tipo: 'salvarse', puesto: n - 4, texto: `Salvarse: evitar el descenso y el repechaje (${n - 4}.º o mejor)` };
+    return { tipo: 'tranquila', puesto: n - 4, texto: `Una temporada tranquila: no terminar entre los cuatro últimos (${n - 4}.º o mejor)` };
   }
-  const arriba = club.division === 'B' ? 'el Top 14' : 'la Primera B';
-  if (r <= 2) return { tipo: 'ascenso', puesto: 2, texto: `Ascender a ${arriba}`.replace('a el', 'al') };
-  if (r <= mitad) return { tipo: 'promocion', puesto: 4, texto: 'Pelear el ascenso: terminar 4.º o mejor (repechaje)' };
-  if (r <= arribaDe) return { tipo: 'mitad', puesto: mitad, texto: `Terminar en la mitad de arriba (${mitad}.º o mejor)` };
-  return { tipo: 'tranquila', puesto: club.division === 'B' ? n - 4 : n - 2, texto: club.division === 'B' ? `Una temporada tranquila: evitar el descenso y el repechaje (${n - 4}.º o mejor)` : `Una temporada tranquila (${n - 2}.º o mejor)` };
+  return { tipo: 'mitad', puesto: mitad, texto: `Terminar en la mitad de arriba (${mitad}.º o mejor)` };
 }
 
-/** Regional Pampeano: 8 clubes, los 4 primeros del A van a semis y los 2 últimos juegan la reubicación con los 2 primeros del B. */
+/** Regional Pampeano: los 4 primeros del A van a semis y los 2 últimos juegan la reubicación con los 2 primeros del B. */
 function objetivoRegional(g: GameState, club: Club): Objetivo {
-  const r = clamp(repRank(g, club) + ajusteObjetivo(g, club.id), 1, 8);
+  const n = divisionClubs(g, club.division).length;
+  const r = clamp(repRank(g, club) + ajusteObjetivo(g, club.id), 1, n);
   if (club.division === 'P') {
     if (r <= 2) return { tipo: 'campeon', puesto: 1, texto: 'Salir campeón del Regional Pampeano' };
     if (r <= 5) return { tipo: 'playoffs', puesto: 4, texto: 'Meterse en las semifinales (los 4 primeros)' };
-    return { tipo: 'salvarse', puesto: 6, texto: 'Salvarse: evitar la reubicación (6.º o mejor)' };
+    return { tipo: 'salvarse', puesto: n - 2, texto: `Salvarse: evitar la reubicación (${n - 2}.º o mejor)` };
   }
   if (r <= 3) return { tipo: 'promocion', puesto: 2, texto: 'Pelear el ascenso: terminar 1.º o 2.º y jugar la reubicación' };
   if (r <= 5) return { tipo: 'mitad', puesto: 4, texto: 'Terminar en la mitad de arriba (4.º o mejor)' };
-  return { tipo: 'tranquila', puesto: 6, texto: 'Una temporada tranquila (6.º o mejor)' };
+  return { tipo: 'tranquila', puesto: n - 2, texto: `Una temporada tranquila (${n - 2}.º o mejor)` };
 }
 
 export function newCareer(g: GameState): Career {
@@ -130,8 +127,7 @@ export function newCareer(g: GameState): Career {
 
 /** Los 3 clubes más chicos de la última categoría: los únicos que llaman a un desconocido. */
 export function firstOffers(g: GameState): string[] {
-  const ultima = divisionClubs(g, 'C').length ? 'C' : 'B';
-  return divisionClubs(g, ultima)
+  return divisionClubs(g, 'Q')
     .sort((a, b) => a.reputacion - b.reputacion)
     .slice(0, 3)
     .map((c) => c.id);
@@ -224,7 +220,7 @@ export function generarPropuesta(g: GameState, rng: Rng): Propuesta | null {
   // La primera del año llega casi seguro si andás bien; las otras, cada tanto.
   if (!rng.chance((c.ultimaPropuesta == null ? 0.3 : 0.15) * (bien ? 1 : mal ? 0.25 : 0.6))) return null;
   const max = techo(g) - (mal ? 4 : 0);
-  const pool = Object.values(g.clubs).filter((x) => x.id !== yo.id && x.division !== 'X' && (!esRegional(x.division) || hayRegional(g)) && !c.dejados?.includes(x.id) && !c.llamaron?.includes(x.id) && x.reputacion <= max && x.reputacion >= yo.reputacion - 5);
+  const pool = Object.values(g.clubs).filter((x) => x.id !== yo.id && !SIN_OFERTAS.includes(x.division) && (!esRegional(x.division) || hayRegional(g)) && !c.dejados?.includes(x.id) && !c.llamaron?.includes(x.id) && x.reputacion <= max && x.reputacion >= yo.reputacion - 5);
   if (!pool.length) return null;
   // Tientan más los clubes grandes.
   const club = rng.weighted(pool, pool.map((x) => (bien ? 1.3 : 1.1) ** (x.reputacion - yo.reputacion)));
@@ -262,15 +258,18 @@ export function aceptarPropuesta(g: GameState, clubId: string): string {
   return `¡Sos el nuevo entrenador de ${g.clubs[clubId].nombre}! Objetivo: ${c.objetivo.texto.toLowerCase()}.`;
 }
 
+/** De afuera, o de la Primera B y la C, que desaparecen al terminar la temporada. */
+const SIN_OFERTAS: DivId[] = ['X', 'B', 'C'];
+
 /** Clubes que te ofrecen trabajo. */
 export function makeOffers(g: GameState, rng: Rng, opts: { fired: boolean; good?: boolean }): Offer[] {
   const c = g.career!;
   const current = g.clubs[g.userClubId];
   const max = opts.fired ? repMax(c.prestigio) : techo(g);
-  let pool = Object.values(g.clubs).filter((x) => x.id !== current.id && !c.dejados?.includes(x.id) && x.division !== 'X' && x.reputacion <= max);
+  let pool = Object.values(g.clubs).filter((x) => x.id !== current.id && !c.dejados?.includes(x.id) && !SIN_OFERTAS.includes(x.division) && x.reputacion <= max);
   if (!opts.fired) pool = pool.filter((x) => x.reputacion >= current.reputacion - 1);
   else pool = pool.filter((x) => x.reputacion <= Math.max(current.reputacion + 1, 60));
-  if (!pool.length && opts.fired) pool = Object.values(g.clubs).filter((x) => x.id !== current.id && x.division !== 'X').sort((a, b) => a.reputacion - b.reputacion).slice(0, 3);
+  if (!pool.length && opts.fired) pool = Object.values(g.clubs).filter((x) => x.id !== current.id && !SIN_OFERTAS.includes(x.division)).sort((a, b) => a.reputacion - b.reputacion).slice(0, 3);
   rng.shuffle(pool);
   pool.sort((a, b) => b.reputacion - a.reputacion);
   let n = opts.fired ? 2 + (rng.chance(0.4) ? 1 : 0) : opts.good ? rng.int(1, 3) : rng.chance(0.35) ? 1 : 0;
@@ -280,12 +279,8 @@ export function makeOffers(g: GameState, rng: Rng, opts: { fired: boolean; good?
   return picked.map((x) => ({
     clubId: x.id,
     texto:
-      x.division !== current.division && (esRegional(x.division) || esRegional(current.division))
+      x.division !== current.division
         ? `${x.nombre} te ofrece dirigir en ${artDiv(x.division)} ${DIV_NAME[x.division]}.`
-        : x.division !== current.division
-        ? x.division < current.division
-          ? `${x.nombre} te quiere para dar el salto a ${DIV_NAME[x.division]}.`
-          : `${x.nombre}, de ${DIV_NAME[x.division]}, te ofrece un proyecto para volver a empezar.`
         : `${x.nombre} te ofrece dirigir al equipo la próxima temporada.`,
   }));
 }
@@ -304,7 +299,7 @@ export function closeCareerSeason(g: GameState, rec: SeasonRecord, rng: Rng) {
   const desciende = bajo(rec, me);
   let cumplido: boolean;
   if (o.tipo === 'campeon') cumplido = campeon;
-  else if (o.tipo === 'ascenso') cumplido = asciende;
+  else if (o.tipo === 'ascenso') cumplido = asciende || puesto <= o.puesto; // (última temporada con Primera B)
   else cumplido = puesto <= o.puesto && !desciende;
 
   let logro: string | undefined;
@@ -336,6 +331,10 @@ export function closeCareerSeason(g: GameState, rec: SeasonRecord, rng: Rng) {
   }
   if (desciende) dp -= 12;
   if (club.division === 'A' && puesto <= 4 && !campeon) dp += 4;
+  if (rec.superfinal?.ganador === me) {
+    dp += 8;
+    logro = `${logro} y ganador de la Final de Campeones`;
+  }
   if (rec.campeonCopa === me) {
     dp += 6;
     logro = logro ? `${logro} y Copa del Ñandubay` : `Campeón de la Copa del Ñandubay ${g.temporada}`;

@@ -73,7 +73,7 @@ describe('ayuda inicial', () => {
     if (g.phase === 'fin') startNextSeason(g);
     expect(g.players[id]?.clubId).toBe(g.userClubId);
     expect(g.players[id].contrato).toBeGreaterThan(0);
-    const otro = Object.values(g.clubs).find((c) => c.id !== g.userClubId && c.division === 'B')!;
+    const otro = Object.values(g.clubs).find((c) => c.id !== g.userClubId && c.division === 'P')!;
     const viejo = g.userClubId;
     switchClub(g, otro.id);
     // Si el DT se va, la estrella se queda en su club como un jugador más.
