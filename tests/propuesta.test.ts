@@ -87,8 +87,16 @@ describe('fichar ofreciendo trabajo, depto, facultad o marca', () => {
   it('casi todo el plantel renueva sin pedir nada nuevo; a los bajoneados hay que convencerlos', () => {
     const g = createGame({ seed: 7, userClubIndex: CASI });
     const ps = g.clubs[g.userClubId].plantel.map((id) => g.players[id]);
-    const faciles = ps.filter((p) => !BEN_KEYS.some((k) => propuestaRenovar(g, p).ben[k])).length;
-    expect(faciles / ps.length).toBeGreaterThan(0.4);
+    let faciles = 0;
+    let total = 0;
+    for (let seed = 1; seed <= 8; seed++) {
+      const x = createGame({ seed, userClubIndex: CASI });
+      const suyos = x.clubs[x.userClubId].plantel.map((id) => x.players[id]);
+      faciles += suyos.filter((p) => !BEN_KEYS.some((k) => propuestaRenovar(x, p).ben[k])).length;
+      total += suyos.length;
+    }
+    console.log('renuevan fácil', faciles / total);
+    expect(faciles / total).toBeGreaterThan(0.4);
     const p = ps.find((x) => !x.amigo && x.personalidad !== 'declub')!;
     p.moral = 30;
     expect(interes(g, p, { ben: {}, viatico: 2 })).toBeLessThan(CONVENCIDO);
@@ -143,7 +151,7 @@ describe('partidas guardadas de antes de lo amateur', () => {
     const p0 = old.players[c.plantel[0]].sueldo;
     const m = migrate(old);
     const y = m.clubs[m.userClubId];
-    expect(m.version).toBe(41);
+    expect(m.version).toBe(42);
     expect(m.players[y.plantel[0]].sueldo).toBeLessThan(p0 * 0.3);
     expect(y.presupuesto).toBe(caja);
     saldarGastos(m);
