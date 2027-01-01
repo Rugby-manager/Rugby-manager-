@@ -311,6 +311,9 @@ describe('opciones por situación', () => {
     const tipos = new Set<string>();
     enVivo(40, (live) => {
       const p = live.pause!;
+      // El rival tiene que armar mauls para que aparezca esa pregunta.
+      const a = live.side('A');
+      a.tactics = { ...a.tactics, lineJuego: 'maul' };
       if (p.kind === 'previa' || p.kind === 'entretiempo' || p.kind === 'lesion' || p.kind === 'primeraLinea') return false;
       const d = live.delegar()!;
       tipos.add(p.kind === 'situacion' ? p.tipo : p.kind);

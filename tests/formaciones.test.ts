@@ -6,6 +6,8 @@ describe('formaciones antes del partido', () => {
     const g = createGame({ seed: 5, modo: 'libre', amistosos: false });
     let vistos = 0;
     for (let i = 0; i < 8; i++) {
+      // Una situación sin contestar se cierra al empezar y puede cambiar la energía: no es lo que se prueba acá.
+      if (g.vida) g.vida.evento = undefined;
       const f = userFixture(g);
       if (f) {
         const antes = JSON.stringify(g);
