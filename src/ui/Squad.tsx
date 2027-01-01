@@ -1,4 +1,4 @@
-import { nivelConvenio, nivelGimnasio } from '../engine/convenios';
+import { CRIMINAL, nivelCriminal, nivelGimnasio, sumaGimnasio } from '../engine/convenios';
 import { hastaTexto } from '../engine/loans';
 import { PersBadge } from './Cantera';
 import { PERSONALIDAD } from '../engine/personalidad';
@@ -304,7 +304,7 @@ function TrainingCard({ onChange }: { onChange: () => void }) {
       </p>
       <div className="grid3 int-ef">
         <div><span className="label">Cancha de entrenamiento</span><b>Nivel {club.inst?.campo ?? 0}</b><span className="small">+{8 * (club.inst?.campo ?? 0)}% a todo</span></div>
-        <div><span className="label">Gimnasio</span><b>Nivel {nivelGimnasio(club)}</b><span className="small">{nivelConvenio(club, 'gimnasio') ? `+${nivelConvenio(club, 'gimnasio')} por el convenio` : club.inst?.gimnasio ? 'Resistencia, dureza y velocidad extra' : 'Sin gimnasio'}</span></div>
+        <div><span className="label">Gimnasio {CRIMINAL}</span><b>Nivel {nivelGimnasio(club)}</b><span className="small">{sumaGimnasio(club) ? `+${sumaGimnasio(club)} por el ${nivelCriminal(club) === sumaGimnasio(club) ? 'sponsor' : 'convenio'}` : club.inst?.gimnasio ? 'Resistencia, dureza y velocidad extra' : 'Sin gimnasio'}</span></div>
         <div><span className="label">Ayudante</span><b>{club.staff?.ayudante ? `+${Math.round(5 * club.staff.ayudante)}%` : 'No tenés'}</b><span className="small">a todos</span></div>
       </div>
       <div className="label">Qué entrena cada uno</div>

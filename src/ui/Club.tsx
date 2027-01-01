@@ -477,7 +477,7 @@ function StadiumView({ c }: { c: Club }) {
           <g>
             <rect x={6} y={190 - 10 - gym * 4} width={46} height={10 + gym * 4} fill="#d9d9e8" stroke="#000" strokeWidth={0.8} />
             <rect x={6} y={186 - 10 - gym * 4} width={46} height={5} fill={c1} stroke="#000" strokeWidth={0.6} />
-            <text x={29} y={200} textAnchor="middle" fontSize="8" fill="#000">GIMNASIO</text>
+            <text x={29} y={200} textAnchor="middle" fontSize="8" fill="#000">CRIMINAL</text>
           </g>
         )}
         {/* quincho con parrilla */}
