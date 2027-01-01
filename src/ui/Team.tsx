@@ -4,9 +4,8 @@ import { useGame } from './App';
 import { iconoVida, textoVida } from '../engine/vida';
 import { BENCH_SHIRT, POS_LABEL, POS_ORDER, SHIRT_LABEL, bancoEfectivo, bestXV, desglose, encajeTipo, puestoDe, isAvailable, motivosTexto, overall, posText, puedeSerTitular, slotRating } from '../engine/players';
 import { Ovr, Seg, Sheet, Stars, ovrColor, toStars } from './common';
-import { lineJuegoDe } from '../engine/situaciones';
 import { Situaciones } from './Situaciones';
-import type { Ataque, Defensa, JuegoPie, Player, JugadaLine, JugadaSalida } from '../engine/types';
+import type { Ataque, Defensa, JuegoPie, Player } from '../engine/types';
 
 // Dónde se para cada camiseta en la cancha (centro de la tarjeta, en % del ancho y alto).
 const SPOTS: [number, number][] = [
@@ -418,42 +417,6 @@ export function TeamScreen() {
         <h3>Qué hacer en cada situación</h3>
         <p className="small muted" style={{ margin: 0 }}>Vale para todos los partidos. Durante el partido también lo podés cambiar, y ese cambio es solo por ese día.</p>
         <Situaciones t={t} onChange={setT} />
-      </section>
-      <section className="card stack" id="jugadas">
-        <h3>Jugadas preparadas</h3>
-        <p className="small muted" style={{ margin: 0 }}>Lo que ensayás en la semana: a quién le tirás el line y cómo pateás la salida.</p>
-        <div className="stack" style={{ gap: 6 }}>
-          <div className="label">Line: dónde tirarla</div>
-          <Seg<JugadaLine>
-            label="Line"
-            value={!t.line || t.line === 'maul' ? 'medio' : t.line}
-            onChange={(v) => setT({ line: v, lineJuego: lineJuegoDe(t) })}
-            options={[
-              { v: 'corto', l: 'Corto' },
-              { v: 'medio', l: 'Al medio' },
-              { v: 'fondo', l: 'Al fondo' },
-            ]}
-          />
-          <p className="small muted" style={{ margin: 0 }}>
-            {(t.line ?? 'medio') === 'corto' ? 'Tirarla al primer saltador: casi nunca la perdés, pero sale una pelota menos peligrosa.' : t.line === 'fondo' ? 'Tirarla al último para que ataquen los backs: más tries, pero la podés perder más seguido.' : 'Lo de siempre: ni muy seguro ni muy arriesgado.'}
-          </p>
-        </div>
-        <div className="stack" style={{ gap: 6 }}>
-          <div className="label">Salida</div>
-          <Seg<JugadaSalida>
-            label="Salida"
-            value={t.salida ?? 'larga'}
-            onChange={(v) => setT({ salida: v })}
-            options={[
-              { v: 'larga', l: 'Larga' },
-              { v: 'alta', l: 'Alta' },
-              { v: 'corta', l: 'Corta' },
-            ]}
-          />
-          <p className="small muted" style={{ margin: 0 }}>
-            {t.salida === 'corta' ? 'Patada corta para recuperarla: tenés más la pelota, pero si sale mal te agarran mal parado.' : t.salida === 'alta' ? 'Patada alta para pelearla en el aire: conviene si tus saltadores son mejores.' : 'Patear lejos y defender: lo más seguro.'}
-          </p>
-        </div>
       </section>
       {slot !== null && (
         <PickPlayer

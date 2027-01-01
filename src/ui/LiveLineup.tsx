@@ -7,7 +7,7 @@ import { useGame } from './App';
 
 const CORTO = { PIL: 'PIL', HOO: 'HOO', SEG: '2ªL', TER: '3ªL', MSC: 'MED', APE: 'APE', CEN: 'CEN', WIN: 'WIN', FUL: 'FUL' } as const;
 
-/** Titulares (1-15) y suplentes (16-23) en vivo. Tocás al que sale y después al que entra. */
+/** Titulares (1-15) y suplentes (16-23) en vivo. Tocás al que sale y después al que entra; si tocás dos titulares, se cambian el puesto. */
 export function LiveLineup({ live, userSide, onChange }: { live: LiveMatch; userSide: SideKey; onChange: () => void }) {
   const { toast } = useGame();
   const [view, setView] = useState<SideKey>(userSide);
@@ -17,8 +17,14 @@ export function LiveLineup({ live, userSide, onChange }: { live: LiveMatch; user
 
   const tapField = (i: number) => {
     if (!mine) return;
-    if (live.isOff(s, i)) return toast(s.rojas.includes(i) ? 'Está expulsado: no se puede reemplazar' : 'Está cumpliendo la amarilla: esperá que vuelva');
-    setSel(sel === i ? null : i);
+    if (sel === null || sel === i) return setSel(sel === i ? null : i);
+    const a = s.xv[sel];
+    const b = s.xv[i];
+    const err = live.intercambiar(view, sel, i);
+    if (err) return toast(err);
+    toast([a && !live.isOff(s, i) && `${a.apellido} a la ${i + 1}`, b && !live.isOff(s, sel) && `${b.apellido} a la ${sel + 1}`].filter(Boolean).join(' y '));
+    setSel(null);
+    onChange();
   };
   const tapBench = (p: Player) => {
     if (!mine) return;
@@ -60,7 +66,7 @@ export function LiveLineup({ live, userSide, onChange }: { live: LiveMatch; user
       </div>
       {mine && (
         <p className="lu-help small" style={{ marginTop: 0 }}>
-          {sel === null ? 'Cambios: tocá al titular que sale y después al suplente que entra.' : `Sale ${s.xv[sel]?.apellido ?? 'la ' + (sel + 1)}. Ahora tocá al suplente que entra.`}
+          {sel === null ? 'Cambios: tocá a un titular y después al suplente que entra. Si tocás a otro titular, se cambian el puesto.' : `Elegiste a ${s.xv[sel]?.apellido ?? 'la ' + (sel + 1)}. Tocá al suplente que entra por él, o a otro titular para cambiarles el puesto.`}
         </p>
       )}
       <div className="lu-cols">

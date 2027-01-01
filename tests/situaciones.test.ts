@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { createGame } from '../src/engine/game';
-import { LiveMatch, simulateMatch } from '../src/engine/match';
+import { LiveMatch, simulateMatch, type Pause } from '../src/engine/match';
 import { readyXV } from '../src/engine/players';
 import { Rng } from '../src/engine/rng';
 import { MOMENTOS, SITUACION, ZONAS, conIA, lineJuegoDe, opcionesPenal } from '../src/engine/situaciones';
@@ -17,7 +17,7 @@ function correr(t: Partial<Tactics>, o: { mejora?: Partial<Record<keyof Attrs, n
   for (const id of homeXV.slice(0, 8)) for (const [k, v] of Object.entries(o.mejora ?? {})) g.players[id!].attrs[k as keyof Attrs] += v;
   const rng = new Rng(99);
   const n = o.n ?? 300;
-  const r = { dif: 0, robos: 0, penContra: 0, penRival: 0, linesRobados: 0, total: 0 };
+  const r = { dif: 0, robos: 0, penContra: 0, penRival: 0, linesRobados: 0, linesPropios: 0, total: 0 };
   for (let i = 0; i < n; i++) {
     const x = simulateMatch({ home, away, homeXV, awayXV, players: g.players, neutral: true, detailed: true, usuario: home.id }, rng);
     r.dif += x.ptsH - x.ptsA;
@@ -26,6 +26,7 @@ function correr(t: Partial<Tactics>, o: { mejora?: Partial<Record<keyof Attrs, n
     r.penContra += x.stats!.H.penales;
     r.penRival += x.stats!.A.penales;
     r.linesRobados += x.stats!.A.linesP;
+    r.linesPropios += x.stats!.H.linesP / (x.stats!.H.linesP + x.stats!.H.linesG || 1);
   }
   for (const k of Object.keys(r) as (keyof typeof r)[]) r[k] /= n;
   return r;
@@ -55,7 +56,8 @@ describe('opciones por situación', () => {
     const ops: Partial<Tactics>[] = [
       { scrum: 'empujar' }, { scrum: 'rapida' }, { scrum: 'penal' }, { scrum: 'despejar' }, { lineJuego: 'despejar' }, { lineJuego: 'maul' }, { lineJuego: 'abrir' }, { lineJuego: 'jugada' },
       { scrumDef: 'empujar' }, { scrumDef: 'penal' }, { lineDef: 'maul' }, { ruckDef: 'comprometer' }, { maulDef: 'meter' }, { maulDef: 'desarmar' },
-      { ataque22: 'pick' }, { ataque22: 'abrir' }, { ataque22: 'cruzada' }, { ataque22: 'drop' }, { salida22: 'patear' }, { salida22: 'alta' }, { salida22: 'jugar' },
+      { ataque22: 'pick' }, { ataque22: 'abrir' }, { ataque22: 'cruzada' }, { ataque22: 'drop' }, { salida22: 'patear' }, { salida22: 'alta' }, { salida22: 'jugar' }, { salida22: 'cajon' }, { lineDef: 'torre' },
+      { juego: 'bomba' }, { juego: 'pick' }, { juego: 'abrir' }, { salida: 'corta' }, { salida: 'alta' }, { line: 'corto' }, { line: 'fondo' },
       ...ZONAS.flatMap((z) => opcionesPenal(z).map((o) => ({ penales: { [z]: o } }))),
     ];
     for (const o of ops) {
@@ -124,7 +126,7 @@ describe('opciones por situación', () => {
       return { tipos, total: [...tipos.values()].reduce((a, b) => a + b, 0) / 40 };
     };
     const imp = contar(undefined);
-    expect([...imp.tipos.keys()].sort()).toEqual(['ataque22', 'lineDef', 'lineJuego', 'maulDef', 'ruckDef', 'salida22', 'scrum', 'scrumDef']);
+    expect([...imp.tipos.keys()].sort()).toEqual(['ataque22', 'juego', 'lineDef', 'lineJuego', 'maulDef', 'ruckDef', 'salida22', 'scrum', 'scrumDef']);
     expect(imp.total).toBeGreaterThan(12);
     expect(imp.total).toBeLessThan(22);
     expect(contar('pocas').total).toBeLessThan(8);
@@ -158,6 +160,176 @@ describe('opciones por situación', () => {
       expect(deEste.filter((x) => x === 'rumbo').length).toBeLessThanOrEqual(2);
     }
     expect([...vistos].sort()).toEqual(['finalAbajo', 'finalArriba', 'finalIgual', 'rumbo', 'unoMas', 'unoMenos']);
+  });
+
+  /** Juega `n` partidos en vivo con el local. En cada pausa llama a `f`; si devuelve false, se sigue con el plan. */
+  const enVivo = (n: number, f: (live: LiveMatch, k: number) => boolean | void, mejora = 0) => {
+    const g = createGame({ seed: 5, userClubIndex: 0, modo: 'libre' });
+    const [home, away] = Object.values(g.clubs).filter((c) => c.division === 'P');
+    home.tactica = { ...home.tactica, preguntar: 'todas' };
+    const homeXV = readyXV(home, g.players).xv;
+    for (const id of homeXV.slice(0, 8)) for (const k of ['ruck', 'scrum', 'salto', 'dureza'] as const) g.players[id!].attrs[k] += mejora;
+    for (let s = 1; s <= n; s++) {
+      const live = new LiveMatch({ home, away, homeXV, awayXV: readyXV(away, g.players).xv, players: g.players, interactive: 'H', usuario: home.id }, new Rng(s));
+      for (let i = 0; i < 1500 && !live.finished; i++) {
+        if (live.pause) {
+          if (!f(live, s)) live.pause?.kind === 'penal' ? live.decidePenalty('palos') : live.resume();
+        } else live.step();
+      }
+      expect(live.finished).toBe(true);
+    }
+  };
+
+  it('contra ruck: siempre la roba, es penal a favor o penal en contra, y los penales acumulados traen amarilla', () => {
+    const probar = (mejora: number) => {
+      const r = { robo: 0, favor: 0, contra: 0, amarillas: 0 };
+      enVivo(40, (live) => {
+        if (live.pause?.kind !== 'situacion' || live.pause.tipo !== 'ruckDef') return false;
+        const n = live.events.length;
+        const am = live.H.amarillas;
+        live.decideSituacion('contra');
+        const txt = live.events.slice(n).map((e) => e.text).join(' ');
+        if (/recupera la pelota/.test(txt)) r.robo++;
+        else if (/no suelta la pelota/.test(txt)) r.favor++;
+        else {
+          expect(txt).toMatch(/penal en contra/);
+          r.contra++;
+        }
+        if (live.H.amarillas > am) r.amarillas++;
+        return true;
+      }, mejora);
+      return { ...r, bien: (r.robo + r.favor) / (r.robo + r.favor + r.contra) };
+    };
+    const par = probar(0);
+    const fuerte = probar(16);
+    expect(Math.min(par.robo, par.favor, par.contra, par.amarillas)).toBeGreaterThan(0);
+    expect(par.bien).toBeLessThan(0.5);
+    expect(fuerte.bien).toBeGreaterThan(par.bien + 0.1);
+  });
+
+  it('cruzar la torre y la patada al cajón: salen todos los desenlaces, y la pelota que sigue es la que corresponde', () => {
+    const vistos = new Set<string>();
+    enVivo(60, (live) => {
+      const p = live.pause;
+      if (p?.kind !== 'situacion' || (p.tipo !== 'lineDef' && p.tipo !== 'salida22')) return false;
+      const n = live.events.length;
+      live.decideSituacion(p.tipo === 'lineDef' ? 'torre' : 'cajon');
+      const txt = live.events.slice(n).map((e) => e.text).join(' ');
+      const caso = /le roba el line/.test(txt) ? 'torre bien' : /choca al saltador/.test(txt) ? 'torre mal' : /la recupera/.test(txt) ? 'sigue' : /Gran patada/.test(txt) ? 'buena' : /despeja el peligro/.test(txt) ? 'comun' : /ahí nomás/.test(txt) ? 'mala' : '';
+      // Antes de patear, el rival puede robarla o hacer un penal en el ruck.
+      if (caso) vistos.add(caso);
+      // Con una mala patada, lo que viene es el line de ellos cerca de tu ingoal.
+      if (caso === 'mala' && !live.pause && live.t < 36) {
+        live.step();
+        const q = (live as { pause: Pause | null }).pause;
+        if (q?.kind === 'situacion') expect(q).toMatchObject({ cerca: true, tipo: expect.stringMatching(/lineDef|maulDef/) });
+      }
+      return true;
+    });
+    expect([...vistos].sort()).toEqual(['buena', 'comun', 'mala', 'sigue', 'torre bien', 'torre mal']);
+  });
+
+  it('bomba arriba: la bajás, se les cae o se la quedan', () => {
+    const vistos = new Set<string>();
+    enVivo(30, (live) => {
+      if (live.pause?.kind !== 'situacion' || live.pause.tipo !== 'juego') return false;
+      const n = live.events.length;
+      live.decideSituacion('bomba');
+      const txt = live.events[n]?.text ?? '';
+      // Antes de patear, el rival puede robarla o hacer un penal en el ruck.
+      if (/^Bomba/.test(txt)) vistos.add(/la baja/.test(txt) ? 'baja' : /Knock-on/.test(txt) ? 'knock-on' : /La agarra bien/.test(txt) ? 'rival' : txt);
+      return true;
+    });
+    expect([...vistos].sort()).toEqual(['baja', 'knock-on', 'rival']);
+  });
+
+  it('las salidas: saca el que recibió el tanto, se pregunta en cada una, y salen todos los desenlaces', () => {
+    const vistos = new Set<string>();
+    enVivo(80, (live, s) => {
+      const p = live.pause;
+      if (p?.kind !== 'salida') return false;
+      // Después de un tanto saca el que lo recibió.
+      const tanto = [...live.events].reverse().find((e) => ['try', 'penal', 'drop', 'entretiempo'].includes(e.kind));
+      if (tanto && tanto.kind !== 'entretiempo') expect(tanto.side).toBe('A');
+      const n = live.events.length;
+      live.decideSalida(s % 2 ? 'corta' : 'larga');
+      const t = live.events[n].text;
+      vistos.add(/recupera/.test(t) ? 'recupera' : /Scrum para .* en mitad/.test(t) ? 'scrum 50' : /Line para .* en mitad/.test(t) ? 'line 50' : /la agarra/.test(t) ? 'rival' : /50\/22/.test(t) ? '50/22' : /se le cae/.test(t) ? 'knock-on' : /tranquilo/.test(t) ? 'tranquilos' : t);
+      return true;
+    });
+    expect([...vistos].sort()).toEqual(['50/22', 'knock-on', 'line 50', 'rival', 'recupera', 'scrum 50', 'tranquilos'].sort());
+  });
+
+  it('dónde tirás el line: adelante conviene para el maul, atrás para abrirla, al medio se pierde menos', () => {
+    const pts = (line: Tactics['line'], lineJuego: Tactics['lineJuego']) => correr({ line, lineJuego }, { n: 2500 });
+    const [am, fm, aa, fa, ma] = [pts('corto', 'maul'), pts('fondo', 'maul'), pts('corto', 'abrir'), pts('fondo', 'abrir'), pts('medio', 'abrir')];
+    expect(am.dif).toBeGreaterThan(fm.dif);
+    expect(fa.dif).toBeGreaterThan(aa.dif);
+    expect(ma.linesPropios).toBeLessThan(aa.linesPropios);
+    expect(aa.linesPropios).toBeLessThan(fa.linesPropios);
+  }, 60000);
+
+  it('los jugadores pueden elegir en cualquier pregunta', () => {
+    const tipos = new Set<string>();
+    enVivo(40, (live) => {
+      const p = live.pause!;
+      if (p.kind === 'previa' || p.kind === 'entretiempo' || p.kind === 'lesion') return false;
+      const d = live.delegar()!;
+      tipos.add(p.kind === 'situacion' ? p.tipo : p.kind);
+      expect(d.l).toBeTruthy();
+      if (p.kind === 'penal') {
+        expect(opcionesPenal(p.zona) as string[]).toContain(d.v);
+        live.decidePenalty(d.v as 'line');
+      } else if (p.kind === 'salida') live.decideSalida(d.v as 'larga');
+      else if (p.kind === 'momento') live.decideMomento(d.v);
+      else {
+        expect(SITUACION[p.tipo].ops.map((o) => o.v)).toContain(d.v);
+        live.decideSituacion(d.v, d.tiro);
+      }
+      return true;
+    });
+    expect(tipos.size).toBe(12);
+  });
+
+  it('dos titulares se cambian el puesto en vivo, también con un expulsado o un lesionado', () => {
+    const g = createGame({ seed: 5, userClubIndex: 0, modo: 'libre' });
+    const [home, away] = Object.values(g.clubs).filter((c) => c.division === 'P');
+    const live = new LiveMatch({ home, away, homeXV: readyXV(home, g.players).xv, awayXV: readyXV(away, g.players).xv, players: g.players, interactive: 'H', usuario: home.id }, new Rng(3));
+    const [a, b] = [live.H.xv[11]!, live.H.xv[13]!];
+    const banco = live.H.bench.length;
+    expect(live.intercambiar('H', 11, 13)).toBeNull();
+    expect([live.H.xv[11]!.id, live.H.xv[13]!.id]).toEqual([b.id, a.id]);
+    expect(live.H.bench.length).toBe(banco);
+    expect(live.H.salieron).toEqual([]);
+    // El hueco de la roja pasa a la otra camiseta.
+    const [roja, ala] = [live.H.xv[0]!, live.H.xv[5]!];
+    live.H.rojas.push(0);
+    expect(live.intercambiar('H', 5, 0)).toBeNull();
+    expect(live.H.xv[0]!.id).toBe(ala.id);
+    expect(live.H.xv[5]!.id).toBe(roja.id);
+    expect(live.H.rojas).toEqual([5]);
+    expect(live.substitute('H', 5, live.H.bench[0].id)).not.toBeNull();
+    // Un lesionado que pide el cambio: lo sigue pidiendo desde el puesto nuevo.
+    for (let s = 1; s < 60; s++) {
+      const m = new LiveMatch({ home, away, homeXV: readyXV(home, g.players).xv, awayXV: readyXV(away, g.players).xv, players: g.players, interactive: 'H', usuario: home.id }, new Rng(s));
+      for (let i = 0; i < 800 && !m.finished && m.pause?.kind !== 'lesion'; i++) {
+        if (m.pause?.kind === 'penal') m.decidePenalty('palos');
+        else if (m.pause) m.resume();
+        else m.step();
+      }
+      const l = m.pause;
+      if (l?.kind !== 'lesion') continue;
+      const otro = l.slot === 12 ? 11 : 12;
+      const entra = m.H.xv[otro]!;
+      const viejo = l.slot;
+      expect(m.intercambiar('H', otro, viejo)).toBeNull();
+      expect(l.slot).toBe(otro);
+      expect(m.H.xv[viejo]!.id).toBe(entra.id);
+      expect(m.substitute('H', l.slot, m.suplentesPara('H', l.slot)[0].id)).toBeNull();
+      expect(m.pause?.kind).not.toBe('lesion');
+      return;
+    }
+    throw new Error('No se lesionó nadie');
   });
 
   it('las partidas viejas con line al maul lo siguen usando, y la computadora respeta lo ya elegido', () => {

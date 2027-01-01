@@ -1,8 +1,8 @@
 // Opciones de juego por situación: scrum, line, penales, rucks y mauls. Las usa el partido (match.ts) y las pantallas.
-import type { Ataque22, CuandoPreguntar, JugadaScrum, LineDef, LineJuego, MaulDef, MomentoTipo, PenalOpcion, PenalPolicy, RuckDef, Salida22, ScrumDef, SituacionTipo, Tactics, ZonaPenal } from './types';
+import type { Ataque22, CuandoPreguntar, JuegoMedio, JugadaLine, JugadaSalida, JugadaScrum, LineDef, LineJuego, MaulDef, MomentoTipo, PenalOpcion, PenalPolicy, RuckDef, Salida22, ScrumDef, SituacionTipo, Tactics, ZonaPenal } from './types';
 
 /** Lo que hace el equipo si el entrenador no eligió nada. */
-export const SIT_DEFAULT = { scrumDef: 'bancar', lineDef: 'saltar', ruckDef: 'marcar', maulDef: 'detener', ataque22: 'normal', salida22: 'normal' } as const satisfies Partial<Tactics>;
+export const SIT_DEFAULT = { scrumDef: 'bancar', lineDef: 'saltar', ruckDef: 'marcar', maulDef: 'detener', ataque22: 'normal', salida22: 'normal', juego: 'normal' } as const satisfies Partial<Tactics>;
 
 /** Las partidas viejas guardaban el maul como un lugar donde tirar el line. */
 export const lineJuegoDe = (t: Tactics): LineJuego => t.lineJuego ?? (t.line === 'maul' ? 'maul' : 'normal');
@@ -34,13 +34,22 @@ export const LINE_OPS: Opcion<LineJuego>[] = [
   { v: 'jugada', l: 'Jugada de line', d: 'Jugada ensayada: si sale es medio try, pero es más fácil perder la pelota.' },
   { v: 'despejar', l: 'Despejar', d: 'Tirarla segura y patear lejos para salir del apuro. Si lo dejás elegido, lo hacen solo en tus 22.' },
 ];
+/** Dónde se tira el line propio. */
+export const LINE_TIRO_OPS: Opcion<Exclude<JugadaLine, 'maul'>>[] = [
+  { v: 'corto', l: 'Adelante', d: 'Mejor para armar el maul; peor para abrirla.' },
+  { v: 'medio', l: 'Al medio', d: 'La más segura: es la que menos te roban.' },
+  { v: 'fondo', l: 'Atrás', d: 'Mejor para abrirla o patear, pero es la más fácil de perder.' },
+];
+export const tiroDe = (t: Tactics): Exclude<JugadaLine, 'maul'> => (!t.line || t.line === 'maul' ? 'medio' : t.line);
 export const LINE_DEF_OPS: Opcion<LineDef>[] = [
   { v: 'saltar', l: 'Saltar', d: 'Pelearla arriba para robar lines. Si la ganan ellos, el maul te agarra mal parado.' },
   { v: 'maul', l: 'Esperar maul', d: 'Regalar el salto y frenar el maul. Si la abren, llegás tarde.' },
+  { v: 'torre', l: 'Cruzar la torre', d: 'Si sale, la pelota es tuya. Si sale mal, penal en contra y puede haber amarilla.' },
 ];
 export const RUCK_DEF_OPS: Opcion<RuckDef>[] = [
   { v: 'comprometer', l: 'Comprometer gente', d: 'Robás más pelotas, pero quedan menos defendiendo, hacés más penales y te cansás.' },
   { v: 'marcar', l: 'Solo marcarlos', d: 'Todos parados en la línea de defensa. Robás poco, pero cuesta más quebrarte.' },
+  { v: 'contra', l: 'Forzar contra ruck', d: 'Pasarlos por arriba. Con un pack bastante más fuerte, la robás o les cobran retención. Si no, penal en contra; si se juntan varios, hay amarilla.' },
 ];
 export const MAUL_DEF_OPS: Opcion<MaulDef>[] = [
   { v: 'meter', l: 'Meter gente', d: 'Frena el maul con más forwards. Cansa, y si la abren quedan huecos.' },
@@ -48,17 +57,30 @@ export const MAUL_DEF_OPS: Opcion<MaulDef>[] = [
   { v: 'desarmar', l: 'Desarmarlo', d: 'Si sale, se termina el maul. Si sale mal, puede ser penal en contra cerca de tu ingoal.' },
 ];
 export const ATAQUE22_OPS: Opcion<Ataque22>[] = [
-  { v: 'normal', l: 'Que decidan ellos', d: 'Juegan lo que ven en la cancha.' },
+  { v: 'normal', l: 'Jugar normal', d: 'Fase tras fase, con paciencia.' },
   { v: 'pick', l: 'Pick and go', d: 'Los forwards pegados al ruck. Rinde si tu pack es más fuerte, y saca penales.' },
   { v: 'abrir', l: 'Abrirla a la punta', d: 'Rápido para los backs. Rinde si los tuyos son mejores. Con lluvia, ojo.' },
   { v: 'cruzada', l: 'Patada cruzada', d: 'Al rincón para el wing: o es try, o la perdés.' },
   { v: 'drop', l: 'Drop', d: 'Tres puntos si el apertura la mete. Depende de tu pateador.' },
 ];
 export const SALIDA22_OPS: Opcion<Salida22>[] = [
-  { v: 'normal', l: 'Que decidan ellos', d: 'Juegan lo que ven en la cancha.' },
+  { v: 'normal', l: 'Jugar normal', d: 'Unas fases para acomodarse y ver qué aparece.' },
   { v: 'patear', l: 'Patear al touch', d: 'Lo seguro: salís del apuro y ganás metros. Si cae en las 22 de ellos, el line es tuyo.' },
-  { v: 'alta', l: 'Patada alta', d: 'A pelearla en el aire: si la recuperás, los agarrás mal parados.' },
+  { v: 'cajon', l: 'Patada al cajón', d: 'La patea el medio scrum. Si es buena, la recuperás o los encerrás; si es mala, line de ellos cerca de tu ingoal.' },
+  { v: 'alta', l: 'Bomba arriba', d: 'A pelearla en el aire: la bajás vos, se les cae o se la quedan ellos.' },
   { v: 'jugar', l: 'Salir jugando', d: 'De contra desde el fondo: puede ser un tryazo, o un try de ellos.' },
+];
+
+export const JUEGO_OPS: Opcion<JuegoMedio>[] = [
+  { v: 'normal', l: 'Jugar normal', d: 'Fase tras fase, buscando el hueco.' },
+  { v: 'bomba', l: 'Bomba arriba', d: 'Alta y a pelearla: la bajás y avanzás, se les cae (scrum tuyo más adelante) o se la quedan ellos.' },
+  { v: 'pick', l: 'Cargar con los forwards', d: 'Chocar y avanzar. Rinde si tu pack es más fuerte, y saca penales.' },
+  { v: 'abrir', l: 'Abrirla a la punta', d: 'Rápido para los backs. Rinde si los tuyos son mejores. Con lluvia, ojo.' },
+];
+export const SALIDA_OPS: Opcion<JugadaSalida>[] = [
+  { v: 'larga', l: 'Larga', d: 'Lejos y a defender. Se les puede caer en sus 22, pero ojo: te pueden devolver un 50/22.' },
+  { v: 'alta', l: 'Alta a las 10', d: 'A pelearla en el aire. Conviene si tus saltadores son mejores.' },
+  { v: 'corta', l: 'Corta', d: 'Para recuperarla. Si no llega a los 10, scrum o line de ellos en mitad de cancha.' },
 ];
 
 export const ZONAS: ZonaPenal[] = ['propias', 'mitad', 'rival22', 'rival5'];
@@ -81,10 +103,12 @@ export function conIA(t: Tactics, yo: Fuerzas, rival: Fuerzas): Tactics {
   return {
     ...t,
     scrum: t.scrum ?? (ds > 4 ? 'penal' : ds > 1 ? 'empujar' : t.ataque === 'abrir' || ds < -3 ? 'rapida' : 'normal'),
+    line: t.line && t.line !== 'maul' ? t.line : t.line === 'maul' || t.ataque === 'forwards' ? 'corto' : t.ataque === 'abrir' ? 'fondo' : 'medio',
+    salida: t.salida ?? (yo.line > rival.line + 5 ? 'alta' : 'larga'),
     lineJuego: t.lineJuego ?? (t.line === 'maul' || t.ataque === 'forwards' ? 'maul' : t.ataque === 'abrir' ? 'abrir' : 'normal'),
     scrumDef: t.scrumDef ?? (ds > 4 ? 'penal' : ds > 1 ? 'empujar' : 'bancar'),
     lineDef: t.lineDef ?? (yo.line >= rival.line - 2 ? 'saltar' : 'maul'),
-    ruckDef: t.ruckDef ?? (t.defensa === 'agresiva' && yo.ruck >= rival.ruck - 3 ? 'comprometer' : 'marcar'),
+    ruckDef: t.ruckDef ?? (yo.ruck + yo.F > rival.ruck + rival.F + 14 ? 'contra' : t.defensa === 'agresiva' && yo.ruck >= rival.ruck - 3 ? 'comprometer' : 'marcar'),
     maulDef: t.maulDef ?? (t.defensa === 'agresiva' ? 'desarmar' : t.defensa === 'conservadora' ? 'meter' : 'detener'),
   };
 }
@@ -98,6 +122,7 @@ export const SITUACION: Record<SituacionTipo, { titulo: string; ops: Opcion<stri
   ruckDef: { titulo: 'Ruck de ellos', ops: RUCK_DEF_OPS, fuerza: 'ruck', fuerzaL: 'Ruck' },
   ataque22: { titulo: '¡Estás en las 22 de ellos!', ops: ATAQUE22_OPS, fuerza: 'B', fuerzaL: 'Backs' },
   salida22: { titulo: 'Encerrado en tus 22', ops: SALIDA22_OPS, fuerza: 'B', fuerzaL: 'Backs' },
+  juego: { titulo: 'La pelota es tuya en mitad de cancha', ops: JUEGO_OPS, fuerza: 'B', fuerzaL: 'Backs' },
   maulDef: { titulo: '¡Te arman un maul!', ops: MAUL_DEF_OPS, fuerza: 'F', fuerzaL: 'Forwards' },
 };
 /** Lo que tiene elegido el entrenador para esa situación. */
@@ -105,8 +130,8 @@ export const planDe = (t: Tactics, tipo: SituacionTipo): string => (tipo === 'sc
 
 export const CUANDO_OPS: Opcion<CuandoPreguntar>[] = [
   { v: 'pocas', l: 'Pocas', d: 'Solo algunas jugadas cerca de un ingoal, las tarjetas y el final del partido.' },
-  { v: 'importantes', l: 'Bastantes', d: 'Las jugadas cerca de un ingoal, varios scrums y lines más, las tarjetas y los momentos clave. En las demás se usa lo que dejaste elegido acá.' },
-  { v: 'todas', l: 'Todas', d: 'Para en cada scrum y line, y en los rucks y mauls de ellos. El partido se hace bastante más largo.' },
+  { v: 'importantes', l: 'Bastantes', d: 'Las jugadas cerca de un ingoal, algunas más en mitad de cancha, las salidas, las tarjetas y los momentos clave. En las demás se usa lo que dejaste elegido acá.' },
+  { v: 'todas', l: 'Todas', d: 'Para en cada scrum, line, ruck, maul y salida. El partido se hace bastante más largo.' },
   { v: 'nunca', l: 'Nunca', d: 'No para: se usa siempre lo que dejaste elegido acá.' },
 ];
 
