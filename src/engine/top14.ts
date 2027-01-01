@@ -4,10 +4,10 @@ import { equilibrarLado, ponerLadoReal } from './lados';
 import { marcarPumas7 } from './circuito7';
 import { CLUB_SEEDS_URBA } from './names';
 import { PLANTELES_PAMPEANO } from './pampeano';
-import { assignDorsal, ATTR_KEYS, generatePlayer, overall, ratingAs } from './players';
+import { assignDorsal, ATTR_KEYS, bestXV, generatePlayer, overall, puedeSerTitular, ratingAs } from './players';
 import type { Rng } from './rng';
 import type { Attrs, Club, GameState, Player, Pos } from './types';
-import { AJUSTE_TRAYECTORIA, edadUrba, PLANTELES_URBA } from './urba';
+import { AJUSTE_CASI, AJUSTE_TRAYECTORIA, BANCO_CASI, edadUrba, PLANTELES_URBA, XV_CASI } from './urba';
 
 export const FECHAS_TOP14 = 26;
 export const CLUBES_TOP14 = 14;
@@ -37,6 +37,7 @@ export function plantelUrba(g: GameState, rng: Rng, club: Club, nuevoId: () => s
   }
   // Los pilares sin lado publicado, recién al final: cubren el que falta.
   for (const p of sinLado) equilibrarLado(club, g.players, p);
+  if (clave === 'CASI') asegurarXVCasi(g, club);
   return cuenta;
 }
 
@@ -63,6 +64,90 @@ export function corregirEdades(g: GameState) {
   }
 }
 
+/** Mueve todos los atributos de un jugador (menos la actitud), también los del arranque: lo que progresó queda. */
+function subirNivel(p: Player, delta: number) {
+  const mover = (a: Attrs) => {
+    for (const k of ATTR_KEYS) if (k !== 'actitud') a[k] = Math.round(Math.min(97, Math.max(25, a[k] + delta)));
+  };
+  const antes = overall(p);
+  mover(p.attrs);
+  if (p.attrsInicio && p.attrsInicio !== p.attrs) mover(p.attrsInicio);
+  const cambio = overall(p) - antes;
+  p.ovrInicio += cambio;
+  p.potencial = Math.max(overall(p), Math.min(94, p.potencial + cambio));
+}
+
+const nombreDe = (p: Player) => `${p.nombre} ${p.apellido}`;
+
+/**
+ * El XV del CASI es el que armó Luca: cada titular queda apenas mejor que los otros del club en su puesto.
+ * Solo compara entre los jugadores reales del CASI: los que fichaste no cuentan.
+ */
+function asegurarXVCasi(g: GameState, club: Club) {
+  const reales = new Set(PLANTELES_URBA.CASI.map(([n, a]) => `${n} ${a}`));
+  const suyos = club.plantel.map((id) => g.players[id]).filter((p) => p && !p.amigo && reales.has(nombreDe(p)));
+  const de = (n: string) => suyos.find((p) => nombreDe(p) === n);
+  const titulares = XV_CASI.map(de).filter((p): p is Player => !!p);
+  const superar = (p: Player | undefined, otros: Player[]) => {
+    for (let i = 0; p && i < 20 && otros.some((o) => o !== p && overall(o) >= overall(p)); i++) subirNivel(p, 1);
+  };
+  const pilar = de('Joaquín Domínguez Perdigón');
+  superar(pilar, suyos.filter((p) => p.pos === 'PIL'));
+  for (let i = 0; i < 20; i++) {
+    // Se compara a todos sanos y descansados.
+    const sanos = Object.fromEntries(suyos.map((p) => [p.id, { ...p, energia: 100, moral: 75, lesion: 0, en7: undefined }]));
+    const xv = bestXV({ ...club, plantel: suyos.map((p) => p.id) }, sanos, [], (p): p is Player => !!p);
+    const faltan = titulares.filter((p) => !xv.includes(p.id));
+    if (!faltan.length) break;
+    for (const p of faltan) subirNivel(p, 1);
+  }
+  for (const n of BANCO_CASI) {
+    const p = de(n);
+    superar(p, suyos.filter((o) => o.pos === p?.pos && !titulares.includes(o)));
+  }
+  superar(pilar, suyos.filter((p) => p.pos === 'PIL'));
+  // Ochoa, el mejor en el line.
+  const ochoa = de('Salvador Ochoa');
+  if (ochoa) for (const k of ['salto', 'fuerzaLine'] as const) ochoa.attrs[k] = Math.max(ochoa.attrs[k], Math.min(97, 1 + Math.max(...suyos.filter((p) => p !== ochoa).map((p) => p.attrs[k]))));
+}
+
+/** Pone en la cancha el XV de Luca. Deja como está cada camiseta cuyo titular no está disponible. */
+export function ponerXVCasi(g: GameState, club: Club) {
+  const ids = XV_CASI.map((n) => club.plantel.map((id) => g.players[id]).find((p) => puedeSerTitular(p) && !p.amigo && nombreDe(p) === n)?.id ?? null);
+  club.xv = bestXV(club, g.players, ids);
+}
+
+/** Partidas guardadas: el CASI como lo armó Luca. Suma a los que faltaban y sube a los titulares. Devuelve si tocó tu club. */
+export function corregirCasi(g: GameState, rng: Rng, nuevoId: () => string): boolean {
+  const club = Object.values(g.clubs).find((c) => c.codigo === 'U-CASI');
+  if (!club) return false;
+  const datos = new Map(PLANTELES_URBA.CASI.map((j) => [`${j[0]} ${j[1]}`, j]));
+  for (const p of Object.values(g.players)) {
+    const d = datos.get(nombreDe(p));
+    // Phelan pasa de wing a centro; los demás tienen que coincidir en el puesto (puede haber un inventado con el mismo nombre).
+    const phelan = nombreDe(p) === 'Tomás Phelan' && p.pos === 'WIN';
+    if (!d || p.amigo || (p.pos !== d[2] && !phelan)) continue;
+    const antes = overall(p);
+    p.pos = d[2];
+    p.pos2 = [...new Set([...(p.pos2 ?? []), ...d[3]])].filter((x) => x !== p.pos);
+    // Al cambiar de puesto la media es la misma que tenía.
+    if (phelan) for (let i = 0; i < 20 && overall(p) < antes; i++) subirNivel(p, 1);
+    if (AJUSTE_CASI[nombreDe(p)]) subirNivel(p, AJUSTE_CASI[nombreDe(p)]);
+  }
+  for (const n of ['Alejo Lavayén', 'Nicanor Castillo']) {
+    const [nombre, apellido, pos, pos2, nivel] = datos.get(n)!;
+    if (Object.values(g.players).some((p) => nombreDe(p) === n)) continue;
+    const p = generatePlayer(rng, nuevoId(), pos, club.reputacion + nivel, edadUrba('CASI', n));
+    Object.assign(p, { nombre, apellido, pos2: [...pos2], clubId: club.id });
+    g.players[p.id] = p;
+    club.plantel.push(p.id);
+    assignDorsal(club, g.players, p);
+  }
+  asegurarXVCasi(g, club);
+  ponerXVCasi(g, club);
+  return club.id === g.userClubId;
+}
+
 /**
  * Les suma a los jugadores de la URBA de una partida guardada lo que cambió su nivel por trayectoria y los otros
  * puestos en los que juegan. Es una suma sobre lo que tienen hoy: lo que progresaron o bajaron en la partida queda.
@@ -76,15 +161,7 @@ export function corregirTrayectorias(g: GameState) {
     if (!d) continue;
     p.pos2 = [...new Set([...(p.pos2 ?? []), ...d.pos2])];
     if (!d.delta) continue;
-    const mover = (a: Attrs) => {
-      for (const k of ATTR_KEYS) if (k !== 'actitud') a[k] = Math.round(Math.min(97, Math.max(25, a[k] + d.delta)));
-    };
-    const antes = overall(p);
-    mover(p.attrs);
-    if (p.attrsInicio && p.attrsInicio !== p.attrs) mover(p.attrsInicio);
-    const cambio = overall(p) - antes;
-    p.ovrInicio += cambio;
-    p.potencial = Math.max(overall(p), Math.min(94, p.potencial + cambio));
+    subirNivel(p, d.delta);
   }
 }
 

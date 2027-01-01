@@ -23,7 +23,7 @@ import { pumasQueVuelven } from './pumas';
 import { actualizarCircuito7, sumarPumas7 } from './circuito7';
 import { describirVida, generarVida, limpiarVida, pasarFechaVida, vencerVida } from './vida';
 import { equilibrarLado, pilaresDe, ponerLados } from './lados';
-import { corregirEdades, corregirTrayectorias, FECHAS_TOP14, pasarATop14, plantelUrba } from './top14';
+import { corregirCasi, corregirEdades, corregirTrayectorias, FECHAS_TOP14, pasarATop14, plantelUrba, ponerXVCasi } from './top14';
 import { sumarRealesV89 } from './pampeano';
 import { bajo as bajoDeDivision, categoria, clubesZona, esRegional, FECHAS_CLASIF, ganadoresClasif, hayRegional, sumarPampeano, subio as subioDeDivision, zonaDe, ZONA_NOMBRE, type Zona, dejarTop14YPampeano, hayByC } from './regional';
 import { Rng, clamp } from './rng';
@@ -44,7 +44,7 @@ import type {
   Club, Comp, DivId, Fixture, GameState, MatchResult, Player, Pos, SeasonRecord, StandingRow, Tactics,
 } from './types';
 
-export const SAVE_VERSION = 40;
+export const SAVE_VERSION = 41;
 /** Cuántas fechas tiene la liga esta temporada (26 con el Top 14; las temporadas viejas, 18). */
 export const fechasLiga = (g: Pick<GameState, 'fechas'>) => g.fechas ?? 18;
 /** La última ronda del año: la Final de Campeones (o las finales, si en esa temporada no se jugó el Pampeano). */
@@ -101,6 +101,8 @@ export function createGame(opts: { seed?: number; userClubIndex?: number; manage
   });
   sumarAmigos(g);
   for (const c of Object.values(g.clubs)) c.xv = bestXV(c, g.players);
+  const casi = Object.values(g.clubs).find((c) => c.codigo === 'U-CASI');
+  if (casi) ponerXVCasi(g, casi);
   // Si ese lugar es de un club que ya no juega, toca uno de los que siguen.
   const idx = Math.max(0, opts.userClubIndex ?? 0);
   const ids = Object.keys(g.clubs);
@@ -177,6 +179,7 @@ export function addClub(g: GameState, rng: Rng, id: string, seedClub: ClubSeed, 
   const rp = new Rng((rng.s ^ 0x1b1b1b1b) >>> 0 || 13);
   while (Math.min(pilaresDe(club, g.players, 'I'), pilaresDe(club, g.players, 'D')) < 2) addPlayer(g, rp, club, 'PIL', rep - 3 + rp.normal(0, 4.5));
   club.xv = bestXV(club, g.players);
+  if (club.codigo === 'U-CASI') ponerXVCasi(g, club);
   return club;
 }
 
@@ -1426,6 +1429,12 @@ export function migrate(g: GameState): GameState {
       }
     }
     g.version = 40;
+  }
+  if (g.version < 41) {
+    // Luca: el XV del CASI como lo armó él. Las de antes de la 30 ya lo recibieron así.
+    const mio = orig >= 30 && corregirCasi(g, new Rng((g.rng ^ 0x41414141) >>> 0 || 41), () => newId(g, 'p'));
+    if (mio) addNews(g, '🏉 El XV del CASI', 'Llegaron Alejo Lavayén y Nicanor Castillo, y el equipo titular quedó armado con los 15 de siempre. Si preferís otro, lo cambiás en XV.');
+    g.version = 41;
   }
   // Luca: los pilares son izquierdos o derechos (no cambia nada si ya tienen lado).
   if (ponerLados(g)) addNews(g, '💪 Pilares izquierdos y derechos', 'Cada pilar ahora tiene su lado: el izquierdo usa la 1 y el derecho la 3. Del otro lado rinden menos. Algunos juegan de los dos lados y valen más. Además, los pilares se cansan más que el resto: conviene cambiarlos en el segundo tiempo.');

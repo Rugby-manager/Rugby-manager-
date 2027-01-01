@@ -64,7 +64,7 @@ export function aplicarAyuda(g: GameState, ayuda: AyudaInicial, rng: Rng): strin
       g.players[id] = p;
       c.plantel.push(id);
       assignDorsal(c, g.players, p);
-      c.xv = bestXV(c, g.players);
+      c.xv = bestXV(c, g.players, c.codigo === 'U-CASI' ? c.xv : []);
       ponerEnXV(g, p.id);
       g.ayudaAviso = { texto: `Llegó ${p.nombre} ${p.apellido} (${puestoDe(p)}, ${overall(p)} de media), la nueva figura del equipo. Ya está en tu XV de titular. Firmó por 4 años.`, playerId: p.id };
       return g.ayudaAviso.texto;
