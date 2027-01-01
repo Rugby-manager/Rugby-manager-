@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { createGame } from '../src/engine/game';
 import { LiveMatch } from '../src/engine/match';
 import { Rng } from '../src/engine/rng';
-import { SHIRT_POS, desglose, motivosTexto, overall, slotRating } from '../src/engine/players';
+import { camisetaDe, desglose, motivosTexto, overall, slotRating } from '../src/engine/players';
 
 const g = createGame({ seed: 11 });
 const p = Object.values(g.players).find((x) => x.pos === 'APE' && overall(x) >= 80)!;
@@ -13,8 +13,8 @@ describe('el puntaje en la cancha', () => {
     for (const x of Object.values(g.players)) {
       for (const [e, m] of [[100, 50], [90, 65], [95, 100]]) {
         const y = { ...x, energia: e, moral: m };
-        expect(Math.round(slotRating(y, SHIRT_POS.indexOf(x.pos)))).toBe(overall(x));
-        expect(motivosTexto(y, SHIRT_POS.indexOf(x.pos))).toBe('');
+        expect(Math.round(slotRating(y, camisetaDe(x)))).toBe(overall(x));
+        expect(motivosTexto(y, camisetaDe(x))).toBe('');
       }
     }
   });
@@ -22,7 +22,7 @@ describe('el puntaje en la cancha', () => {
   it('cansado, bajoneado o fuera de puesto rinde menos y dice por qué', () => {
     expect(motivosTexto(con(60, 65), 9)).toMatch(/^−\d+ por cansancio$/);
     expect(motivosTexto(con(100, 25), 9)).toMatch(/^−\d+ por moral baja$/);
-    expect(motivosTexto(con(100, 65), 0)).toMatch(/^−\d+ por jugar de pilar$/);
+    expect(motivosTexto(con(100, 65), 0)).toMatch(/^−\d+ por jugar de pilar izquierdo$/);
   });
 
   it('los motivos suman justo la diferencia', () => {

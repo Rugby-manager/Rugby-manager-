@@ -2,7 +2,7 @@ import { captainOf } from '../engine/extras';
 import { useEffect, useState } from 'react';
 import { useGame } from './App';
 import { iconoVida, textoVida } from '../engine/vida';
-import { BENCH_SHIRT, POS_LABEL, POS_ORDER, SHIRT_LABEL, SHIRT_POS, bancoEfectivo, bestXV, desglose, fitKind, isAvailable, motivosTexto, overall, posText, puedeSerTitular, slotRating } from '../engine/players';
+import { BENCH_SHIRT, POS_LABEL, POS_ORDER, SHIRT_LABEL, bancoEfectivo, bestXV, desglose, encajeTipo, puestoDe, isAvailable, motivosTexto, overall, posText, puedeSerTitular, slotRating } from '../engine/players';
 import { Ovr, Seg, Sheet, Stars, ovrColor, toStars } from './common';
 import type { Ataque, Defensa, JuegoPie, Player, JugadaLine, JugadaScrum, JugadaSalida } from '../engine/types';
 
@@ -148,7 +148,7 @@ export function TeamScreen() {
   const fwd = avg(players.slice(0, 8).map((p, i) => (p ? slotRating(p, i) : 0)));
   const bks = avg(players.slice(8).map((p, i) => (p ? slotRating(p, i + 8) : 0)));
   const kicker = players.reduce<Player | null>((b, p) => (p && (!b || p.attrs.precision > b.attrs.precision) ? p : b), null);
-  const problems = players.filter((p, i) => !p || !puedeSerTitular(p) || fitKind(p, SHIRT_POS[i]) === 'fuera').length;
+  const problems = players.filter((p, i) => !p || !puedeSerTitular(p) || encajeTipo(p, i) === 'fuera').length;
 
   const t = club.tactica;
   const setT = (patch: Partial<typeof t>) => {
@@ -170,7 +170,7 @@ export function TeamScreen() {
         🧠 Que el ayudante ponga el mejor XV
       </button>
       <p className="small muted" style={{ margin: 0 }}>
-        Tocá un jugador y después otro titular para que cambien de puesto, o un suplente para que entre. El banco (16 a 23) lo elegís vos: tocá un lugar del banco y después a quien querés poner. El número es cuánto rinde hoy en ese puesto: fresco y en su puesto, es su media. Si baja, al lado dice por qué: 🔋 cansado, 😟 moral baja, ↔ fuera de su puesto. La barrita es su energía.
+        Tocá un jugador y después otro titular para que cambien de puesto, o un suplente para que entre. El banco (16 a 23) lo elegís vos: tocá un lugar del banco y después a quien querés poner. La 1 es para un pilar izquierdo y la 3 para uno derecho (algunos juegan de los dos lados); como empujan en cada scrum, se cansan más que el resto. El número es cuánto rinde hoy en ese puesto: fresco y en su puesto, es su media. Si baja, al lado dice por qué: 🔋 cansado, 😟 moral baja, ↔ fuera de su puesto. La barrita es su energía.
       </p>
       {sel && (
         <div className="swapbar" role="status">
@@ -211,7 +211,7 @@ export function TeamScreen() {
           const r = p ? Math.round(slotRating(p, i)) : 0;
           const d = p ? desglose(p, i) : null;
           const baja = d ? `${d.puesto < 0 ? '↔' : ''}${d.cansancio < 0 ? '🔋' : ''}${d.moral < 0 ? '😟' : ''}` : '';
-          const warn = !p || !puedeSerTitular(p) || fitKind(p, SHIRT_POS[i]) === 'fuera';
+          const warn = !p || !puedeSerTitular(p) || encajeTipo(p, i) === 'fuera';
           return (
             <button key={i} className={`slot ${warn ? 'warn' : ''} ${sel?.slot === i ? 'picked' : ''} ${sel?.bench || sel?.banco !== undefined ? 'target' : ''}`} style={{ left: `${x}%`, top: `${y}%` }} onClick={() => tapSlot(i)} aria-label={`Camiseta ${i + 1}, ${SHIRT_LABEL[i]}: ${p ? `${p.apellido}, rinde ${r}${motivosTexto(p, i) ? ` (${motivosTexto(p, i)})` : ''}` : 'vacía'}`}>
               {d && baja && d.hoy < d.media && <span className="pc-baja num" aria-hidden="true">{baja} −{d.media - d.hoy}</span>}
@@ -259,9 +259,9 @@ export function TeamScreen() {
           <tbody>
             {banco.map((l, k) => {
               const p = l.id ? g.players[l.id] : null;
-              const ref = SHIRT_POS[BENCH_SHIRT[k]];
+              const ref = SHIRT_LABEL[BENCH_SHIRT[k]];
               const o = p ? overall(p) : 0;
-              const fit = p ? fitKind(p, sel?.slot !== undefined ? SHIRT_POS[sel.slot] : ref) : null;
+              const fit = p ? encajeTipo(p, sel?.slot ?? BENCH_SHIRT[k]) : null;
               return (
                 <tr key={k} className={`pl ${sel?.banco === k ? 'picked' : ''} ${sel && sel.banco === undefined ? 'target' : ''}`} onClick={() => tapBanco(k)}>
                   <td>
@@ -274,8 +274,8 @@ export function TeamScreen() {
                     </b>
                     <small>
                       {p
-                        ? `${POS_LABEL[p.pos]}${p.pos2.length ? ' / ' + p.pos2.map((x) => POS_LABEL[x]).join(' / ') : ''}${fit === 'fuera' && sel?.slot === undefined ? ` · el ${16 + k} suele ser ${POS_LABEL[ref]}` : ''}`
-                        : `Suele ser ${POS_LABEL[ref]}`}
+                        ? `${puestoDe(p)}${p.pos2.length ? ' / ' + p.pos2.map((x) => POS_LABEL[x]).join(' / ') : ''}${fit === 'fuera' && sel?.slot === undefined ? ` · el ${16 + k} suele ser ${ref}` : ''}`
+                        : `Suele ser ${ref}`}
                     </small>
                   </td>
                   <td>{p && <Stars n={toStars(o)} />}</td>
@@ -307,7 +307,7 @@ export function TeamScreen() {
           <tbody>
             {bench.map((p) => {
               const o = overall(p);
-              const fit = sel?.slot !== undefined ? fitKind(p, SHIRT_POS[sel.slot]) : null;
+              const fit = sel?.slot !== undefined ? encajeTipo(p, sel.slot) : null;
               const r = sel?.slot !== undefined ? Math.round(slotRating(p, sel.slot)) : null;
               return (
                 <tr key={p.id} className={`pl ${sel?.bench === p.id ? 'picked' : ''}`} onClick={() => tapBench(p.id)} style={{ opacity: !isAvailable(p) ? 0.5 : 1 }}>
@@ -323,7 +323,7 @@ export function TeamScreen() {
                       {iconoVida(p) && ` ${iconoVida(p)}`}
                     </b>
                     <small>
-                      {fit ? (fit === 'natural' ? '✓ Su puesto' : fit === 'secundario' ? '✓ Puesto secundario' : 'Fuera de puesto') + ` · rinde ${r}${motivosTexto(p, sel!.slot!) ? ` (${motivosTexto(p, sel!.slot!)})` : ''}` : `${POS_LABEL[p.pos]}${p.pos2.length ? ' / ' + p.pos2.map((x) => POS_LABEL[x]).join(' / ') : ''}`}
+                      {fit ? (fit === 'natural' ? '✓ Su puesto' : fit === 'secundario' ? '✓ Puesto secundario' : 'Fuera de puesto') + ` · rinde ${r}${motivosTexto(p, sel!.slot!) ? ` (${motivosTexto(p, sel!.slot!)})` : ''}` : `${puestoDe(p)}${p.pos2.length ? ' / ' + p.pos2.map((x) => POS_LABEL[x]).join(' / ') : ''}`}
                     </small>
                   </td>
                   <td>
@@ -526,7 +526,7 @@ function PickPlayer({ slot, onClose, onPick }: { slot: number; onClose: () => vo
                   {p.nombre} {p.apellido}
                 </div>
                 <div className="small muted">
-                  {fitKind(p, SHIRT_POS[slot]) === 'natural' ? '✓ Su puesto' : fitKind(p, SHIRT_POS[slot]) === 'secundario' ? '✓ Puesto secundario' : posText(p)} · Media {overall(p)}{motivosTexto(p, slot) ? ` (${motivosTexto(p, slot)})` : ''} · Energía {p.energia}%
+                  {encajeTipo(p, slot) === 'natural' ? '✓ Su puesto' : encajeTipo(p, slot) === 'secundario' ? '✓ Puesto secundario' : posText(p)} · Media {overall(p)}{motivosTexto(p, slot) ? ` (${motivosTexto(p, slot)})` : ''} · Energía {p.energia}%
                   {p.lesion > 0 ? ' · Lesionado' : p.en7 ? ' · ✈️ Pumas 7' : iconoVida(p) ? ` · ${iconoVida(p)} ${textoVida(p)}` : ''}
                 </div>
               </div>

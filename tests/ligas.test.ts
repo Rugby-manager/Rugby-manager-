@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createGame, divisionClubs, migrate, playRound, startNextSeason, startUserMatch, SAVE_VERSION } from '../src/engine/game';
+import { createGame, TODOS_LOS_CLUBES, divisionClubs, migrate, playRound, startNextSeason, startUserMatch, SAVE_VERSION } from '../src/engine/game';
 import { AMIGOS } from '../src/engine/amigos';
 import { buyPlayer, canBuy } from '../src/engine/market';
 import { generateOffers } from '../src/engine/offers';
@@ -69,19 +69,19 @@ describe('la URBA contrata jugadores del Pampeano', () => {
 });
 
 describe('se van la Primera B y la C', () => {
-  it('temporada sin empezar: Galera RC pasa al Pampeano A en el momento, con su plantel y su plata', () => {
+  it('temporada sin empezar: Galera RC pasa al Pampeano B en el momento, con su plantel y su plata', () => {
     const v = partidaConByC(5, 26);
     const antes = copia(v);
     const m = migrate(v);
     const u = m.userClubId;
     expect(m.version).toBe(SAVE_VERSION);
-    expect(cant(m)).toEqual([14, 0, 0, 10, 8]);
-    expect([m.clubs[u].nombre, m.clubs[u].division]).toEqual(['Galera RC', 'P']);
+    expect(cant(m)).toEqual([14, 0, 0, 8, 10]);
+    expect([m.clubs[u].nombre, m.clubs[u].division]).toEqual(['Galera RC', 'Q']);
     expect([...m.clubs[u].plantel].sort()).toEqual([...antes.clubs[u].plantel].sort());
-    expect(Object.values(m.clubs).find((c) => c.codigo === 'LAG')!.division).toBe('P');
+    expect(Object.values(m.clubs).find((c) => c.codigo === 'LAG')!.division).toBe('Q');
     sana(m);
     playRound(m);
-    expect(cant(migrate(copia(m)))).toEqual([14, 0, 0, 10, 8]);
+    expect(cant(migrate(copia(m)))).toEqual([14, 0, 0, 8, 10]);
   });
 
   it('temporada en marcha: termina como arrancó y el cambio llega con la siguiente, también con préstamos', () => {
@@ -98,7 +98,7 @@ describe('se van la Primera B y la C', () => {
     expect([m.history[0].campeonB, m.history[0].campeonC].every(Boolean)).toBe(true);
     startNextSeason(m);
     // Mataderos es un club inventado, pero es el tuyo: sigue, con un rival para que sean pares.
-    expect(cant(m)).toEqual([14, 0, 0, 12, 8]);
+    expect(cant(m)).toEqual([14, 0, 0, 10, 10]);
     expect(m.clubs.c11.division).toBe('P');
     if (m.players[mio]) expect(m.players[mio].clubId).toBe('c11');
     sana(m);
@@ -106,14 +106,14 @@ describe('se van la Primera B y la C', () => {
     expect(m.clubs[m.history[0].campeonC!].nombre).toBeTruthy();
     while (m.phase !== 'fin') playRound(m);
     startNextSeason(m);
-    expect(cant(m)).toEqual([14, 0, 0, 12, 8]);
+    expect(cant(m)).toEqual([14, 0, 0, 10, 10]);
     sana(m);
   }, 60_000);
 
   it('si dirigís a un campeón, jugás la Final de Campeones en cancha neutral y cobrás aparte', () => {
-    const g = createGame({ seed: 9, userClubIndex: 26, modo: 'libre' });
+    const g = createGame({ seed: 9, userClubIndex: TODOS_LOS_CLUBES.findIndex((c) => c.codigo === 'P-MDP'), modo: 'libre' });
     while (g.round <= 28) {
-      // Se fuerza que Galera gane la final del Pampeano.
+      // Se fuerza que tu club juegue la final del Pampeano.
       playRound(g);
       if (g.round === 28) {
         const f = g.fixtures.find((x) => x.comp === 'PFINAL')!;

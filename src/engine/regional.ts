@@ -54,7 +54,7 @@ export function sumarPampeano(g: GameState, rng: Rng, enJuego = true): string {
 }
 
 /** Luca: los clubes inventados que siguen, con él y sus amigos. Los demás se fueron con la Primera B y la C. */
-const SIGUEN = [...CLUB_SEEDS, ...CLUB_SEEDS_C].filter((s) => s.division === 'P').map((s) => s.codigo ?? s.corto);
+const SIGUEN = [...CLUB_SEEDS, ...CLUB_SEEDS_C].filter((s) => esRegional(s.division)).map((s) => s.codigo ?? s.corto);
 const esReal = (c: Club) => /^[UP]-/.test(c.codigo ?? '');
 /** Quedan clubes en la Primera B o la C: la temporada en marcha termina como arrancó. */
 export const hayByC = (g: GameState) => Object.values(g.clubs).some((c) => c.division === 'B' || c.division === 'C');
@@ -98,7 +98,7 @@ function disolver(g: GameState, c: Club) {
 
 /**
  * Luca: se borran la Primera B y la C, y el Top 14 y el Pampeano quedan como ligas separadas.
- * Los 14 de la URBA van al Top 14. Galera RC y Deportivo Camet, al Pampeano A. Si dirigís a otro club inventado,
+ * Los 14 de la URBA van al Top 14. Galera RC y Deportivo Camet, al Pampeano B. Si dirigís a otro club inventado,
  * sigue: va al Pampeano con un rival, para que los clubes sean pares. Los demás se disuelven.
  * Se llama con la temporada sin empezar; después hay que armar el fixture.
  */
@@ -107,7 +107,7 @@ export function dejarTop14YPampeano(g: GameState): string {
   const antes = user.division;
   const inventados = Object.values(g.clubs).filter((c) => c.division !== 'X' && !esReal(c));
   const quedan = inventados.filter((c) => SIGUEN.includes(c.codigo ?? c.corto));
-  for (const c of quedan) c.division = 'P';
+  for (const c of quedan) c.division = 'Q';
   if (!esReal(user) && !quedan.includes(user)) {
     const d: DivId = user.reputacion >= 57 ? 'P' : 'Q';
     const resto = inventados.filter((c) => c !== user && !quedan.includes(c));

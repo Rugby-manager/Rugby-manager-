@@ -13,7 +13,7 @@ import { SIN_FILTROS, filtrar, ordenar, type Filtros, type Orden } from '../engi
 import { DIV_NAME, divsDe } from '../engine/game';
 import { ClubJersey, Ovr, Sheet, formatMoney, porAnio } from './common';
 import { PlayerSheet } from './Squad';
-import type { Player, Pos } from '../engine/types';
+import type { Player } from '../engine/types';
 
 type Mode = 'comprar' | 'transferibles' | 'prestamos' | 'libres' | 'vender' | 'ofertas';
 const MODES: { v: Mode; l: string }[] = [
@@ -126,7 +126,7 @@ export function MarketScreen() {
                 <span>{f.club ? g.clubs[f.club].nombre : 'Todos'}</span>
               </button>
             )}
-            <Lista label="Puesto" value={f.pos} on={f.pos !== 'ALL'} onChange={(pos) => cambiar({ pos })} options={[['ALL', 'Todos'], ...POS_ORDER.map((p): [Pos, string] => [p, POS_LABEL[p]])]} />
+            <Lista label="Puesto" value={f.pos} on={f.pos !== 'ALL'} onChange={(pos) => cambiar({ pos })} options={[['ALL', 'Todos'], ...POS_ORDER.flatMap((p): [Filtros['pos'], string][] => (p === 'PIL' ? [['PIL', 'Pilar (todos)'], ['PIL-I', 'Pilar izquierdo'], ['PIL-D', 'Pilar derecho']] : [[p, POS_LABEL[p]]]))]} />
             <Lista label="Edad" value={f.edad} on={f.edad !== 'all'} onChange={(edad) => cambiar({ edad })} options={[['all', 'Todas'], ['sub21', 'Hasta 21'], ['medio', '22 a 28'], ['vet', '29 o más']]} />
             <Lista
               label="Ordenar por"

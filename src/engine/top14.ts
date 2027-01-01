@@ -1,11 +1,12 @@
 // La primera división es el Top 14 de la URBA: planteles reales y el pase de las partidas viejas.
 import { addClub, divisionClubs } from './game';
+import { equilibrarLado, ponerLadoReal } from './lados';
 import { marcarPumas7 } from './circuito7';
 import { CLUB_SEEDS_URBA } from './names';
 import { PLANTELES_PAMPEANO } from './pampeano';
 import { assignDorsal, ATTR_KEYS, generatePlayer, overall, ratingAs } from './players';
 import type { Rng } from './rng';
-import type { Attrs, Club, GameState, Pos } from './types';
+import type { Attrs, Club, GameState, Player, Pos } from './types';
 import { AJUSTE_TRAYECTORIA, edadUrba, PLANTELES_URBA } from './urba';
 
 export const FECHAS_TOP14 = 26;
@@ -14,6 +15,7 @@ export const CLUBES_TOP14 = 14;
 /** Suma los jugadores reales del club (si es de la URBA o del Pampeano). Devuelve cuántos hay de cada puesto, o null si es inventado. */
 export function plantelUrba(g: GameState, rng: Rng, club: Club, nuevoId: () => string): Partial<Record<Pos, number>> | null {
   const cuenta: Partial<Record<Pos, number>> = {};
+  const sinLado: Player[] = [];
   const clave = club.codigo?.slice(2) ?? '';
   const lista = club.codigo?.startsWith('U-') ? PLANTELES_URBA[clave] : club.codigo?.startsWith('P-') ? PLANTELES_PAMPEANO[clave] : undefined;
   if (!lista) return null;
@@ -26,12 +28,15 @@ export function plantelUrba(g: GameState, rng: Rng, club: Club, nuevoId: () => s
       p.ovrInicio = Math.round(ratingAs(p.attrs, p.pos));
       p.potencial = Math.max(p.potencial, p.ovrInicio);
     }
+    if (!ponerLadoReal(p)) sinLado.push(p);
     g.players[p.id] = p;
     club.plantel.push(p.id);
     assignDorsal(club, g.players, p);
     if (capitan) club.capitan = p.id;
     cuenta[pos] = (cuenta[pos] ?? 0) + 1;
   }
+  // Los pilares sin lado publicado, recién al final: cubren el que falta.
+  for (const p of sinLado) equilibrarLado(club, g.players, p);
   return cuenta;
 }
 

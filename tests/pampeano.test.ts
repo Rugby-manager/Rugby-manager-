@@ -25,7 +25,7 @@ function sinPampeano(g: GameState): GameState {
 describe('Regional Pampeano', () => {
   it('16 clubes con sus jugadores publicados y planteles completos; los más fuertes, en el A', () => {
     const g = createGame({ seed: 3, userClubIndex: 10 });
-    expect(['A', 'B', 'C', 'P', 'Q'].map((d) => divisionClubs(g, d as 'P').length)).toEqual([14, 0, 0, 10, 8]);
+    expect(['A', 'B', 'C', 'P', 'Q'].map((d) => divisionClubs(g, d as 'P').length)).toEqual([14, 0, 0, 8, 10]);
     expect([clubesZona(g, 'mdp').length, clubesZona(g, 'interior').length]).toEqual([10, 8]);
     for (const [k, lista] of Object.entries(PLANTELES_PAMPEANO)) {
       const c = g.clubs[idDe(g, `P-${k}`)];
@@ -66,7 +66,7 @@ describe('Regional Pampeano', () => {
       startNextSeason(g);
       for (const id of rec.ascP!) expect(g.clubs[id].division).toBe('P');
       for (const id of rec.descP!) expect(g.clubs[id].division).toBe('Q');
-      expect([divisionClubs(g, 'P').length, divisionClubs(g, 'Q').length]).toEqual([10, 8]);
+      expect([divisionClubs(g, 'P').length, divisionClubs(g, 'Q').length]).toEqual([8, 10]);
     }
   }, 60_000);
 
@@ -86,7 +86,7 @@ describe('Regional Pampeano', () => {
       while (m.phase !== 'fin') playRound(m);
       expect(!!m.history[0].campeonP).toBe(liga);
       startNextSeason(m);
-      expect(divisionClubs(m, 'P').length).toBe(10);
+      expect(divisionClubs(m, 'P').length).toBe(8);
       expect(m.fixtures.filter((f) => f.comp === 'CLA').length).toBe(108);
       playRound(m);
     }
