@@ -1,3 +1,4 @@
+import { MERCH } from '../engine/merch';
 import { pumasEsperando } from '../engine/pumas';
 import { ELIGE_FIGURA } from '../engine/names';
 import { ofertasVigentes } from '../engine/offers';
@@ -18,7 +19,7 @@ import { CLIMA_DESC, CLIMA_ICON, CLIMA_LABEL, climaDe, isDerby } from '../engine
 import { useState, type ReactNode } from 'react';
 import { roundName } from '../engine/cup';
 import { artDiv, bajo, esRegional, subio } from '../engine/regional';
-import { IcoLibro, IcoPelota, IcoPesas, IcoCaja, IcoCamisetas, IcoContrato, IcoCopa, IcoDiario, IcoEntrada, IcoEstadio, IcoFormacion, IcoMarcador, IcoRival, IcoSilbato, IcoTabla, IcoTactica, IcoCalendario, IcoBandera } from './icons';
+import { IcoLibro, IcoPelota, IcoPesas, IcoCaja, IcoCamisetas, IcoContrato, IcoCopa, IcoDiario, IcoEntrada, IcoMerch, IcoEstadio, IcoFormacion, IcoMarcador, IcoRival, IcoSilbato, IcoTabla, IcoTactica, IcoCalendario, IcoBandera } from './icons';
 import { useGame } from './App';
 import { VerPlantel } from './VerPlantel';
 import { FichaDT, PopupEventos } from './Popups';
@@ -165,6 +166,11 @@ export function HomeScreen() {
           📝 Tenés {g.sponsorOfertas.length} ofertas de sponsors para esta temporada. Tocá acá para elegir una.
         </button>
       )}
+      {club.merch?.agotados?.length ? (
+        <button className="notice block-notice" onClick={() => go('club', 'merch')}>
+          🧢 En la tienda no quedan {club.merch.agotados.map((k) => MERCH[k].varios).join(', ')}. Tocá acá para pedir más.
+        </button>
+      ) : null}
       {propuestasVigentes(g).map((o) => (
         <button
           key={`dt-${o.clubId}`}
@@ -376,6 +382,7 @@ export function HomeScreen() {
             { l: 'Caja', ico: <IcoCaja size={36} />, on: () => go('club', 'caja') },
             { l: 'Entradas', ico: <IcoEntrada size={36} />, on: () => go('club', 'entradas') },
             { l: 'Ampliar club', ico: <IcoEstadio size={36} />, on: () => go('club', 'estadio') },
+            { l: 'Merchandising', ico: <IcoMerch size={36} />, on: () => go('club', 'merch') },
             { l: 'Sponsor', ico: <IcoContrato size={36} />, on: () => go('club', 'sponsor') },
           ]}
         />
@@ -473,7 +480,7 @@ function Block({ tone, title, info, items }: { tone: string; title: string; info
         {items.map((it) => (
           <button key={it.l} disabled={!!it.soon || it.off} onClick={it.on}>
             {it.ico}
-            <span className="grow">{it.l}</span>
+            <span className={`grow${it.l.length > 12 && !it.l.includes(" ") ? " largo" : ""}`}>{it.l}</span>
             {it.soon ? <small>{it.soon}</small> : <b aria-hidden="true">›</b>}
           </button>
         ))}

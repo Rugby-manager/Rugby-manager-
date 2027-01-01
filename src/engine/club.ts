@@ -259,7 +259,7 @@ export const sociosIniciales = (rep: number) => Math.round(((rep - 35) * 70) / 1
 export const tv = (c: Club) => (c.division === 'A' ? 350_000 : categoria(c.division) === 'B' ? 200_000 : 150_000);
 
 /** Cómo viene el equipo en los últimos partidos (-1 a 1). */
-function racha(g: GameState, clubId: string) {
+export function racha(g: GameState, clubId: string) {
   const last = g.fixtures.filter((f) => f.result && (f.home === clubId || f.away === clubId)).slice(-4);
   if (!last.length) return 0;
   let s = 0;

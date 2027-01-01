@@ -176,6 +176,7 @@ body::before { background: #3b46b8; }
   background: linear-gradient(180deg, #ffffff, #e3e6f3); border-top: 1px solid var(--lo);
 }
 .hub-items button span.grow { flex: 1; transform: skewX(-8deg); }
+.hub-items button span.largo { font-size: 1.08rem; letter-spacing: 0; min-width: 0; }
 .hub-items button b { color: var(--q); font-size: 1.6rem; }
 .hub-items button:disabled svg { filter: grayscale(1); opacity: 0.5; }
 .hub-items button small { font-family: var(--font-body); }
@@ -330,6 +331,7 @@ button.lu-row:disabled { cursor: default; opacity: 1; }
 /* El club: caja, entradas, estadio, empleados, sponsor */
 .clubnav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
 .clubnav button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px 4px; background: linear-gradient(180deg, #f4f5fb, #c9ccd8); border: 2px solid; border-color: var(--hi) var(--lo) var(--lo) var(--hi); border-radius: 3px; font-family: var(--font-display); font-size: 0.85rem; letter-spacing: 0.04em; text-transform: uppercase; color: #10142e; cursor: pointer; }
+.clubnav .largo { font-size: clamp(0.66rem, 3.3vw, 0.8rem); letter-spacing: 0; line-height: 1.28rem; white-space: nowrap; }
 .clubnav button[aria-selected='true'] { background: linear-gradient(180deg, #ffe680, #ffcc1a); border-color: #000; }
 .bigmoney { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .lcdbig { font-family: var(--font-lcd); font-size: 2.4rem; line-height: 1; color: var(--lcd-fg); background: var(--lcd); border: 2px solid #000; border-radius: 3px; padding: 4px 12px 2px; text-shadow: 0 0 6px rgba(76, 242, 122, 0.45); }

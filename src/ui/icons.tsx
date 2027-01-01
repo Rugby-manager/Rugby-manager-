@@ -134,6 +134,14 @@ export const IcoCaja = (p: P) => (
   </Svg>
 );
 
+export const IcoMerch = (p: P) => (
+  <Svg {...p}>
+    <path d="M7 16h34l-3 27H10z" fill="#4cb3ff" />
+    <path d="M16 21v-8a8 8 0 0 1 16 0v8" fill="none" strokeWidth="2.4" />
+    <path d="M18 25l4-2q2 2 4 0l4 2 3 4-3 2-1-1v9H19v-9l-1 1-3-2z" fill="#ffcc1a" strokeWidth="1.4" />
+  </Svg>
+);
+
 export const IcoEntrada = (p: P) => (
   <Svg {...p}>
     <path d="M4 14h40v7a3 3 0 0 0 0 6v7H4v-7a3 3 0 0 0 0-6z" fill="#ff9d1a" />
