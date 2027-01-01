@@ -782,3 +782,8 @@ table.std.noche .badge { min-width: 1.55em; font-size: 0.98rem; }
 .situ-op .sub { display: block; text-transform: none; white-space: normal; line-height: 1.25; }
 .btn.situ-op { font-size: 1.15rem; padding: 7px 10px 6px; line-height: 1.1; }
 .situ-plan { float: right; font-size: 0.9rem; }
+
+/* El plantel de un club antes de elegirlo: los botones quedan siempre a la vista. */
+.verplantel-hd { color: var(--on-bg); }
+.verplantel-pie { position: sticky; bottom: calc(-20px - env(safe-area-inset-bottom, 0px)); z-index: 2; display: grid; grid-template-columns: 1fr 1.6fr; gap: 8px; margin: 0 -16px calc(-20px - env(safe-area-inset-bottom, 0px)); padding: 10px 16px calc(12px + env(safe-area-inset-bottom, 0px)); background: var(--bg); border-top: 2px solid var(--accent); }
+.verplantel-hd .grow { flex: 1; }

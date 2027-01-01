@@ -8,6 +8,7 @@ import { AYUDAS, type AyudaInicial } from '../engine/ayuda';
 import { deleteGame, listSaves, loadGame, newSaveId, parseBackup, saveGame, storageOk, type SaveMeta } from '../store/saves';
 import { teamAverage } from '../engine/players';
 import { CloudBadge, Jersey, Ovr } from './common';
+import { VerPlantel } from './VerPlantel';
 
 export function StartScreen({ onOpen }: { onOpen: (g: GameState, id: string) => void }) {
   const [saves, setSaves] = useState<SaveMeta[] | null>(null);
@@ -160,10 +161,13 @@ function NewGame({ onCancel, onOpen }: { onCancel: () => void; onOpen: (g: GameS
   // Los planteles salen de la misma semilla que la partida, así que el puntaje es el que va a tener el club.
   const medias = useMemo(() => CLUB_SEEDS.map((_, i) => (preview.clubs[`c${i}`] ? Math.round(teamAverage(preview.clubs[`c${i}`], preview.players)) : 0)), [preview]);
   const porMedia = (ids: number[]) => [...ids].sort((a, b) => medias[b] - medias[a]);
+  const crear = (i: number) => createGame({ seed, userClubIndex: i, manager: name, modo, amistosos: true, ayuda: ayuda === 'paciencia' && modo !== 'carrera' ? 'nada' : ayuda });
+  // Al tocar un club se arma la partida de verdad con ese club: los jugadores que se ven son los que le tocan.
+  const [viendo, setViendo] = useState<{ i: number; g: GameState } | null>(null);
   const boton = (i: number) => {
     const c = CLUB_SEEDS[i];
     return (
-      <button key={c.corto} aria-pressed={club === i} onClick={() => setClub(i)}>
+      <button key={c.corto} aria-pressed={club === i} onClick={() => setViendo({ i, g: crear(i) })}>
         <Jersey colors={c.colores} color3={c.color3} patron={c.patron} size={44} />
         <Ovr v={medias[i]} />
         <b>{c.nombre}</b>
@@ -191,7 +195,7 @@ function NewGame({ onCancel, onOpen }: { onCancel: () => void; onOpen: (g: GameS
       {modo === 'carrera' ? (
         <div className="card stack">
           <h3>Te ofrecen trabajo</h3>
-          <p className="small muted">Nadie te conoce todavía. Estos tres clubes del Pampeano B te quieren como entrenador. El número es el puntaje de su mejor XV.</p>
+          <p className="small muted">Nadie te conoce todavía. Estos tres clubes del Pampeano B te quieren como entrenador. El número es el puntaje de su mejor XV. Tocá un club para ver sus jugadores.</p>
           <div className="clubpick">
             {porMedia(offers).map(boton)}
           </div>
@@ -200,7 +204,7 @@ function NewGame({ onCancel, onOpen }: { onCancel: () => void; onOpen: (g: GameS
         DIVS.map((d) => (
           <div className="card stack" key={d}>
             <h3>{DIV_NAME[d]}</h3>
-            <p className="small muted">{d === 'A' ? 'Los clubes y jugadores de la URBA. Su campeón juega la Final de Campeones contra el del Pampeano A.' : d === 'P' ? 'Los mejores de Mar del Plata, Tandil y Bahía Blanca, más Galera RC y Deportivo Camet. Primero un Clasificatorio, después el torneo con semis y final.' : 'La segunda categoría del Pampeano. Los dos primeros juegan la reubicación para subir al A.'} El número es el puntaje de su mejor XV.</p>
+            <p className="small muted">{d === 'A' ? 'Los clubes y jugadores de la URBA. Su campeón juega la Final de Campeones contra el del Pampeano A.' : d === 'P' ? 'Los mejores de Mar del Plata, Tandil y Bahía Blanca, más Galera RC y Deportivo Camet. Primero un Clasificatorio, después el torneo con semis y final.' : 'La segunda categoría del Pampeano. Los dos primeros juegan la reubicación para subir al A.'} El número es el puntaje de su mejor XV. Tocá un club para ver sus jugadores.</p>
             <div className="clubpick">
               {porMedia(CLUB_SEEDS.map((_, i) => i).filter((i) => CLUB_SEEDS[i].division === d)).map(boton)}
             </div>
@@ -227,7 +231,7 @@ function NewGame({ onCancel, onOpen }: { onCancel: () => void; onOpen: (g: GameS
         disabled={club === null || busy}
         onClick={async () => {
           setBusy(true);
-          const g = createGame({ seed, userClubIndex: club!, manager: name, modo, amistosos: true, ayuda: ayuda === 'paciencia' && modo !== 'carrera' ? 'nada' : ayuda });
+          const g = crear(club!);
           const id = newSaveId();
           await saveGame(id, g);
           onOpen(g, id);
@@ -238,6 +242,16 @@ function NewGame({ onCancel, onOpen }: { onCancel: () => void; onOpen: (g: GameS
       <button className="btn block" onClick={onCancel}>
         Volver
       </button>
+      {viendo && (
+        <VerPlantel
+          g={viendo.g}
+          onClose={() => setViendo(null)}
+          onElegir={() => {
+            setClub(viendo.i);
+            setViendo(null);
+          }}
+        />
+      )}
     </section>
   );
 }
