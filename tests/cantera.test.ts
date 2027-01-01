@@ -161,7 +161,7 @@ describe('ídolos, análisis del rival y gira', () => {
     for (const p of Object.values(g.players)) delete p.personalidad;
     g.version = 21;
     const m = migrate(g);
-    expect(m.version).toBe(47);
+    expect(m.version).toBe(48);
     expect(pibesM19(m).length).toBe(19); // 18 y la joya de la v35
     expect(m.directiva?.clubId).toBe(m.userClubId);
     const ps = Object.values(m.players);

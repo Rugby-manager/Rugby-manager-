@@ -28,7 +28,7 @@ describe('premios, ayuda de la federación y sponsors con regalos', () => {
     const c = g.clubs[g.userClubId];
     const vistos = new Set<string>();
     for (let s = 1; s < 40; s++) for (const o of sponsorOffers(c.reputacion, new Rng(s), c)) if (o.extra) vistos.add(o.extra.tipo);
-    expect([...vistos].sort()).toEqual(['obra', 'salud', 'socios', 'sueldos', 'titulo']);
+    expect([...vistos].sort()).toEqual(['comida', 'obra', 'salud', 'socios', 'sueldos', 'titulo']);
     // Sponsor que paga los sueldos de los empleados.
     let seed = 1;
     let ofs = sponsorOffers(c.reputacion, new Rng(seed), c);

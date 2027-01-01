@@ -153,7 +153,7 @@ describe('partidas guardadas de antes de lo amateur', () => {
     const p0 = old.players[c.plantel[0]].sueldo;
     const m = migrate(old);
     const y = m.clubs[m.userClubId];
-    expect(m.version).toBe(47);
+    expect(m.version).toBe(48);
     expect(m.players[y.plantel[0]].sueldo).toBeLessThan(p0 * 0.3);
     expect(y.presupuesto).toBe(caja);
     saldarGastos(m);

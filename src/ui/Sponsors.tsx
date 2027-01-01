@@ -1,6 +1,6 @@
 // Los sponsors del club (el principal y los chicos) y los convenios que dan mejoras en vez de plata.
 import { useGame } from './App';
-import { signSponsor } from '../engine/club';
+import { cambiarSponsor, pierdeSponsor, signSponsor } from '../engine/club';
 import {
   ABRE_CONVENIO, ABRE_SPONSOR, CONVENIOS, GRACIA_SALUD, LUGARES, estrellasInteres, firmarAcuerdo, interesEmpresas, lugaresConvenio, lugaresSponsor, nombreLugar, rechazarAcuerdos, textoConvenio,
 } from '../engine/acuerdos';
@@ -59,6 +59,16 @@ export function Sponsors() {
         <div className="notice">
           🩺 Tu obra social sigue gratis hasta la fecha {GRACIA_SALUD}. Si no firmás con una, el club paga {formatMoney(costoSaludPlantel(g))} por año por los {conSalud} jugadores que la tienen.
         </div>
+      )}
+
+      {g.cambioSponsor && c.sponsor && (
+        <section className="card stack">
+          <h3>🍔 {g.cambioSponsor.oferta.nombre} quiere tu camiseta</h3>
+          <div className="small" style={{ fontWeight: 700 }}>🎁 {g.cambioSponsor.oferta.extra!.texto}</div>
+          <p className="small muted" style={{ margin: 0 }}>Ocupan el lugar de {c.sponsor.nombre} hasta el final de la temporada. Lo que ya cobraste queda, pero ellos no ponen plata este año{pierdeSponsor(c) ? `, y perdés ${pierdeSponsor(c)}` : ''}.</p>
+          <button className="btn primary block" onClick={() => run(() => cambiarSponsor(g))}>Firmar con {g.cambioSponsor.oferta.nombre}</button>
+          <button className="btn block small" onClick={() => run(() => (delete g.cambioSponsor, `Seguís con ${c.sponsor!.nombre}.`))}>Seguir con {c.sponsor.nombre}</button>
+        </section>
       )}
 
       {g.sponsorOfertas.length > 0 && (
@@ -123,7 +133,7 @@ export function Sponsors() {
         <Lugar titulo="Principal (pecho)" nombre={c.sponsor?.nombre}>
           {c.sponsor && (
             <>
-              <div className="small">Pagó {formatMoney(c.sponsor.fijo)} al firmar{c.sponsor.porVictoria ? ` y paga ${formatMoney(c.sponsor.porVictoria)} por cada partido ganado` : ''}.</div>
+              <div className="small">{c.sponsor.fijo ? `Pagó ${formatMoney(c.sponsor.fijo)} al firmar` : 'No puso plata: paga con la comida'}{c.sponsor.porVictoria ? ` y paga ${formatMoney(c.sponsor.porVictoria)} por cada partido ganado` : ''}.</div>
               {c.sponsor.extra && <div className="small">🎁 {c.sponsor.extra.texto}</div>}
             </>
           )}
