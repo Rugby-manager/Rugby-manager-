@@ -4,7 +4,9 @@ import { useGame } from './App';
 import { iconoVida, textoVida } from '../engine/vida';
 import { BENCH_SHIRT, POS_LABEL, POS_ORDER, SHIRT_LABEL, bancoEfectivo, bestXV, desglose, encajeTipo, puestoDe, isAvailable, motivosTexto, overall, posText, puedeSerTitular, slotRating } from '../engine/players';
 import { Ovr, Seg, Sheet, Stars, ovrColor, toStars } from './common';
-import type { Ataque, Defensa, JuegoPie, Player, JugadaLine, JugadaScrum, JugadaSalida } from '../engine/types';
+import { lineJuegoDe } from '../engine/situaciones';
+import { Situaciones } from './Situaciones';
+import type { Ataque, Defensa, JuegoPie, Player, JugadaLine, JugadaSalida } from '../engine/types';
 
 // Dónde se para cada camiseta en la cancha (centro de la tarjeta, en % del ancho y alto).
 const SPOTS: [number, number][] = [
@@ -412,41 +414,28 @@ export function TeamScreen() {
           </p>
         </div>
       </section>
+      <section className="card stack" id="situaciones">
+        <h3>Qué hacer en cada situación</h3>
+        <p className="small muted" style={{ margin: 0 }}>Vale para todos los partidos. Durante el partido también lo podés cambiar, y ese cambio es solo por ese día.</p>
+        <Situaciones t={t} onChange={setT} />
+      </section>
       <section className="card stack" id="jugadas">
         <h3>Jugadas preparadas</h3>
-        <p className="small muted" style={{ margin: 0 }}>Lo que ensayás en la semana para las formaciones. En el relato del partido vas a ver cuándo sale cada una.</p>
+        <p className="small muted" style={{ margin: 0 }}>Lo que ensayás en la semana: a quién le tirás el line y cómo pateás la salida.</p>
         <div className="stack" style={{ gap: 6 }}>
-          <div className="label">Line</div>
+          <div className="label">Line: dónde tirarla</div>
           <Seg<JugadaLine>
             label="Line"
-            value={t.line ?? 'medio'}
-            onChange={(v) => setT({ line: v })}
+            value={!t.line || t.line === 'maul' ? 'medio' : t.line}
+            onChange={(v) => setT({ line: v, lineJuego: lineJuegoDe(t) })}
             options={[
               { v: 'corto', l: 'Corto' },
               { v: 'medio', l: 'Al medio' },
               { v: 'fondo', l: 'Al fondo' },
-              { v: 'maul', l: 'Maul' },
             ]}
           />
           <p className="small muted" style={{ margin: 0 }}>
-            {(t.line ?? 'medio') === 'corto' ? 'Tirarla al primer saltador: casi nunca la perdés, pero sale una pelota menos peligrosa.' : t.line === 'fondo' ? 'Tirarla al último para que ataquen los backs: más tries, pero la podés perder más seguido.' : t.line === 'maul' ? 'Agarrarla y armar el maul: muchos más tries de maul, sobre todo cerca del ingoal.' : 'Lo de siempre: ni muy seguro ni muy arriesgado.'}
-          </p>
-        </div>
-        <div className="stack" style={{ gap: 6 }}>
-          <div className="label">Scrum</div>
-          <Seg<JugadaScrum>
-            label="Scrum"
-            value={t.scrum ?? 'normal'}
-            onChange={(v) => setT({ scrum: v })}
-            options={[
-              { v: 'normal', l: 'Normal' },
-              { v: 'empujar', l: 'Empujar' },
-              { v: 'rapida', l: 'Rápida' },
-              { v: 'octavo', l: 'Jugada del 8' },
-            ]}
-          />
-          <p className="small muted" style={{ margin: 0 }}>
-            {t.scrum === 'empujar' ? 'Empujar para sacar penales. Rinde si tu scrum es más fuerte; si no, te dan vuelta.' : t.scrum === 'rapida' ? 'Sacar la pelota rápido para los backs: más tries abiertos, pero el scrum queda más flojo.' : t.scrum === 'octavo' ? 'El 8 levanta y arranca: más tries de los forwards cerca del ingoal.' : 'Ganar la pelota y jugar.'}
+            {(t.line ?? 'medio') === 'corto' ? 'Tirarla al primer saltador: casi nunca la perdés, pero sale una pelota menos peligrosa.' : t.line === 'fondo' ? 'Tirarla al último para que ataquen los backs: más tries, pero la podés perder más seguido.' : 'Lo de siempre: ni muy seguro ni muy arriesgado.'}
           </p>
         </div>
         <div className="stack" style={{ gap: 6 }}>

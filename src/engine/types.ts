@@ -155,7 +155,20 @@ export type JuegoPie = 'poco' | 'medio' | 'mucho';
 export type Defensa = 'conservadora' | 'equilibrada' | 'agresiva';
 
 export type JugadaLine = 'corto' | 'medio' | 'fondo' | 'maul';
-export type JugadaScrum = 'normal' | 'empujar' | 'rapida' | 'octavo';
+export type JugadaScrum = 'normal' | 'empujar' | 'rapida' | 'penal' | 'octavo';
+/** Qué se hace con el line una vez ganado. */
+export type LineJuego = 'normal' | 'maul' | 'abrir' | 'jugada';
+export type ScrumDef = 'bancar' | 'empujar' | 'penal';
+export type LineDef = 'saltar' | 'maul';
+export type RuckDef = 'marcar' | 'comprometer';
+export type MaulDef = 'detener' | 'meter' | 'desarmar';
+/** Dónde es el penal a favor: en las 22 propias, mitad de cancha, 22 rivales o a 5 metros del ingoal. */
+export type ZonaPenal = 'propias' | 'mitad' | 'rival22' | 'rival5';
+export type PenalOpcion = 'palos' | 'line' | 'scrum' | 'jugar';
+/** Situaciones en las que el partido en vivo te puede preguntar qué hacer. */
+export type SituacionTipo = 'scrum' | 'lineJuego' | 'scrumDef' | 'lineDef' | 'ruckDef' | 'maulDef';
+export type CuandoPreguntar = 'importantes' | 'todas' | 'nunca';
+export type PenalPolicy = 'preguntar' | PenalOpcion;
 export type JugadaSalida = 'larga' | 'corta' | 'alta';
 
 export interface Tactics {
@@ -166,6 +179,15 @@ export interface Tactics {
   line?: JugadaLine;
   scrum?: JugadaScrum;
   salida?: JugadaSalida;
+  /** Opciones por situación (si no están, valen las de SIT_DEFAULT en situaciones.ts). */
+  lineJuego?: LineJuego;
+  scrumDef?: ScrumDef;
+  lineDef?: LineDef;
+  ruckDef?: RuckDef;
+  maulDef?: MaulDef;
+  penales?: Partial<Record<ZonaPenal, PenalPolicy>>;
+  /** Cuándo te pregunta en vivo por scrums, lines, rucks y mauls (si no está: 'importantes'). */
+  preguntar?: CuandoPreguntar;
 }
 
 export type Patron = 'lisa' | 'rayas' | 'aros' | 'banda' | 'mitades' | 'cuartos' | 'cuadros' | 'franjas';
@@ -299,6 +321,8 @@ export interface SideStats {
   tackles: number;
   tacklesErrados: number;
   rojas: number;
+  /** Pelotas robadas en el ruck (los partidos viejos no lo tienen). */
+  robos?: number;
 }
 
 export interface ScoringEntry {

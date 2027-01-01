@@ -597,7 +597,7 @@ function jugarMio(g: GameState, p: PartidoSel, rng: Rng, julio: boolean) {
   const otro = clubFalso(rival, Object.keys(squad), { ataque: 'equilibrado', pie: 'medio', defensa: 'equilibrada' });
   const home = p.home === mio ? yo : otro;
   const away = p.home === mio ? otro : yo;
-  const res = simulateMatch({ home, away, homeXV: bestXV(home, players), awayXV: bestXV(away, players), players, neutral: !!p.neutral, detailed: false }, rng);
+  const res = simulateMatch({ home, away, homeXV: bestXV(home, players), awayXV: bestXV(away, players), players, neutral: !!p.neutral, detailed: false, usuario: yo.id }, rng);
   p.ph = res.ptsH;
   p.pa = res.ptsA;
   p.th = res.triesH;

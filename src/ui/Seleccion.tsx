@@ -1,3 +1,4 @@
+import { Situaciones } from './Situaciones';
 import { ELIGE_FIGURA } from '../engine/names';
 import { useState } from 'react';
 import { useGame } from './App';
@@ -333,6 +334,10 @@ function Lista() {
         <Seg<Ataque> label="Ataque" value={t.ataque} onChange={(v) => setT({ ataque: v })} options={[{ v: 'forwards', l: 'Forwards' }, { v: 'equilibrado', l: 'Equilibrado' }, { v: 'abrir', l: 'Abrir' }]} />
         <Seg<JuegoPie> label="Pie" value={t.pie} onChange={(v) => setT({ pie: v })} options={[{ v: 'poco', l: 'Poco pie' }, { v: 'medio', l: 'Pie medio' }, { v: 'mucho', l: 'Mucho pie' }]} />
         <Seg<Defensa> label="Defensa" value={t.defensa} onChange={(v) => setT({ defensa: v })} options={[{ v: 'conservadora', l: 'Conservadora' }, { v: 'equilibrada', l: 'Equilibrada' }, { v: 'agresiva', l: 'Agresiva' }]} />
+        <details className="situ">
+          <summary>Scrum, line, penales, rucks y mauls</summary>
+          <Situaciones t={t} onChange={setT} sinPreguntar />
+        </details>
       </section>
       {agregar && (
         <Sheet title={`Sumar ${POS_LABEL[agregar].toLowerCase()}`} onClose={() => setAgregar(null)}>

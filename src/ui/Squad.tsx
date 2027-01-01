@@ -33,7 +33,7 @@ const VALOR: Record<'edad' | 'energia' | 'moral' | 'media', (p: Player) => numbe
 /** Para dónde ordena el primer toque: la media de mayor a menor; energía y moral, primero los que están peor. */
 const DIR_INICIAL: Record<Col, 1 | -1> = { pos: 1, nombre: 1, edad: 1, energia: 1, moral: 1, media: -1 };
 /** Un color por línea del equipo. */
-const POS_COLOR: Record<Pos, string> = {
+export const POS_COLOR: Record<Pos, string> = {
   PIL: '#a8321f', HOO: '#a8321f', SEG: '#8f5300', TER: '#6d6000', MSC: '#17703a', APE: '#17703a', CEN: '#1d53c0', WIN: '#7a2fa3', FUL: '#7a2fa3',
 };
 
@@ -341,14 +341,15 @@ export function potentialStars(p: Player) {
   return toStars(p.potencial);
 }
 
-export function PlayerSheet({ g, p, onClose, action, top, onTrain }: { g: GameState; p: Player; onClose: () => void; action?: ReactNode; top?: ReactNode; onTrain?: () => void }) {
+export function PlayerSheet({ g, p, onClose, action, top, onTrain, soloVer }: { g: GameState; p: Player; soloVer?: boolean; onClose: () => void; action?: ReactNode; top?: ReactNode; onTrain?: () => void }) {
   const o = overall(p);
   const d = o - (p.ovrInicio ?? o);
   const club = p.clubId ? g.clubs[p.clubId] : null;
   // En su puesto natural: solo puede bajar por cansancio o moral.
   const camiseta = camisetaDe(p);
   const motivos = motivosTexto(p, camiseta);
-  const mine = p.clubId === g.userClubId;
+  // soloVer: todavía no empezó la partida, así que no hay nada para manejar.
+  const mine = !soloVer && p.clubId === g.userClubId;
   const keyAttrs = new Set(ATTR_KEYS.filter((k) => (W[p.pos][k] ?? 0) >= 0.1));
   return (
     <Sheet
@@ -419,7 +420,7 @@ export function PlayerSheet({ g, p, onClose, action, top, onTrain }: { g: GameSt
       )}
       {p.prestamo && <div className="small muted">A préstamo: es de {g.clubs[p.prestamo.clubId]?.nombre} y {hastaTexto(g, p)}.</div>}
       <Evolucion g={g} p={p} />
-      {p.clubId && <ContractBox g={g} p={p} mine={mine} onChange={onTrain} />}
+      {p.clubId && !soloVer && <ContractBox g={g} p={p} mine={mine} onChange={onTrain} />}
       {mine && onTrain && <CharlaBox g={g} p={p} onChange={onTrain} />}
       {action}
       <div className="card">

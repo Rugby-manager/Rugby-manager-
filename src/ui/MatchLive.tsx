@@ -4,6 +4,8 @@ import { useGame } from './App';
 import { fechaTorneo } from '../engine/regional';
 import { COMP_NAME, isLeague, type RoundReport } from '../engine/game';
 import { ClubJersey, Seg } from './common';
+import { Situaciones } from './Situaciones';
+import { opcionesPenal, PENAL_LABEL, planDe, SITUACION, ZONA_LABEL } from '../engine/situaciones';
 import { LivePitch } from './LivePitch';
 import { LiveLineup } from './LiveLineup';
 import type { LiveMatch } from '../engine/match';
@@ -78,24 +80,48 @@ export function LiveMatchScreen({ live, fixture, report, onFinish, onDone }: { l
         </div>
       )}
 
+      {pause?.kind === 'situacion' && (
+        <div className="card stack decide" role="dialog" aria-label={SITUACION[pause.tipo].titulo}>
+          <h3>{SITUACION[pause.tipo].titulo} · {pause.min}'</h3>
+          <p className="small" style={{ margin: 0 }}>
+            {pause.cerca ? <b>{pause.tipo === 'scrum' || pause.tipo === 'lineJuego' ? 'Cerca del ingoal de ellos. ' : 'Cerca de tu ingoal. '}</b> : null}
+            {SITUACION[pause.tipo].fuerzaL}: vos <b>{Math.round(me.ratings[SITUACION[pause.tipo].fuerza])}</b>, ellos <b>{Math.round(live.side(userSide === 'H' ? 'A' : 'H').ratings[SITUACION[pause.tipo].fuerza])}</b>. {live.marcador()}.
+          </p>
+          <div className="stack" style={{ gap: 6 }}>
+            {SITUACION[pause.tipo].ops.map((o) => {
+              const plan = planDe(me.tactics, pause.tipo) === o.v;
+              return (
+                <button key={o.v} className={`btn block situ-op ${plan ? 'primary' : ''}`} onClick={() => { live.decideSituacion(o.v); rerender(); }}>
+                  {o.l}{plan && <span className="situ-plan">✓ tu plan</span>}
+                  <small className="sub">{o.d}</small>
+                </button>
+              );
+            })}
+          </div>
+          <button className="btn small" onClick={() => { live.setTactics(userSide, { preguntar: 'nunca' }); live.resume(); rerender(); }}>
+            No preguntarme más en este partido
+          </button>
+        </div>
+      )}
+
       {pause?.kind === 'penal' && (
         <div className="card stack decide" role="dialog" aria-label="Penal a favor">
           <h3>¡Penal a favor! · {pause.min}'</h3>
           <p style={{ margin: 0 }}>
-            Por {pause.falta}, a {pause.dist} metros de los palos. Vas {me.pts > live.side(userSide === 'H' ? 'A' : 'H').pts ? 'ganando' : me.pts === live.side(userSide === 'H' ? 'A' : 'H').pts ? 'empatando' : 'perdiendo'} {live.marcador()}.
+            Por {pause.falta}, <b>{ZONA_LABEL[pause.zona].toLowerCase()}</b>{pause.zona === 'propias' ? '' : ` (a ${pause.dist} metros de los palos)`}. Vas {me.pts > live.side(userSide === 'H' ? 'A' : 'H').pts ? 'ganando' : me.pts === live.side(userSide === 'H' ? 'A' : 'H').pts ? 'empatando' : 'perdiendo'} {live.marcador()}.
           </p>
           <div className="grid2">
-            <button className="btn primary" onClick={() => { live.decidePenalty('palos', siempre); rerender(); }}>
-              A los palos (3)
-              <small className="sub">Chance: {Math.round(Math.max(20, Math.min(97, (me.ratings.kickPct + (35 - pause.dist) * 0.008) * 100)))}%</small>
-            </button>
-            <button className="btn primary" onClick={() => { live.decidePenalty('line', siempre); rerender(); }}>
-              Al line (try)
-              <small className="sub">Maul en las 5</small>
-            </button>
+            {opcionesPenal(pause.zona).map((o) => (
+              <button key={o} className="btn primary" onClick={() => { live.decidePenalty(o, siempre); setSiempre(false); rerender(); }}>
+                {PENAL_LABEL[o]}
+                <small className="sub">
+                  {pause.zona === 'propias' && o === 'line' ? 'Lo más seguro para salir' : pause.zona === 'propias' && o === 'jugar' ? `Arriesgado · try ${Math.round(live.chancePenal(userSide, o, pause.zona, pause.dist) * 100)}%` : `${o === 'palos' ? '3 puntos' : 'Try'}: ${Math.round(live.chancePenal(userSide, o, pause.zona, pause.dist) * 100)}%`}
+                </small>
+              </button>
+            ))}
           </div>
           <label className="check">
-            <input type="checkbox" checked={siempre} onChange={(e) => setSiempre(e.target.checked)} /> Hacer siempre lo mismo en este partido
+            <input type="checkbox" checked={siempre} onChange={(e) => setSiempre(e.target.checked)} /> Hacer siempre lo mismo en esta zona (solo este partido)
           </label>
         </div>
       )}
@@ -173,7 +199,6 @@ function TacticsLive({ live, side, onChange }: { live: LiveMatch; side: 'H' | 'A
     live.setTactics(side, p);
     onChange();
   };
-  const pen = live.side(side).penal;
   return (
     <div className="stack" style={{ gap: 6 }}>
       <div className="label">Ataque</div>
@@ -182,16 +207,10 @@ function TacticsLive({ live, side, onChange }: { live: LiveMatch; side: 'H' | 'A
       <Seg label="Pie" value={t.pie} onChange={(v) => set({ pie: v })} options={[{ v: 'poco', l: 'Poco' }, { v: 'medio', l: 'Medio' }, { v: 'mucho', l: 'Mucho' }]} />
       <div className="label">Defensa</div>
       <Seg label="Defensa" value={t.defensa} onChange={(v) => set({ defensa: v })} options={[{ v: 'conservadora', l: 'Conserv.' }, { v: 'equilibrada', l: 'Normal' }, { v: 'agresiva', l: 'Agresiva' }]} />
-      <div className="label">Penales a favor</div>
-      <Seg
-        label="Penales"
-        value={pen}
-        onChange={(v) => {
-          live.side(side).penal = v;
-          onChange();
-        }}
-        options={[{ v: 'preguntar', l: 'Preguntarme' }, { v: 'palos', l: 'A los palos' }, { v: 'line', l: 'Al line' }]}
-      />
+      <details className="situ">
+        <summary>Scrum, line, penales, rucks y mauls</summary>
+        <Situaciones t={t} onChange={set} />
+      </details>
     </div>
   );
 }
@@ -253,6 +272,7 @@ function StatsTable({ g, f, stats, extra }: { g: GameState; f: Fixture; stats: R
     ['Posesión', `${extra.pos}%`, `${100 - extra.pos}%`],
     ['Scrums ganados', H.scrumsG, A.scrumsG],
     ['Lines ganados', H.linesG, A.linesG],
+    ...(H.robos === undefined ? [] : [['Pelotas robadas', H.robos, A.robos ?? 0] as [string, number, number]]),
     ['Quiebres', H.quiebres, A.quiebres],
     ['Tackles', H.tackles, A.tackles],
     ['Penales cometidos', H.penales, A.penales],

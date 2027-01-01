@@ -12,7 +12,7 @@ function hastaPropuesta(g: GameState) {
 
 describe('ofertas para el entrenador', () => {
   it('llegan durante la temporada aunque hayas elegido el club, y se puede aceptar', () => {
-    const g = casi(3);
+    const g = casi(4);
     expect(g.clubs[g.userClubId].nombre).toBe('CASI');
     const o = hastaPropuesta(g);
     expect(o).toBeTruthy();

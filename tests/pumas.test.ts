@@ -73,7 +73,7 @@ describe('Pumas que vuelven a su club', () => {
   });
 
   it('en tres temporadas vuelven varios, cada uno a su club o libre, sin repetirse', () => {
-    const g = createGame({ seed: 5, userClubIndex: 10 });
+    const g = createGame({ seed: 5, userClubIndex: 55 });
     const vistos: string[] = [];
     for (let t = 0; t < 3; t++) {
       while (g.phase !== 'fin') {
