@@ -2,6 +2,7 @@
 import { Rng, clamp } from './rng';
 import { logMoney } from './market';
 import { matchWinner } from './game';
+import { moverPrestigio } from './prestigio';
 import type { Fixture, GameState, Player } from './types';
 
 export interface OpcionTercer {
@@ -36,7 +37,8 @@ function trasnochar(g: GameState, f: Fixture): { p: Player; baja: number }[] {
 /** El último partido oficial tuyo, si todavía no hiciste el tercer tiempo. */
 export function tercerPendiente(g: GameState): Fixture | null {
   const me = g.userClubId;
-  const f = [...g.fixtures].reverse().find((x) => x.result && x.comp !== 'AMISTOSO' && (x.home === me || x.away === me));
+  // El de la fecha más alta: los de copa están al final de la lista aunque se jueguen antes.
+  const f = g.fixtures.filter((x) => x.result && x.comp !== 'AMISTOSO' && (x.home === me || x.away === me)).reduce<Fixture | null>((u, x) => (!u || x.round >= u.round ? x : u), null);
   if (!f || f.round < g.round - 1) return null;
   if (g.tercerTiempo?.fixtureId === f.id) return null;
   return f;
@@ -53,19 +55,19 @@ export function opcionesTercer(g: GameState, f: Fixture): OpcionTercer[] {
   const extendido: OpcionTercer = {
     id: 'extendido',
     texto: 'Tercer tiempo extendido',
-    efecto: `Hasta que salga el sol. Cuesta ${millones(local ? COSTO_EXTENDIDO.local : COSTO_EXTENDIDO.visitante)}. El plantel suma +${local ? '7 de moral y la hinchada +4' : '6 de moral'}, pero más de la mitad puede perder entre ${CANSANCIO_EXTENDIDO.min} y ${CANSANCIO_EXTENDIDO.max} de energía para el próximo partido.`,
+    efecto: `Hasta que salga el sol. Cuesta ${millones(local ? COSTO_EXTENDIDO.local : COSTO_EXTENDIDO.visitante)}. El plantel suma +${local ? '7 de moral y la hinchada +4' : '6 de moral'}, pero más de la mitad puede perder entre ${CANSANCIO_EXTENDIDO.min} y ${CANSANCIO_EXTENDIDO.max} de energía para el próximo partido. El prestigio del club sube 3.`,
   };
   if (!local)
     return [
-      { id: 'compartir', texto: 'Compartir con el rival', efecto: 'Cuesta $150.000. El plantel se integra (+3 de moral).' },
+      { id: 'compartir', texto: 'Compartir con el rival', efecto: 'Cuesta $150.000. El plantel se integra (+3 de moral) y el prestigio del club sube 2.' },
       extendido,
-      { id: 'nada', texto: 'Directo al micro', efecto: 'No pasa nada.' },
+      { id: 'nada', texto: 'Directo al micro', efecto: 'Gratis, pero dejar plantado al rival queda feo: el prestigio del club baja 1.' },
     ];
   return [
-    { id: 'asado', texto: 'Asado para los dos planteles', efecto: 'Cuesta $400.000. El plantel (+4 de moral) y la hinchada (+3) lo disfrutan.' },
+    { id: 'asado', texto: 'Asado para los dos planteles', efecto: 'Cuesta $400.000. El plantel (+4 de moral) y la hinchada (+3) lo disfrutan, y el prestigio del club sube 2.' },
     extendido,
-    { id: 'chori', texto: 'Choripaneada para la gente', efecto: `Se venden choris y bebida: entran unos ${millones(plataChori(g))} y la hinchada suma +2.` },
-    { id: 'nada', texto: 'Cada uno a su casa', efecto: 'No pasa nada.' },
+    { id: 'chori', texto: 'Choripaneada para la gente', efecto: `Se venden choris y bebida: entran unos ${millones(plataChori(g))} y la hinchada suma +2. El prestigio queda igual.` },
+    { id: 'nada', texto: 'Cada uno a su casa', efecto: 'Gratis, pero no atendiste al rival: el prestigio del club baja 1.' },
   ];
 }
 
@@ -75,6 +77,7 @@ export function hacerTercer(g: GameState, id: OpcionTercer['id']): string {
   g.tercerTiempo = { fixtureId: f.id };
   const c = g.clubs[g.userClubId];
   const gano = matchWinner(f) === c.id;
+  const rival = g.clubs[f.home === c.id ? f.away : f.home].nombre;
   const mov = (d: number) => {
     for (const pid of c.plantel) {
       const p = g.players[pid];
@@ -89,6 +92,7 @@ export function hacerTercer(g: GameState, id: OpcionTercer['id']): string {
     logMoney(g, 'Tercer tiempo: asado', -400_000);
     mov(4);
     hin(3);
+    moverPrestigio(g, 2, `Asado con ${rival}`);
     return gano ? '¡Asado de campeones! El vestuario está unido.' : 'El asado ayudó a pasar el mal trago.';
   }
   if (id === 'chori') {
@@ -105,6 +109,7 @@ export function hacerTercer(g: GameState, id: OpcionTercer['id']): string {
     logMoney(g, 'Tercer tiempo extendido', -costo);
     mov(local ? 7 : 6);
     if (local) hin(4);
+    moverPrestigio(g, 3, `Tercer tiempo extendido con ${rival}`);
     const cansados = trasnochar(g, f);
     const inicio = gano ? '¡Festejo hasta que salió el sol!' : 'La noche fue larga y el grupo salió más unido.';
     if (!cansados.length) return `${inicio} Y nadie quedó cansado.`;
@@ -115,7 +120,9 @@ export function hacerTercer(g: GameState, id: OpcionTercer['id']): string {
     c.presupuesto -= 150_000;
     logMoney(g, 'Tercer tiempo con el rival', -150_000);
     mov(3);
+    moverPrestigio(g, 2, `Tercer tiempo con ${rival}`);
     return 'Buen tercer tiempo con el rival. Así es el rugby.';
   }
+  moverPrestigio(g, -1, `Sin tercer tiempo con ${rival}`);
   return 'Cada uno a su casa.';
 }

@@ -1,6 +1,7 @@
 // Selecciones nacionales: los 24 países del Mundial 2027 (Australia). Los países son reales,
 // los jugadores son todos inventados. Con más trayectoria como DT te llaman selecciones mejores.
 // En una selección no se compra ni se vende: se convoca.
+import { prestigioPorConvocados } from './prestigio';
 import { Rng, clamp } from './rng';
 import { ATTR_KEYS, POS_ORDER, bestXV, generatePlayer, ladoDe, overall } from './players';
 import { simulateMatch } from './match';
@@ -831,6 +832,7 @@ export function ventanaJulio(g: GameState, rng: Rng, convocatoriaLiga: () => str
     user.presupuesto += PREMIO_CONVOCADO * mios.length;
     logMoney(g, 'Compensación por convocados a Argentina', PREMIO_CONVOCADO * mios.length);
   }
+  const sube = prestigioPorConvocados(g, mios.length);
   const v = n.ventanas[n.ventanas.length - 1];
   if (!n.paisId) {
     avanzarHasta(g, iso(fechasJulio(g.temporada, g.fechas)[2]), rng, true);
@@ -840,7 +842,7 @@ export function ventanaJulio(g: GameState, rng: Rng, convocatoriaLiga: () => str
     g.seleccion = { temporada: g.temporada, ids, rival: 'la ventana de julio', resultado: n.paisId === 'ARG' ? 'los convocaste vos' : 'convocados por la Unión' };
     addNews(g, `🌎 Ventana de julio`, `Se para la liga: ${paisDe(n.paisId).nombre} juega ${v.nombre}. Armá la lista de 23 y jugá los partidos en Selección.`);
   }
-  if (mios.length && n.paisId !== 'ARG') addNews(g, '🇦🇷 Convocados de tu club', `Argentina se llevó a ${mios.map((id) => g.players[id].apellido).join(', ')} para la ventana de julio. Vuelven cansados pero contentos; la Unión te paga una compensación.`);
+  if (mios.length && n.paisId !== 'ARG') addNews(g, '🇦🇷 Convocados de tu club', `Argentina se llevó a ${mios.map((id) => g.players[id].apellido).join(', ')} para la ventana de julio. Vuelven cansados pero contentos; la Unión te paga una compensación y el prestigio del club sube ${sube}.`);
 }
 
 /** Cuando termina la temporada del club: llamados de selecciones y la ventana de noviembre o el Mundial. */
