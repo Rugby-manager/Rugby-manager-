@@ -103,6 +103,11 @@ export const NOMBRES = [
   'Patricio', 'Germán', 'Diego', 'Pablo', 'Iñaki', 'Juan Pedro', 'Máximo', 'Leandro', 'Rafael', 'Camilo',
 ];
 
+/** Para las psicólogas del cuerpo técnico. */
+export const NOMBRES_MUJER = [
+  'Sofía', 'Valentina', 'Camila', 'Lucía', 'Julieta', 'Agustina', 'Florencia', 'Carolina', 'Mariana', 'Paula',
+  'Victoria', 'Micaela', 'Rocío', 'Daniela', 'Milagros', 'Josefina', 'Constanza', 'Belén', 'Natalia', 'Verónica',
+];
 export const APELLIDOS = [
   'Arrieta', 'Bustamante', 'Carranza', 'Del Solar', 'Echeverría', 'Funes', 'Garmendia', 'Herrera', 'Iturbe', 'Juárez',
   'Larrea', 'Montenegro', 'Nazar', 'Olmos', 'Peralta', 'Quiroga', 'Rivarola', 'Saravia', 'Toledo', 'Urquiza',
