@@ -370,7 +370,7 @@ export interface SeasonRecord {
   subcampeonA: string;
   /** Final de Campeones: el del Top 14 contra el del Pampeano A. */
   superfinal?: { ganador: string; perdedor: string; texto: string };
-  /** La Primera B y la C existieron hasta la versión 88: sus datos quedan en el historial de las partidas viejas. */
+  /** La Primera B y la C existieron hasta la versión 89: sus datos quedan en el historial de las partidas viejas. */
   campeonB?: string;
   /** Movimientos entre el Top 14 y la Primera B (vacío desde que no hay ascensos). */
   asciende: string[];

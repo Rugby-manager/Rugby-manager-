@@ -23,6 +23,7 @@ import { pumasQueVuelven } from './pumas';
 import { actualizarCircuito7, sumarPumas7 } from './circuito7';
 import { describirVida, generarVida, limpiarVida, pasarFechaVida, vencerVida } from './vida';
 import { corregirEdades, corregirTrayectorias, FECHAS_TOP14, pasarATop14, plantelUrba } from './top14';
+import { sumarRealesV89 } from './pampeano';
 import { bajo as bajoDeDivision, categoria, clubesZona, esRegional, FECHAS_CLASIF, ganadoresClasif, hayRegional, sumarPampeano, subio as subioDeDivision, zonaDe, ZONA_NOMBRE, type Zona, dejarTop14YPampeano, hayByC } from './regional';
 import { Rng, clamp } from './rng';
 import { CLUB_SEEDS, CLUB_SEEDS_C, CLUB_SEEDS_PAMPEANO, CLUB_SEEDS_URBA, type ClubSeed } from './names';
@@ -42,7 +43,7 @@ import type {
   Club, Comp, DivId, Fixture, GameState, MatchResult, Player, Pos, SeasonRecord, StandingRow, Tactics,
 } from './types';
 
-export const SAVE_VERSION = 39;
+export const SAVE_VERSION = 40;
 /** Cuántas fechas tiene la liga esta temporada (26 con el Top 14; las temporadas viejas, 18). */
 export const fechasLiga = (g: Pick<GameState, 'fechas'>) => g.fechas ?? 18;
 /** La última ronda del año: la Final de Campeones (o las finales, si en esa temporada no se jugó el Pampeano). */
@@ -1388,10 +1389,15 @@ export function migrate(g: GameState): GameState {
     g.version = 38;
   }
   if (g.version < 39) {
+    // Luca: que los jugadores del Pampeano sean reales.
+    sumarRealesV89(g, new Rng((g.rng ^ 0x39393939) >>> 0 || 39), () => newId(g, 'p'));
+    g.version = 39;
+  }
+  if (g.version < 40) {
     // Luca: se borran la Primera B y la C. Si la temporada no empezó, ya; si está en marcha, al terminar.
     if (hayByC(g)) {
       if (sinEmpezar(g)) {
-        const rng = new Rng((g.rng ^ 0x39393939) >>> 0 || 39);
+        const rng = new Rng((g.rng ^ 0x40404040) >>> 0 || 40);
         const texto = dejarTop14YPampeano(g);
         const intl = g.fixtures.filter((f) => f.comp === 'INTL');
         g.fixtures = [...makeLeagueFixtures(g, rng), ...intl];
@@ -1410,7 +1416,7 @@ export function migrate(g: GameState): GameState {
         addNews(g, NOTICIA_LIGAS, 'Es la última temporada con Primera B y Primera C: termina como arrancó, pero nadie sube ni baja. Desde la próxima quedan el Top 14 y el Regional Pampeano, cada uno por su lado, y los dos campeones juegan una final.');
       }
     }
-    g.version = 39;
+    g.version = 40;
   }
   // Presupuesto anual: las partidas viejas arman el presupuesto de lo que queda de la temporada.
   saldarGastos(g);

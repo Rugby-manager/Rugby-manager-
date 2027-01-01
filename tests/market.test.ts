@@ -171,7 +171,7 @@ describe('entrenamiento', () => {
 
 describe('partidas viejas', () => {
   it('una partida de la versión 1 se actualiza sola', () => {
-    const g = createGame({ seed: 30 });
+    const g = partidaVieja(30, 0);
     playRound(g);
     const old = JSON.parse(JSON.stringify(g));
     old.version = 1;
@@ -184,7 +184,7 @@ describe('partidas viejas', () => {
     }
     for (const p of Object.values(old.players) as any[]) delete p.ovrInicio;
     const m = migrate(old);
-    expect(m.version).toBe(39);
+    expect(m.version).toBe(40);
     expect(m.libres.length).toBeGreaterThan(0);
     expect(m.clubs[m.userClubId].presupuesto).toBeGreaterThan(0);
     while (m.phase !== 'fin') playRound(m);
@@ -211,7 +211,7 @@ describe('partidas viejas', () => {
     }
     old.fixtures = old.fixtures.filter((f: any) => f.comp !== 'C');
     const m = migrate(old);
-    expect(m.version).toBe(39);
+    expect(m.version).toBe(40);
     expect(Object.values(m.clubs).filter((c) => c.division === 'C').length).toBe(10);
     expect(m.fixtures.some((f) => f.comp === 'C')).toBe(false);
     // Galera RC quedó en la A y Uvita bajó a la C.
@@ -232,7 +232,7 @@ describe('partidas viejas', () => {
     delete old.clubs.c0.codigo;
     delete old.clubs.c4.codigo;
     const m = migrate(old);
-    expect(m.version).toBe(39);
+    expect(m.version).toBe(40);
     expect(m.clubs.c0.nombre).toBe('Club Lobos de Mar');
     expect(m.clubs.c0.corto).toBe('LOB');
     expect(m.clubs.c4.nombre).toBe('Lagartos RC');
