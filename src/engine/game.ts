@@ -22,13 +22,14 @@ import { rondaVentana } from './calendario';
 import { pumasQueVuelven } from './pumas';
 import { actualizarCircuito7, sumarPumas7 } from './circuito7';
 import { describirVida, generarVida, limpiarVida, pasarFechaVida, vencerVida } from './vida';
+import { equilibrarLado, pilaresDe, ponerLados } from './lados';
 import { corregirEdades, corregirTrayectorias, FECHAS_TOP14, pasarATop14, plantelUrba } from './top14';
 import { bajo as bajoDeDivision, categoria, clubesZona, esRegional, FECHAS_CLASIF, ganadoresClasif, hayRegional, sumarPampeano, subio as subioDeDivision, zonaDe, ZONA_NOMBRE, type Zona } from './regional';
 import { Rng, clamp } from './rng';
 import { CLUB_SEEDS, CLUB_SEEDS_C, CLUB_SEEDS_PAMPEANO, CLUB_SEEDS_URBA, type ClubSeed } from './names';
 import { LiveMatch, simulateMatch } from './match';
 import {
-  ATTR_KEYS, convertirAttrs, MIN_BY_POS, POS_ORDER, SQUAD_TEMPLATE, assignDorsal, bestXV, generatePlayer, overall, ratingAs, readyXV, rollSecondary, wageFor,
+  ATTR_KEYS, CANSANCIO_PILAR, convertirAttrs, MIN_BY_POS, POS_ORDER, SQUAD_TEMPLATE, assignDorsal, bestXV, generatePlayer, overall, ratingAs, readyXV, rollSecondary, wageFor,
   rollActitud, teamAverage, lesionNombre, completarXV,
 } from './players';
 import { presupuestoInicial, refreshFreeAgents, sponsor, taquilla, logMoney } from './market';
@@ -172,6 +173,7 @@ export function addClub(g: GameState, rng: Rng, id: string, seedClub: ClubSeed, 
     const pos = POS_ORDER.reduce((a, b) => (falta(club, b, g) > falta(club, a, g) ? b : a));
     addPlayer(g, rng, club, pos, rep - 3 + rng.normal(0, 4.5));
   }
+  while (Math.min(pilaresDe(club, g.players, 'I'), pilaresDe(club, g.players, 'D')) < 2) addPlayer(g, rng, club, 'PIL', rep - 3 + rng.normal(0, 4.5));
   club.xv = bestXV(club, g.players);
   return club;
 }
@@ -179,6 +181,7 @@ export function addClub(g: GameState, rng: Rng, id: string, seedClub: ClubSeed, 
 function addPlayer(g: GameState, rng: Rng, club: Club, pos: Pos, target: number, edad?: number): Player {
   const p = generatePlayer(rng, newId(g, 'p'), pos, target, edad);
   p.clubId = club.id;
+  equilibrarLado(club, g.players, p);
   g.players[p.id] = p;
   club.plantel.push(p.id);
   assignDorsal(club, g.players, p);
@@ -461,7 +464,7 @@ function applyMatchEffects(g: GameState, f: Fixture, rng: Rng) {
     p.carrera.partidos++;
     // El desgaste depende de los minutos que jugó.
     const share = r.minutos ? clamp((r.minutos[id] ?? 0) / 80, 0.15, 1) : 1;
-    p.energia = Math.round(clamp(p.energia - ((30 - p.attrs.resistencia / 10) + rng.int(0, 6)) * share, 5, 100));
+    p.energia = Math.round(clamp(p.energia - ((30 - p.attrs.resistencia / 10) + rng.int(0, 6)) * share * (p.pos === 'PIL' ? CANSANCIO_PILAR : 1), 5, 100));
   }
   if (!r.events) delete r.minutos;
   for (const s of r.scorers) {
@@ -966,6 +969,8 @@ export function startNextSeason(g: GameState): string[] {
     for (const pos of POS_ORDER) {
       while (count(pos) < MIN_BY_POS[pos]) juveniles.push(addYouth(g, rng, c, pos));
     }
+    // Los clubes de la computadora siempre tienen dos pilares de cada lado.
+    if (c.id !== user.id) while (Math.min(pilaresDe(c, g.players, 'I'), pilaresDe(c, g.players, 'D')) < 2) juveniles.push(addYouth(g, rng, c, 'PIL'));
     // Tu club tiene la M19: los pibes los subís vos (salvo que falte gente).
     while ((c.id !== user.id && juveniles.length < 2) || c.plantel.length < 28) juveniles.push(addYouth(g, rng, c, rng.pick(POS_ORDER)));
     // Si el plantel queda muy grande, se van los más flojos y veteranos.
@@ -1407,6 +1412,8 @@ export function migrate(g: GameState): GameState {
     }
     g.version = 38;
   }
+  // Luca: los pilares son izquierdos o derechos (no cambia nada si ya tienen lado).
+  if (ponerLados(g)) addNews(g, '💪 Pilares izquierdos y derechos', 'Cada pilar ahora tiene su lado: el izquierdo usa la 1 y el derecho la 3. Del otro lado rinden menos. Algunos juegan de los dos lados y valen más. Además, los pilares se cansan más que el resto: conviene cambiarlos en el segundo tiempo.');
   // Presupuesto anual: las partidas viejas arman el presupuesto de lo que queda de la temporada.
   saldarGastos(g);
   g.clubs[g.userClubId].hinchada ??= HINCHADA_INICIAL;
@@ -1447,7 +1454,7 @@ function playFriendly(g: GameState, userResult?: MatchResult): RoundReport {
     const pl = g.players[id];
     if (!pl) continue;
     const share = res.minutos ? clamp((res.minutos[id] ?? 0) / 80, 0.15, 1) : 1;
-    pl.energia = Math.round(clamp(pl.energia - (22 - pl.attrs.resistencia / 10) * share, 5, 100));
+    pl.energia = Math.round(clamp(pl.energia - (22 - pl.attrs.resistencia / 10) * share * (pl.pos === 'PIL' ? CANSANCIO_PILAR : 1), 5, 100));
   }
   // En los amistosos se cuida a los jugadores: las lesiones duran la mitad.
   for (const l of res.lesionados) {

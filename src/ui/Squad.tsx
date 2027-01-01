@@ -8,7 +8,7 @@ import { PropuestaBox } from './Propuesta';
 import { useGame } from './App';
 import { fechasSin7, vuelta } from '../engine/circuito7';
 import { GestionBox } from './Gestion';
-import { ENERGIA_FRESCO, ATTR_DESC, ATTR_GROUPS, ATTR_KEYS, ATTR_LABEL, POS_LABEL, POS_ORDER, W, marketValue, SHIRT_POS, bancoEfectivo, desglose, motivosTexto, overall, posText } from '../engine/players';
+import { ENERGIA_FRESCO, ATTR_DESC, ATTR_GROUPS, ATTR_KEYS, ATTR_LABEL, POS_ORDER, W, camisetaDe, ladoCorto, ladoDe, marketValue, puestoDe, bancoEfectivo, desglose, motivosTexto, overall, posText } from '../engine/players';
 import { Ovr, Seg, Sheet, Stars, formatMoney, ovrColor, porAnio, toStars } from './common';
 import { carreraDe, iconoVida, textoVida } from '../engine/vida';
 import { apurarVuelta, parteKine } from '../engine/lesiones';
@@ -118,7 +118,7 @@ function PlanBoard({ club, onChange }: { club: Club; onChange: () => void }) {
               <span className="pc-main">
                 <b>{x.estrella ? '⭐ ' : ''}{x.apellido}{x.lesion > 0 ? ' ✚' : x.en7 ? ' ✈️' : iconoVida(x) ? ` ${iconoVida(x)}` : ''}</b>
                 <small>
-                  {POS_LABEL[x.pos]} · {x.edad} años
+                  {puestoDe(x)} · {x.edad} años
                 </small>
                 <Stars n={toStars(overall(x))} />
               </span>
@@ -183,7 +183,7 @@ export function SquadScreen() {
   const injured = all.filter((p) => p.lesion > 0).length;
   const banco = new Map(bancoEfectivo(club, g.players, club.xv).map((l, i) => [l.id, 16 + i]));
   const rol = (p: Player) => (xvIdx.has(p.id) ? 0 : banco.has(p.id) ? 1 : 2);
-  const porPuesto = (a: Player, b: Player) => POS_ORDER.indexOf(a.pos) - POS_ORDER.indexOf(b.pos);
+  const porPuesto = (a: Player, b: Player) => POS_ORDER.indexOf(a.pos) - POS_ORDER.indexOf(b.pos) || (a.pos === 'PIL' ? ladoDe(b).localeCompare(ladoDe(a)) : 0);
   const list = [...all].sort(
     (a, b) =>
       sort.dir * (sort.col === 'pos' ? porPuesto(a, b) : sort.col === 'nombre' ? a.apellido.localeCompare(b.apellido, 'es') : VALOR[sort.col](a) - VALOR[sort.col](b)) ||
@@ -222,7 +222,7 @@ export function SquadScreen() {
               const completo = `${p.nombre} ${p.apellido}`;
               return (
                 <tr key={p.id} className="pl" onClick={() => setOpen(p.id)} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && setOpen(p.id)}>
-                  <td className="ps" style={{ color: POS_COLOR[p.pos] }} title={posText(p)}>{p.pos}</td>
+                  <td className="ps" style={{ color: POS_COLOR[p.pos] }} title={posText(p)}>{p.pos}{ladoCorto(p) && <small>{ladoCorto(p)}</small>}</td>
                   <td className="nm">
                     <b>
                       {p.estrella ? '⭐ ' : ''}
@@ -346,7 +346,7 @@ export function PlayerSheet({ g, p, onClose, action, top, onTrain }: { g: GameSt
   const d = o - (p.ovrInicio ?? o);
   const club = p.clubId ? g.clubs[p.clubId] : null;
   // En su puesto natural: solo puede bajar por cansancio o moral.
-  const camiseta = SHIRT_POS.indexOf(p.pos);
+  const camiseta = camisetaDe(p);
   const motivos = motivosTexto(p, camiseta);
   const mine = p.clubId === g.userClubId;
   const keyAttrs = new Set(ATTR_KEYS.filter((k) => (W[p.pos][k] ?? 0) >= 0.1));

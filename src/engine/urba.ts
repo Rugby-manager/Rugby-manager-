@@ -143,7 +143,7 @@ export const PLANTELES_URBA: Record<string, JugadorUrba[]> = {
     ['Timoteo', 'Silva', 'WIN', [], 5],
     ['Francisco', 'González Capdevila', 'FUL', [], 3],
     ['Francisco', 'Calandra', 'PIL', [], 3],
-    ['Ignacio', 'Noel', 'PIL', [], -2],
+    ['Ignacio', 'Noel', 'PIL', ['HOO'], -2],
     ['Bautista', 'Viero', 'SEG', [], 6],
     ['Nicanor', 'Acosta', 'CEN', [], 3],
     ['Jacinto', 'Campbell', 'WIN', [], -2],

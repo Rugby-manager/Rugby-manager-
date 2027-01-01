@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BENCH_SHIRT, SHIRT_POS, overall } from '../engine/players';
+import { BENCH_SHIRT, SHIRT_POS, ladoCorto, overall } from '../engine/players';
 import type { LiveMatch, SideKey } from '../engine/match';
 import type { Player } from '../engine/types';
 import { ovrColor, Seg } from './common';
@@ -78,7 +78,7 @@ export function LiveLineup({ live, userSide, onChange }: { live: LiveMatch; user
                     {red ? <i className="lu-tag out"> ▮</i> : off ? <i className="lu-tag yel"> ▮</i> : null}
                   </b>
                   <small>
-                    {CORTO[SHIRT_POS[i]]}
+                    {CORTO[SHIRT_POS[i]]}{i === 0 ? ' izq' : i === 2 ? ' der' : ''}
                     {p && energyBar(p.id)}
                   </small>
                 </span>
@@ -104,7 +104,7 @@ export function LiveLineup({ live, userSide, onChange }: { live: LiveMatch; user
                 <span className="lu-nm">
                   <b>{p.apellido}</b>
                   <small>
-                    {live.noLlego(p) ? 'Llega en el 2.º tiempo' : CORTO[p.pos]}
+                    {live.noLlego(p) ? 'Llega en el 2.º tiempo' : `${CORTO[p.pos]} ${ladoCorto(p)}`}
                     {energyBar(p.id)}
                   </small>
                 </span>

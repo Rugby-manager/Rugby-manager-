@@ -2,7 +2,7 @@ import { deudaBanco } from './banco';
 // Logros del DT y Salón de la Fama del club.
 import { isDerby } from './extras';
 import { subio } from './regional';
-import { POS_LABEL } from './players';
+import { puestoDe } from './players';
 import type { Fixture, GameState, Player, SeasonRecord } from './types';
 
 export interface Logro {
@@ -124,7 +124,7 @@ export function sumarAlClub(g: GameState, p: Player) {
     playerId: p.id,
     clubId: cid,
     nombre: `${p.nombre} ${p.apellido}`,
-    puesto: POS_LABEL[p.pos],
+    puesto: puestoDe(p),
     partidos: k.partidos,
     tries: k.tries,
     temporadas: k.temporadas,

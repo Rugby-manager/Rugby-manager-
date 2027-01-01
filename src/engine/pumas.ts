@@ -1,6 +1,7 @@
 // Los Pumas que juegan afuera: cada tanto uno vuelve al país, a su club de origen.
 // Si es el tuyo, te avisan y elegís: te lo quedás, lo vendés o lo dejás libre.
 import { fechasRestantes } from './club';
+import { ponerLadoReal } from './lados';
 import { MAX_SQUAD, factorSueldo, logMoney } from './market';
 import { assignDorsal, generatePlayer, marketValue, overall, wageFor } from './players';
 import { Rng, clamp } from './rng';
@@ -131,6 +132,7 @@ function crear(g: GameState, p: Puma): Player {
   const nivel = clamp(p[4] + crece - baja * 1.5, 70, 90);
   const j = generatePlayer(new Rng(h || 11), `pu${(g.nextId++).toString(36)}`, p[2], nivel, edad);
   Object.assign(j, { nombre: p[0], apellido: p[1], pos2: [...p[3]], puma: true, moral: 80 });
+  ponerLadoReal(j);
   j.potencial = edad <= 25 ? Math.max(overall(j), Math.min(94, overall(j) + (26 - edad) * 2)) : overall(j);
   return j;
 }
