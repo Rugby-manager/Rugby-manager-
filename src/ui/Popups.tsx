@@ -23,7 +23,7 @@ import { artDiv } from '../engine/regional';
 import { COMP_NAME, tablaDe, torneoDe } from '../engine/game';
 import { isDerby } from '../engine/extras';
 import { overall, posText, teamAverage } from '../engine/players';
-import { contratosPorVencer, dejarIr, propuestaRenovar, puedeRenovar, renew, STAFF } from '../engine/club';
+import { cambiarSponsor, pierdeSponsor, contratosPorVencer, dejarIr, propuestaRenovar, puedeRenovar, renew, STAFF } from '../engine/club';
 import { ESTILO_DIR, apoyar, directivaDe, hayCampana } from '../engine/elecciones';
 import { PUESTOS_IDOLO, contratarIdolo, homenajeIdolo, idolosPendientes, sueldoIdolo } from '../engine/idolos';
 
@@ -408,6 +408,24 @@ function eventos(g: GameState): Evento[] {
           ? [{ texto: `Ir al hotel: ${formatMoney(costo)}`, sub: `Energía +${HOTEL.energia}, moral de todos a ${HOTEL.moral} y el equipo rinde más en este partido`, tono: 'si' as const, hacer: () => decidirHotel(g, true) }]
           : []),
         { texto: 'Que duerman en su casa', sub: 'No gastás nada', tono: 'no', hacer: () => decidirHotel(g, false) },
+      ],
+    });
+  }
+  const cs = g.cambioSponsor;
+  if (cs && !cs.vista && yo.sponsor) {
+    const pierde = pierdeSponsor(yo);
+    out.push({
+      key: 'cambio-sponsor',
+      banda: 'Sponsor de la camiseta',
+      color: '#1d8f3d',
+      icono: '🍔',
+      titulo: `${cs.oferta.nombre} quiere tu camiseta`,
+      club: yo,
+      texto: `${cs.oferta.extra!.texto} Ocupan el lugar de ${yo.sponsor.nombre} hasta el final de la temporada. Lo que ya cobraste queda, pero ellos no ponen plata este año${pierde ? `, y perdés ${pierde}` : ''}.`,
+      opciones: [
+        { texto: `Firmar con ${cs.oferta.nombre}`, sub: 'Terceros tiempos y comidas gratis', tono: 'si', hacer: () => cambiarSponsor(g) },
+        { texto: `Seguir con ${yo.sponsor.nombre}`, sub: `El año que viene ${cs.oferta.nombre} se ofrece de nuevo`, tono: 'no', hacer: () => (delete g.cambioSponsor, '') },
+        { texto: 'Pensarlo (Club > Sponsors)', tono: 'neutro', hacer: () => ((cs.vista = true), '') },
       ],
     });
   }

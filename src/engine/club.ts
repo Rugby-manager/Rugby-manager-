@@ -1,6 +1,6 @@
 import { categoria } from './regional';
 import { isDerby } from './extras';
-import { EFECTO, nivelConvenio } from './convenios';
+import { EFECTO, nivelConvenio, AHORRO_COMIDAS, COCINA, comidaGratis } from './convenios';
 import { TEXTO_SALUD, nombreObraSocial } from './acuerdos';
 import { factorSponsor, sociosPrestigio } from './prestigio';
 import { Rng, clamp } from './rng';
@@ -324,7 +324,7 @@ export function asistencia(g: GameState, home: Club, away: Club, playoff: boolea
 }
 
 /** Viajes, seguro médico, ropa, árbitros y comida del plantel, por fecha: en un club amateur es el gasto más grande. */
-export const gastoPlantel = (c: Club) => Math.round((Math.max(4, c.reputacion - 40) * 115_000 * (c.division === 'A' ? 1.3 : 1) * (1 - EFECTO.viajes[nivelConvenio(c, 'micros')])) / 1000) * 1000;
+export const gastoPlantel = (c: Club) => Math.round((Math.max(4, c.reputacion - 40) * 115_000 * (c.division === 'A' ? 1.3 : 1) * (1 - EFECTO.viajes[nivelConvenio(c, 'micros')]) * (comidaGratis(c) ? 1 - AHORRO_COMIDAS : 1)) / 1000) * 1000;
 
 /** Gastos fijos del club por fecha. */
 export function gastosFecha(g: GameState, c: Club) {
@@ -481,6 +481,11 @@ export const SPONSOR_NOMBRES = [
   'Cooperativa Eléctrica del Sur', 'Pinturerías Arcoíris',
 ];
 
+/** Lo que paga Hollyfood en plata, comparado con un sponsor común: poco, porque lo suyo es la comida. */
+const PARTE_COCINA = 0.3;
+const TEXTO_COCINA = `Organizan y pagan todos tus terceros tiempos, de local y de visitante, y las comidas después de los partidos (viajes y gastos del plantel: ${Math.round(AHORRO_COMIDAS * 100)}% menos). De local, el tamaño de la fiesta depende de tu quincho.`;
+export const ofertaCocina = (fijo: number): SponsorDeal => ({ nombre: COCINA, tipo: 'fijo', fijo, porVictoria: 0, extra: { tipo: 'comida', texto: TEXTO_COCINA } });
+
 /** Lo que vale la camiseta del club por temporada. */
 export const baseSponsor = (c: Club, rep = c.reputacion) => Math.max(5_000_000, (rep - 45) * 700_000) * factorSponsor(c);
 
@@ -510,6 +515,8 @@ export function sponsorOffers(rep: number, rng: Rng, club?: Club, renuevaSalud?:
     { nombre: names[1], tipo: 'victoria', fijo: r(base * 0.55), porVictoria: r(base * 0.075) },
     { nombre: nombre(2, e1), tipo: 'fijo', fijo: r(base * 0.6), porVictoria: 0, extra: e1 },
     { nombre: nombre(3, e2), tipo: 'victoria', fijo: r(base * 0.5), porVictoria: r(base * 0.03), extra: e2 },
+    // Hollyfood siempre está entre las opciones.
+    ofertaCocina(r(base * PARTE_COCINA)),
   ];
 }
 
@@ -521,7 +528,12 @@ export function signSponsor(g: GameState, i: number): string {
   c.presupuesto += d.fijo;
   g.sponsorOfertas = [];
   logMoney(g, `Sponsor: ${d.nombre}`, d.fijo);
+  delete g.cambioSponsor;
   const x = d.extra;
+  if (x?.tipo === 'comida') {
+    saldarGastos(g);
+    return `¡Firmaste con ${d.nombre}! Desde hoy ellos ponen los terceros tiempos y las comidas.`;
+  }
   if (x?.tipo === 'obra' && x.inst && nivelInst(c, x.inst) < INST[x.inst].max && !c.obras.some((o) => o.tipo === x.inst)) {
     c.obras.push({ tipo: x.inst, fechas: INST[x.inst].fechas, total: INST[x.inst].fechas });
     return `Firmaste con ${d.nombre}. Arrancó la obra de ${INST[x.inst].nombre.toLowerCase()}, y la paga el sponsor.`;
@@ -531,6 +543,37 @@ export function signSponsor(g: GameState, i: number): string {
     return `Firmaste con ${d.nombre}. Con la camiseta nueva se sumaron ${x.monto.toLocaleString('es-AR')} socios.`;
   }
   return `Firmaste con ${d.nombre}.`;
+}
+
+/** Partidas de antes: con la temporada empezada, Hollyfood se ofrece a ocupar el lugar del sponsor que ya firmaste. */
+export function ofrecerCocina(g: GameState) {
+  const c = g.clubs[g.userClubId];
+  if (g.sponsorOfertas?.length) {
+    if (!g.sponsorOfertas.some((o) => o.nombre === COCINA)) g.sponsorOfertas.push(ofertaCocina(Math.round((baseSponsor(c) * PARTE_COCINA) / 100_000) * 100_000));
+  } else if (c.sponsor && g.phase !== 'fin') g.cambioSponsor = { oferta: ofertaCocina(0) };
+}
+
+/** Lo que dejás de tener si cambiás de sponsor ahora ('' si no perdés nada). */
+export function pierdeSponsor(c: Club): string {
+  const s = c.sponsor;
+  if (!s) return '';
+  const t = s.extra?.tipo;
+  return [
+    s.porVictoria ? 'el premio por cada partido ganado' : '',
+    t === 'sueldos' ? 'los sueldos de los empleados pagos' : t === 'titulo' ? 'el premio por salir campeón' : t === 'salud' ? 'la obra social gratis' : '',
+  ].filter(Boolean).join(' y ');
+}
+
+/** Cambia el sponsor principal por Hollyfood: lo que ya cobraste queda, y de ellos no cobrás plata esta temporada. */
+export function cambiarSponsor(g: GameState): string {
+  const o = g.cambioSponsor;
+  const c = g.clubs[g.userClubId];
+  if (!o || !c.sponsor) throw new Error('Esa oferta ya no está.');
+  const antes = c.sponsor.nombre;
+  c.sponsor = o.oferta;
+  delete g.cambioSponsor;
+  saldarGastos(g);
+  return `¡${o.oferta.nombre} ya está en tu camiseta en lugar de ${antes}! Desde hoy ellos ponen los terceros tiempos y las comidas.`;
 }
 
 // ---------- Contratos ----------

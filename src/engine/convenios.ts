@@ -26,5 +26,12 @@ export const nivelConvenio = (c: Club | null | undefined, t: ConvenioTipo): numb
 /** El gimnasio del club más lo que suma el convenio. */
 export const nivelGimnasio = (c: Club | null | undefined) => (c?.inst?.gimnasio ?? 0) + nivelConvenio(c, 'gimnasio');
 
+/** Los que cocinan en los terceros tiempos grandes, y que también pueden ser tu sponsor (nombre puesto por Luca: se escribe así). */
+export const COCINA = 'Hollyfood';
+/** Lo que bajan los viajes y gastos del plantel si ellos ponen las comidas de después de los partidos. */
+export const AHORRO_COMIDAS = 0.05;
+/** ¿Hollyfood es tu sponsor? Entonces los terceros tiempos y las comidas no cuestan nada. */
+export const comidaGratis = (c: Club | null | undefined) => c?.sponsor?.extra?.tipo === 'comida';
+
 /** ¿Un sponsor tuyo es una obra social? Entonces la de los jugadores no cuesta nada. */
 export const saludGratis = (c: Club) => c.sponsor?.extra?.tipo === 'salud' || !!c.sponsorsChicos?.some((s) => s.extra?.tipo === 'salud') || !!c.saludGracia;

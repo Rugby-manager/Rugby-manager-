@@ -403,6 +403,7 @@ export function switchClub(g: GameState, clubId: string) {
   directivaDe(g);
   c.objetivo = makeObjective(g, g.clubs[clubId]);
   const nuevo = g.clubs[clubId];
+  delete g.cambioSponsor;
   if (!nuevo.sponsor) {
     const rng = new Rng(g.rng);
     g.sponsorOfertas = sponsorOffers(nuevo.reputacion, rng, nuevo);

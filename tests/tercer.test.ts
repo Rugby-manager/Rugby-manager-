@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { createGame, playRound } from '../src/engine/game';
+import { COCINA } from '../src/engine/convenios';
 import { NOVIAZGO, COSTO_EXTENDIDO, CANSANCIO_EXTENDIDO, TERCER_LOCAL, avisoQuincho, hacerTercer, opcionesTercer, tercerPendiente } from '../src/engine/tercer';
 
 describe('tercer tiempo', () => {
@@ -70,8 +71,10 @@ describe('tercer tiempo', () => {
         expect(() => hacerTercer(g, TERCER_LOCAL[n + 1].id)).toThrow(/quincho/);
         expect(tercerPendiente(g)).not.toBeNull();
       } else expect(avisoQuincho(g, f!)).toBeNull();
+      // En los grandes cocina Hollyfood; en la picada y el asado, no.
+      for (const o of opcionesTercer(g, f!)) expect(o.efecto.includes(COCINA)).toBe(o.id === 'extendido' || o.id === 'fiesta');
       const plata = c.presupuesto;
-      hacerTercer(g, TERCER_LOCAL[n].id);
+      expect(hacerTercer(g, TERCER_LOCAL[n].id).includes(COCINA)).toBe(n >= 2);
       expect(plata - c.presupuesto).toBe(TERCER_LOCAL[n].costo);
       expect(c.prestigio).toBe(50 + TERCER_LOCAL[n].prestigio);
       // Cerca del tope sube lo que falta; por encima no cambia.

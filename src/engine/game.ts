@@ -41,7 +41,7 @@ import { ENERGIA_ENTRENO, FECHAS_RIVALES, planNuevo, rivalesEnAlza, trabajoRival
 import { COPA_NOMBRE, CUP_ETAPA, advanceCup, drawCup, scoutYouth } from './cup';
 import { INTL_NOMBRE, INTL_PREMIO, avanzarIntl, elegirRivales, fixturesGrupo } from './internacional';
 import { rematarCamisetas, renovarMarca, venderMerch } from './merch';
-import { asistencia, cobrarTemporada, pasarAAmateur, initClubBusiness, saldarGastos, signSponsor, sponsorOffers, weeklyFinances } from './club';
+import { asistencia, cobrarTemporada, pasarAAmateur, initClubBusiness, saldarGastos, ofrecerCocina, signSponsor, sponsorOffers, weeklyFinances } from './club';
 import { cobrarCuotasBanco } from './banco';
 import { acuerdosTrasPartido, iniciarAcuerdos, nuevaTemporadaAcuerdos, vencerGracia } from './acuerdos';
 import { EFECTO, nivelConvenio, nivelGimnasio } from './convenios';
@@ -50,7 +50,7 @@ import type {
   Club, Comp, DivId, Fixture, GameState, MatchResult, Player, Pos, SeasonRecord, StandingRow, Tactics,
 } from './types';
 
-export const SAVE_VERSION = 46;
+export const SAVE_VERSION = 48;
 /** Cuántas fechas tiene la liga esta temporada (26 con el Top 14; las temporadas viejas, 18). */
 export const fechasLiga = (g: Pick<GameState, 'fechas'>) => g.fechas ?? 18;
 /** La última ronda del año: la Final de Campeones (o las finales, si en esa temporada no se jugó el Pampeano). */
@@ -1031,6 +1031,7 @@ export function startNextSeason(g: GameState): string[] {
   user.socios = Math.round(user.socios * sociosF);
   const eraSalud = user.sponsor?.extra?.tipo === 'salud' ? user.sponsor.nombre : undefined;
   user.sponsor = null;
+  delete g.cambioSponsor;
   g.sponsorOfertas = sponsorOffers(user.reputacion, rng, user, eraSalud);
   // Partidas de antes del Top 14: los clubes de la URBA entran al arrancar la temporada.
   const cambioTop14 = g.fechas == null ? pasarATop14(g, rng) : '';
@@ -1527,6 +1528,11 @@ export function migrate(g: GameState): GameState {
     if (!g.career?.despedido) iniciarAcuerdos(g, new Rng((g.rng ^ 0x46464646) >>> 0 || 46));
     addNews(g, '🤝 Más sponsors y convenios', 'Ahora podés tener más de un sponsor, y convenios con clínicas, gimnasios, constructoras, universidades y más. Cuanto mejor anda el equipo, más empresas se acercan. Tu sponsor de hoy sigue igual. Mirá las propuestas en Club > Sponsors.');
     g.version = 46;
+  }
+  if (g.version < 48) {
+    g.version = 48;
+    // Luca: Hollyfood puede ser el sponsor de la camiseta y pagar los terceros tiempos.
+    ofrecerCocina(g);
   }
   // Luca: los pilares son izquierdos o derechos (no cambia nada si ya tienen lado).
   if (ponerLados(g)) addNews(g, '💪 Pilares izquierdos y derechos', 'Cada pilar ahora tiene su lado: el izquierdo usa la 1 y el derecho la 3. Del otro lado rinden menos. Algunos juegan de los dos lados y valen más. Además, los pilares se cansan más que el resto: conviene cambiarlos en el segundo tiempo.');

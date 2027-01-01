@@ -176,7 +176,7 @@ export interface SponsorDeal {
 }
 
 export interface SponsorExtra {
-  tipo: 'obra' | 'sueldos' | 'titulo' | 'socios' | 'salud';
+  tipo: 'obra' | 'sueldos' | 'titulo' | 'socios' | 'salud' | 'comida';
   /** Qué obra paga (tipo 'obra'). */
   inst?: InstKey;
   /** Premio si salís campeón o ascendés (tipo 'titulo'), o socios nuevos (tipo 'socios'). */
@@ -568,6 +568,8 @@ export interface GameState {
   /** Sponsors que le ofrecen al club del usuario (para elegir). */
   sponsorOfertas: SponsorDeal[];
   /** Propuestas de sponsors chicos y convenios. `avisado`: hasta cuántos lugares ya se contó en las noticias. */
+  /** Hollyfood quiere reemplazar a tu sponsor principal con la temporada empezada (partidas de antes de que existiera). `vista`: ya lo leíste. */
+  cambioSponsor?: { oferta: SponsorDeal; vista?: boolean };
   acuerdos?: { ofertas: OfertaAcuerdo[]; vista?: boolean; avisado?: [number, number] };
   /** Pibes que encontró el ojeador y todavía no subiste al plantel. */
   juveniles: string[];
