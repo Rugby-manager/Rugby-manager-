@@ -10,9 +10,9 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@fontsource/chakra-petch": "^5.1.0",
-    "@fontsource/teko": "^5.1.0",
-    "@fontsource/vt323": "^5.1.0",
+    "@fontsource/barlow": "^6.0.3",
+    "@fontsource/barlow-condensed": "^6.0.3",
+    "@fontsource/kanit": "^6.0.3",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },
