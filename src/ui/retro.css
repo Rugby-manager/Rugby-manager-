@@ -796,3 +796,7 @@ table.std.noche .badge { min-width: 1.55em; font-size: 0.98rem; }
 .salio.mal { background: linear-gradient(180deg, #d8402f, #8a1c12); color: #fff; }
 @keyframes salio { from { transform: scale(0.94); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .salio { animation: none; } }
+.situ-item.muchas .seg { grid-auto-flow: row; grid-template-columns: repeat(3, 1fr); }
+.situ-item.muchas .seg button { border-bottom: 2px solid #000; }
+.situ-item.muchas .seg button:nth-child(3n) { border-right: 0; }
+.situ-item.muchas .seg button:nth-child(n + 4) { border-bottom: 0; }

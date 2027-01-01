@@ -20,6 +20,7 @@ export const SCRUM_OPS: Opcion<JugadaScrum>[] = [
   { v: 'rapida', l: 'Sacar rápido', d: 'Pelota rápida para los backs. Ideal si su scrum es mejor: no les da tiempo a empujar.' },
   { v: 'penal', l: 'Forzar penal', d: 'Con mejor scrum te cobran penales a favor. Con peor scrum, te los cobran en contra.' },
   { v: 'octavo', l: 'Jugada del 8', d: 'El 8 levanta y arranca: más tries de los forwards.' },
+  { v: 'despejar', l: 'Despejar', d: 'Ganarla y patearla lejos para salir del apuro. Si lo dejás elegido, lo hacen solo en tus 22.' },
 ];
 export const SCRUM_DEF_OPS: Opcion<ScrumDef>[] = [
   { v: 'empujar', l: 'Empujar', d: 'Para robarles el scrum si el tuyo es más fuerte. Si no, tus forwards quedan atrapados.' },
@@ -31,6 +32,7 @@ export const LINE_OPS: Opcion<LineJuego>[] = [
   { v: 'maul', l: 'Line y maul', d: 'Ganarla y empujar. Muy bueno con un pack fuerte, salvo que te estén esperando.' },
   { v: 'abrir', l: 'Abrirla', d: 'Pelota para los backs. Mejor todavía si el rival se queda esperando el maul.' },
   { v: 'jugada', l: 'Jugada de line', d: 'Jugada ensayada: si sale es medio try, pero es más fácil perder la pelota.' },
+  { v: 'despejar', l: 'Despejar', d: 'Tirarla segura y patear lejos para salir del apuro. Si lo dejás elegido, lo hacen solo en tus 22.' },
 ];
 export const LINE_DEF_OPS: Opcion<LineDef>[] = [
   { v: 'saltar', l: 'Saltar', d: 'Pelearla arriba para robar lines. Si la ganan ellos, el maul te agarra mal parado.' },

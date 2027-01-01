@@ -155,9 +155,9 @@ export type JuegoPie = 'poco' | 'medio' | 'mucho';
 export type Defensa = 'conservadora' | 'equilibrada' | 'agresiva';
 
 export type JugadaLine = 'corto' | 'medio' | 'fondo' | 'maul';
-export type JugadaScrum = 'normal' | 'empujar' | 'rapida' | 'penal' | 'octavo';
+export type JugadaScrum = 'normal' | 'empujar' | 'rapida' | 'penal' | 'octavo' | 'despejar';
 /** Qué se hace con el line una vez ganado. */
-export type LineJuego = 'normal' | 'maul' | 'abrir' | 'jugada';
+export type LineJuego = 'normal' | 'maul' | 'abrir' | 'jugada' | 'despejar';
 export type ScrumDef = 'bancar' | 'empujar' | 'penal';
 export type LineDef = 'saltar' | 'maul';
 export type RuckDef = 'marcar' | 'comprometer';

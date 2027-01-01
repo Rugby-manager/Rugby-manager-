@@ -7,7 +7,7 @@ import type { PenalPolicy, Tactics } from '../engine/types';
 
 function Item<T extends string>({ titulo, ops, value, onChange }: { titulo: string; ops: Opcion<T>[]; value: T; onChange: (v: T) => void }) {
   return (
-    <div className="situ-item">
+    <div className={`situ-item ${ops.length > 4 ? "muchas" : ""}`}>
       <div className="label">{titulo}</div>
       <Seg<T> label={titulo} value={value} onChange={onChange} options={ops} />
       <p className="small muted" style={{ margin: 0 }}>{ops.find((o) => o.v === value)?.d}</p>

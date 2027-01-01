@@ -42,7 +42,10 @@ export function LiveMatchScreen({ live, fixture, report, onFinish, onDone }: { l
     const favor = live.pause?.kind === 'penal' && live.pause !== pen;
     const ult = nuevos[nuevos.length - 1];
     const texto = nuevos.find((e) => e.kind === 'try')?.text ?? ult?.text ?? (favor ? '¡Penal a favor!' : 'La jugada sigue.');
-    setSalio({ n: events.length, que, texto, tono: dif > 0 || favor ? 'bien' : dif < 0 ? 'mal' : ult && ult.side === userSide ? 'nada' : ult?.side && ult.kind !== 'penalErrado' ? (DEFENDIENDO.includes(pen?.kind === 'situacion' ? pen.tipo : '') ? 'nada' : 'mal') : 'nada' });
+    const defiende = pen?.kind === 'situacion' && DEFENDIENDO.includes(pen.tipo);
+    const perdio = ult?.kind === 'penalErrado' || (pen?.kind === 'situacion' && !defiende && ult?.side === op.key);
+    const robo = defiende && ult?.side === me.key;
+    setSalio({ n: events.length, que, texto, tono: dif > 0 || favor || (dif === 0 && robo) ? 'bien' : dif < 0 || perdio ? 'mal' : 'nada' });
     rerender();
   };
   const nunca = () => {
@@ -119,12 +122,12 @@ export function LiveMatchScreen({ live, fixture, report, onFinish, onDone }: { l
         <Decidir
           titulo={pause.ultima ? '¡Última pelota!' : SITUACION[pause.tipo].titulo}
           min={pause.min}
-          ops={SITUACION[pause.tipo].ops.map((o) => (o.v === 'drop' ? { ...o, d: `${o.d} Chance: ${Math.round(live.chanceDrop(userSide, pause.cerca) * 100)}%.` } : o))}
+          ops={SITUACION[pause.tipo].ops.filter((o) => o.v !== 'despejar' || !pause.cerca).map((o) => (o.v === 'drop' ? { ...o, d: `${o.d} Chance: ${Math.round(live.chanceDrop(userSide, pause.cerca) * 100)}%.` } : o.v === 'despejar' ? { ...o, d: o.d.replace(/ Si lo dejás.*/, '') } : o))}
           plan={planDe(me.tactics, pause.tipo)}
           onPick={(o) => decidir(o.l, () => live.decideSituacion(o.v))}
           onNunca={nunca}
         >
-          {pause.cerca && pause.tipo !== 'ataque22' ? <b>{pause.tipo === 'scrum' || pause.tipo === 'lineJuego' ? 'Cerca del ingoal de ellos. ' : '¡Cerca de tu ingoal! '}</b> : null}
+          {pause.cerca && pause.tipo !== 'ataque22' ? <b>{pause.tipo === 'scrum' || pause.tipo === 'lineJuego' ? 'Cerca del ingoal de ellos. ' : '¡Cerca de tu ingoal! '}</b> : pause.propio && (pause.tipo === 'scrum' || pause.tipo === 'lineJuego') ? <b>¡En tus 22! </b> : null}
           {pause.tipo === 'ataque22' && <>Forwards: vos <b>{Math.round(me.ratings.F)}</b>, ellos <b>{Math.round(op.ratings.F)}</b>. </>}
           {SITUACION[pause.tipo].fuerzaL}: vos <b>{Math.round(me.ratings[SITUACION[pause.tipo].fuerza])}</b>, ellos <b>{Math.round(op.ratings[SITUACION[pause.tipo].fuerza])}</b>. {live.marcador()}.
         </Decidir>

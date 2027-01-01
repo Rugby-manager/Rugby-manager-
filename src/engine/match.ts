@@ -8,7 +8,7 @@ import type { Club, Formacion, MatchEvent, MatchResult, MomentoTipo, PenalOpcion
 /** Parámetros del motor. Calibrados con las pruebas de muchas temporadas. */
 export const TUNING = {
   minutos: 80,
-  baseTry: 0.151,
+  baseTry: 0.145,
   basePen: 0.095,
   baseDrop: 0.003,
   kTry: 0.062,
@@ -74,7 +74,7 @@ export type Pause =
   | { kind: 'previa' }
   | { kind: 'entretiempo' }
   | { kind: 'penal'; side: SideKey; zona: ZonaPenal; dist: number; min: number; falta: string }
-  | { kind: 'situacion'; side: SideKey; tipo: SituacionTipo; cerca: boolean; ultima?: boolean; min: number }
+  | { kind: 'situacion'; side: SideKey; tipo: SituacionTipo; cerca: boolean; propio: boolean; ultima?: boolean; min: number }
   | { kind: 'momento'; side: SideKey; tipo: MomentoTipo; min: number }
   | LesionPendiente;
 
@@ -97,7 +97,7 @@ interface Pelota {
 
 // Jugadas preparadas: cuánto cambian ganar la formación y lo que viene después.
 export const LINE_MOD: Record<string, { win: number; t: number }> = { medio: { win: 0, t: 1 }, corto: { win: 0.05, t: 0.95 }, fondo: { win: -0.07, t: 1.14 }, maul: { win: -0.02, t: 1.06 } };
-export const SCRUM_MOD: Record<string, { t: number; p: number }> = { normal: { t: 1, p: 1 }, empujar: { t: 0.96, p: 1.3 }, rapida: { t: 1.08, p: 0.92 }, penal: { t: 0.9, p: 1 }, octavo: { t: 1.05, p: 1 } };
+export const SCRUM_MOD: Record<string, { t: number; p: number }> = { normal: { t: 1, p: 1 }, empujar: { t: 0.96, p: 1.3 }, rapida: { t: 1.08, p: 0.92 }, penal: { t: 0.9, p: 1 }, octavo: { t: 1.05, p: 1 }, despejar: { t: 1, p: 1 } };
 /** Chance de try al elegir line, scrum o jugarla, según dónde es el penal (equipos parejos). */
 const PENAL_TRY: Record<Exclude<PenalOpcion, 'palos'>, Record<ZonaPenal, number>> = {
   line: { propias: 0.04, mitad: 0.24, rival22: 0.36, rival5: 0.43 },
@@ -605,9 +605,9 @@ export class LiveMatch {
     const origen = rng.weighted(['scrum', 'line', 'ruck'] as const, [0.24, 0.3, 0.46]);
     const u = rng.next();
     // El que pateó al touch ganó metros para la jugada que sigue.
-    const pCerca = this.metros === att.key ? 0.45 : this.metros === def.key ? 0.12 : 0.3;
+    const pCerca = this.metros === att.key ? 0.5 : this.metros === def.key ? 0.08 : 0.3;
     this.metros = null;
-    const pel: Pelota = { att, def, origen, cerca: u < pCerca, propio: origen === 'ruck' && u > 0.8 };
+    const pel: Pelota = { att, def, origen, cerca: u < pCerca, propio: u > 0.8 };
     // La última pelota con el partido a tiro: se decide siempre.
     const falta = def.pts - att.pts;
     const ultima = !att.auto && this.t >= 77 && falta >= 0 && falta <= 7;
@@ -628,10 +628,10 @@ export class LiveMatch {
       const cuando = mio.tactics.preguntar ?? 'importantes';
       const fija = tipo !== 'ruckDef' && tipo !== 'ataque22' && tipo !== 'salida22';
       // Bastantes: todo lo que pasa cerca de un ingoal y uno de cada tres scrums y lines más.
-      const pregunta = cuando === 'nunca' ? false : cuando === 'todas' || ultima ? true : cuando === 'pocas' ? pel.cerca && rng.chance(0.5) : pel.cerca || tipo === 'salida22' || (fija && rng.chance(0.35));
+      const pregunta = cuando === 'nunca' ? false : cuando === 'todas' || ultima ? true : cuando === 'pocas' ? pel.cerca && rng.chance(0.5) : pel.cerca || tipo === 'salida22' || (!att.auto && pel.propio) || (fija && rng.chance(0.35));
       if (pregunta) {
         this.pendiente = pel;
-        this.pause = { kind: 'situacion', side: mio.key, tipo, cerca: pel.cerca, ultima: ultima && tipo === 'ataque22', min };
+        this.pause = { kind: 'situacion', side: mio.key, tipo, cerca: pel.cerca, propio: pel.propio, ultima: ultima && tipo === 'ataque22', min };
         return;
       }
     }
@@ -651,7 +651,7 @@ export class LiveMatch {
     // Cerca del ingoal es más fácil llegar al try que desde lejos (en promedio da lo mismo que antes).
     let jt = 1;
     let jp = 1;
-    const campo = cerca ? 1.5 : origen !== 'ruck' ? 0.786 : propio ? 0.4 : 0.94;
+    const campo = cerca ? 1.5 : propio ? 0.4 : 0.94;
     const efA = this.efectoDe(att);
     const efD = this.efectoDe(def);
     for (const s of [att, def]) {
@@ -661,6 +661,8 @@ export class LiveMatch {
     this.jugada = null;
     // true cuando la jugada ya terminó (penal, robo o formación perdida).
     let hecho = false;
+    // Ganar la formación y patear: solo desde las 22 propias, salvo que lo pida el entrenador en el momento.
+    const despeja = (x: string) => x === 'despejar' && !cerca && (propio || this.contar);
     if (origen === 'scrum') {
       const js = att.tactics.scrum ?? 'normal';
       const jd = def.tactics.scrumDef ?? SIT_DEFAULT.scrumDef;
@@ -668,7 +670,7 @@ export class LiveMatch {
       if (js === 'empujar' || js === 'penal') this.esfuerzo(att, 0.3);
       if (jd !== 'bancar') this.esfuerzo(def, 0.3);
       // Forzar el penal: con mejor scrum lo cobran a favor; con peor, te lo cobran a vos.
-      const apuro = js === 'rapida' ? 0.5 : 1; // si sale rápido no hay tiempo para forzar nada
+      const apuro = js === 'rapida' || despeja(js) ? 0.5 : 1; // si sale rápido no hay tiempo para forzar nada
       const aFavor = (js === 'penal' ? clamp(0.17 + d * 0.014, 0.03, 0.42) * (jd === 'bancar' ? 0.8 : 1.1) : 0) + (jd === 'penal' ? clamp(0.08 + d * 0.012, 0.02, 0.3) * apuro : 0);
       const enContra = (js === 'penal' ? clamp(0.06 - d * 0.012, 0.01, 0.3) : 0) + (jd === 'penal' ? clamp(0.11 - d * 0.014, 0.02, 0.35) * apuro : 0);
       const x = rng.next();
@@ -691,6 +693,7 @@ export class LiveMatch {
         if (jd === 'empujar') jt *= js === 'rapida' ? 1.08 : d < 0 ? 0.97 : 1.04;
         jp = js === 'empujar' && d >= 0 ? SCRUM_MOD[js].p : SCRUM_MOD[js].p > 1 ? 1 : SCRUM_MOD[js].p;
         this.jugada = js === 'normal' ? null : `scrum-${js}`;
+        hecho = despeja(js) ? this.despejar(att, def, min, propio, 'Scrum ganado. ') : this.riesgo22(att, def, min, propio);
       } else {
         def.stats.scrumsG++;
         att.stats.scrumsP++;
@@ -706,7 +709,9 @@ export class LiveMatch {
         att.stats.linesG++;
         if (tiro !== 'maul') jt = LINE_MOD[tiro].t;
         this.jugada = tiro === 'medio' || tiro === 'maul' ? null : `line-${tiro}`;
-        if (maul) {
+        if (despeja(lj)) hecho = this.despejar(att, def, min, propio, 'Line ganado. ');
+        else if (this.riesgo22(att, def, min, propio)) hecho = true;
+        else if (maul) {
           if (lj === 'maul') {
             jt *= 1.06;
             this.jugada = 'line-maul';
@@ -845,6 +850,31 @@ export class LiveMatch {
     } else if (this.detailed) this.push(min, 'jugada', att, `${nm(k)} intenta el drop pero se le va abierto.`);
   }
 
+  /** Patear lejos para salir del apuro. Siempre termina la jugada. */
+  private despejar(att: LiveSide, def: LiveSide, min: number, propio: boolean, antes: string): true {
+    const a = att.ratings;
+    const k = nm(this.bySlot(att, 9) ?? this.bySlot(att, a.kickerSlot));
+    this.jugada = null;
+    if (this.rng.chance(clamp(0.13 + (a.kickPct - 0.7) * 0.4, 0.05, 0.24))) {
+      this.push(min, 'line', att, `${antes}¡Qué patada de ${k}! Pica en las 22 de ${def.club.nombre} y se va afuera: el line es para ${att.club.nombre}...`);
+      if (this.rng.chance(clamp(0.32 + (a.F - def.ratings.F) * 0.012, 0.12, 0.6))) this.scoreTry(att, def, min, 'maul');
+      else this.push(min, 'jugada', def, `${def.club.nombre} defiende el line cerca de su ingoal y se salva.`);
+    } else {
+      this.metros = att.key;
+      this.push(min, 'jugada', att, `${antes}${k} patea largo al touch y ${att.club.nombre} ${propio ? 'sale de sus 22' : 'gana muchos metros'}.`);
+    }
+    return true;
+  }
+
+  /** Jugar desde las 22 propias siempre tiene su riesgo: a veces se pierde y es try del rival. */
+  private riesgo22(att: LiveSide, def: LiveSide, min: number, propio: boolean, p = 0.045): boolean {
+    if (!propio || !this.rng.chance(p)) return false;
+    this.jugada = null;
+    this.push(min, 'jugada', def, `¡${att.club.nombre} la pierde saliendo de sus 22! Queda servida para ${def.club.nombre}...`);
+    this.scoreTry(def, att, min, 'pick');
+    return true;
+  }
+
   /** Qué hace el ataque con una pelota de ruck cerca del ingoal rival o encerrado en sus 22. */
   private conLaPelota(att: LiveSide, def: LiveSide, min: number, cerca: boolean, propio: boolean): { t: number; p: number; hecho: boolean } {
     const rng = this.rng;
@@ -857,15 +887,7 @@ export class LiveMatch {
     if (propio) {
       const s = att.tactics.salida22 ?? SIT_DEFAULT.salida22;
       if (s === 'patear') {
-        const k = nm(this.bySlot(att, 9) ?? this.bySlot(att, a.kickerSlot));
-        if (rng.chance(clamp(0.1 + (a.kickPct - 0.7) * 0.4, 0.04, 0.2))) {
-          this.push(min, 'line', att, `¡Qué patada de ${k}! Pica en las 22 de ${D} y se va afuera: el line es para ${A}...`);
-          if (rng.chance(clamp(0.32 + (a.F - d.F) * 0.012, 0.12, 0.6))) this.scoreTry(att, def, min, 'maul');
-          else this.push(min, 'jugada', def, `${D} defiende el line cerca de su ingoal y se salva.`);
-        } else {
-          this.metros = att.key;
-          this.push(min, 'jugada', att, `${k} patea largo al touch y ${A} sale de sus 22.`);
-        }
+        this.despejar(att, def, min, true, '');
         return fin;
       }
       if (s === 'alta') {
@@ -878,11 +900,7 @@ export class LiveMatch {
         return fin;
       }
       // Jugar desde el fondo siempre tiene su riesgo.
-      if (rng.chance(s === 'jugar' ? clamp(0.09 - (a.B - d.B) * 0.003, 0.04, 0.16) : 0.045)) {
-        this.push(min, 'jugada', def, `¡${A} la pierde saliendo de sus 22! Queda servida para ${D}...`);
-        this.scoreTry(def, att, min, 'pick');
-        return fin;
-      }
+      if (this.riesgo22(att, def, min, true, s === 'jugar' ? clamp(0.09 - (a.B - d.B) * 0.003, 0.04, 0.16) : undefined)) return fin;
       if (s === 'jugar') {
         this.jugada = 'ruck-contra';
         return { t: 1.9, p: 1, hecho: false };
@@ -928,7 +946,7 @@ export class LiveMatch {
   private chanceLine(att: LiveSide, def: LiveSide) {
     const lj = lineJuegoDe(att.tactics);
     const tiro = att.tactics.line ?? 'medio';
-    const mod = (tiro === 'maul' ? 0 : LINE_MOD[tiro].win) + (lj === 'maul' ? LINE_MOD.maul.win : lj === 'jugada' ? -0.04 : lj === 'abrir' ? -0.01 : 0);
+    const mod = (tiro === 'maul' ? 0 : LINE_MOD[tiro].win) + (lj === 'maul' ? LINE_MOD.maul.win : lj === 'jugada' ? -0.04 : lj === 'abrir' ? -0.01 : lj === 'despejar' ? 0.03 : 0);
     const rival = (def.tactics.lineDef ?? SIT_DEFAULT.lineDef) === 'saltar' ? -0.02 : 0.05;
     return clamp(0.86 + (att.ratings.line - def.ratings.line) * 0.012 + mod + rival, 0.55, 0.98);
   }
