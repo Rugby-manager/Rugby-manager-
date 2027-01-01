@@ -4,6 +4,7 @@ import { useGame } from './App';
 import { makeBackup } from '../store/saves';
 import { cloudStatus } from '../store/cloud';
 import { CloudBadge, Sheet } from './common';
+import { NombreSheet } from './Nombre';
 
 interface DownloadsApi {
   save: (r: { filename: string; data: string }) => Promise<{ status: string }>;
@@ -26,6 +27,7 @@ async function getDownloads(): Promise<DownloadsApi | null> {
 export function MenuSheet({ onClose, onExit }: { onClose: () => void; onExit: () => void }) {
   const { g, saveNow, toast } = useGame();
   const [backupText, setBackupText] = useState<string | null>(null);
+  const [nombre, setNombre] = useState(false);
   const club = g.clubs[g.userClubId];
   const filename = `rugby-manager-${club.corto.toLowerCase()}-${g.temporada}-fecha${Math.min(g.round, (g.fechas ?? 18) + 3)}.json`;
 
@@ -55,6 +57,8 @@ export function MenuSheet({ onClose, onExit }: { onClose: () => void; onExit: ()
     setBackupText(data);
   };
 
+  if (nombre) return <NombreSheet onClose={onClose} />;
+
   return (
     <Sheet title="Menú" onClose={onClose}>
       <div className="stack">
@@ -72,6 +76,9 @@ export function MenuSheet({ onClose, onExit }: { onClose: () => void; onExit: ()
           El juego se guarda solo después de cada fecha y de cada cambio. Queda guardado en este dispositivo y también en tu cuenta de Claude, así no se pierde aunque se cierre la app.
         </p>
         <CloudBadge />
+        <button className="btn block" onClick={() => setNombre(true)}>
+          ✏️ Cambiar el nombre del manager
+        </button>
         <button className="btn block" onClick={exportBackup}>
           Hacer copia de respaldo
         </button>
