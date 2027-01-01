@@ -191,20 +191,23 @@ const fechas = (n: number) => (n === 1 ? 'la próxima fecha' : `las próximas ${
 function PideCambio({ live, l, onChange }: { live: LiveMatch; l: LesionPendiente; onChange: () => void }) {
   const p = live.playerById(l.pid);
   const subs = live.suplentesPara(l.side, l.slot);
+  const ref = useRef<HTMLDivElement>(null);
+  // Si estabas leyendo más abajo, te lleva al aviso.
+  useEffect(() => { ref.current?.scrollIntoView({ block: 'start' }); }, []);
   return (
-    <div className="card stack decide" role="dialog" aria-label="Lesionado">
+    <div ref={ref} className="card stack decide" role="dialog" aria-label="Lesionado" style={{ scrollMarginTop: 90 }}>
       <h3>🚑 {p?.apellido} pide el cambio · {l.min}'</h3>
       <p style={{ margin: 0 }}>
         {p?.nombre} {p?.apellido} se lesionó y no puede seguir. <b>{l.tipo}</b>: se pierde {fechas(l.semanas)}.
       </p>
       {subs.length ? (
         <>
-          <div className="label">¿Quién entra con la {l.slot + 1}?</div>
+          <div className="label">¿Quién entra con la {l.slot + 1}? El número es cuánto rinde en ese puesto</div>
           <div className="grid2">
             {subs.map((b, i) => (
               <button key={b.id} className={`btn ${i === 0 ? 'primary' : ''}`} onClick={() => { live.substitute(l.side, l.slot, b.id, '(por lesión)'); onChange(); }}>
                 {b.apellido}
-                <small className="sub">{posText(b)} · rinde {Math.round(live.liveRating(b, l.slot))} ahí</small>
+                <small className="sub">{posText(b)} · <b>{Math.round(live.liveRating(b, l.slot))}</b></small>
               </button>
             ))}
           </div>
