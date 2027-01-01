@@ -301,8 +301,8 @@ export interface Club {
   hinchada?: number;
   /** Prestigio del club, 0 a 100 (sin esto, 50). Leer con prestigioClub(). */
   prestigio?: number;
-  /** Marca que viste al club esta temporada. Leer con marcaDe(). */
-  marcaRopa?: { temporada: number; id: MarcaRopa };
+  /** Marca que viste al club esta temporada. Leer con marcaDe(). (La v115 usaba marcaRopa, con el orden al revés: no se lee.) */
+  marcaClub?: { temporada: number; id: MarcaRopa };
   /** La tienda del club (sin esto, todavía no vendió nada). Leer con merchDe(). */
   merch?: {
     stock: Partial<Record<MerchKey, number>>;

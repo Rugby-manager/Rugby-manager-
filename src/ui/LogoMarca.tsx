@@ -55,11 +55,11 @@ const DIBUJO: Record<MarcaRopa, { fondo: string; d: JSX.Element }> = {
       </>
     ),
   },
-  // Un sello de "anulado".
+  // Un sello dorado: la mejor marca.
   revoked: {
-    fondo: '#f3ead2',
+    fondo: '#10142e',
     d: (
-      <g transform="rotate(-14 24 24)" fill="none" stroke="#c22a22">
+      <g transform="rotate(-14 24 24)" fill="none" stroke="#ffcc1a">
         <rect x="6" y="13" width="36" height="22" rx="3" strokeWidth="3" />
         <path d="M18 18 L30 30M30 18 L18 30" strokeWidth="4.5" strokeLinecap="round" />
         <path d="M10 24h3M35 24h3" strokeWidth="3" strokeLinecap="round" />
