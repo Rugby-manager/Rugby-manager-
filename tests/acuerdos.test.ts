@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { createGame, migrate, startNextSeason, playRound, SAVE_VERSION } from '../src/engine/game';
 import { acuerdosTrasPartido, firmarAcuerdo, interesEmpresas, iniciarAcuerdos, lugaresConvenio, lugaresSponsor, CONVENIOS } from '../src/engine/acuerdos';
-import { baseSponsor, canBuild, gastosFecha, INST, saldarGastos, signSponsor } from '../src/engine/club';
-import { ICH, KAMPA, nivelConvenio, nivelGimnasio, nivelKampa } from '../src/engine/convenios';
-import { contactos, costoBen, cupos, saludParaTodos, sugerir, trabaBen } from '../src/engine/propuesta';
+import { baseSponsor, canBuild, gastosFecha, INST, ofertaCriminal, ofertaInmobiliaria, saldarGastos, signSponsor } from '../src/engine/club';
+import { ICH, KAMPA, CRIMINAL, nivelConvenio, nivelGimnasio, nivelKampa } from '../src/engine/convenios';
+import { contactos, costoBen, cupos, interes, saludParaTodos, sugerir, trabaBen } from '../src/engine/propuesta';
 import { switchClub } from '../src/engine/career';
+import { describirEvento, resolverEvento } from '../src/engine/vestuario';
 import { Rng } from '../src/engine/rng';
 import type { ConvenioTipo, Fixture, GameState } from '../src/engine/types';
 
@@ -131,6 +132,88 @@ describe('varios sponsors y convenios', () => {
     expect(b).toBeGreaterThan(a + 1);
     expect(c).toBeGreaterThan(b + 1);
     expect(c).toBeLessThan(a + 8);
+  });
+
+  it('las inmobiliarias: una abarata más los deptos, la otra consigue mejores', () => {
+    const g = nueva(4);
+    const c = mio(g);
+    c.reputacion = 60;
+    expect(g.sponsorOfertas.filter((o) => o.extra?.tipo === 'deptos')).toHaveLength(1);
+    const p = g.players[g.libres[0]];
+    const con = (k: 'rigueiro' | 'sosa' | null) => {
+      c.sponsor = k ? ofertaInmobiliaria(k, 1e7) : null;
+      return { costo: costoBen(c, 'depto', 3), est: contactos(c, 'depto'), ganas: interes(g, p, { ben: { depto: 2 }, viatico: 0 }) };
+    };
+    const [nada, r, s] = [con(null), con('rigueiro'), con('sosa')];
+    expect(r.costo).toBe(nada.costo / 2);
+    expect(s.costo).toBeGreaterThan(r.costo);
+    expect(s.costo).toBeLessThan(nada.costo);
+    expect(r.est).toBe(nada.est);
+    expect(s.est).toBeGreaterThan(nada.est);
+    expect(r.ganas).toBe(nada.ganas);
+    expect(s.ganas).toBeGreaterThanOrEqual(nada.ganas);
+    // Partida empezada: se ofrecen las dos, sin sacar lo que ya había.
+    c.sponsor = null;
+    signSponsor(g, 0);
+    c.interes = 90;
+    const antes = g.acuerdos!.ofertas.map((o) => o.id);
+    g.version = 50;
+    const m = migrate(JSON.parse(JSON.stringify(g)));
+    expect(m.acuerdos!.ofertas.map((o) => o.id)).toEqual(expect.arrayContaining(antes));
+    const os = m.acuerdos!.ofertas.filter((o) => o.sponsor?.extra?.tipo === 'deptos');
+    expect(os.map((o) => o.sponsor!.nombre).sort()).toEqual(['Matías Sosa Propiedades', 'Rigueiro Propiedades']);
+    const sin = costoBen(mio(m), 'depto', 3);
+    firmarAcuerdo(m, os.find((o) => o.sponsor!.nombre.startsWith('Rig'))!.id);
+    expect(costoBen(mio(m), 'depto', 3)).toBe(sin * 0.75);
+  });
+
+  it('el pedido de una mano nombra a la inmobiliaria firmada y el viático cuesta lo que dice', () => {
+    const g = nueva(4);
+    const c = mio(g);
+    const p = g.players[c.xv[0]!];
+    c.presupuesto = 5e8;
+    c.reputacion = 95;
+    const pedir = () => describirEvento(g, (g.vestuario = { id: 'v', tipo: 'aumento', players: [p.id], round: g.round })).opciones;
+    // Busca un jugador al que lo que más le sirve sea el depto.
+    const id = c.plantel.find((x) => { g.vestuario = { id: 'v', tipo: 'aumento', players: [x], round: g.round }; return /depto|monoambiente/i.test(describirEvento(g, g.vestuario).opciones[0].texto); })!;
+    expect(id).toBeTruthy();
+    const pide = () => describirEvento(g, { id: 'v', tipo: 'aumento', players: [id], round: g.round }).opciones[0];
+    c.sponsor = null;
+    expect(pide().texto).not.toContain('Propiedades');
+    c.sponsor = ofertaInmobiliaria('rigueiro', 1e7);
+    expect(pide().texto).toContain('Rigueiro Propiedades');
+    c.sponsor = ofertaInmobiliaria('sosa', 1e7);
+    expect(pide().texto).toContain('Matías Sosa Propiedades');
+    for (const sueldo of [0, 4000, 200_000]) {
+      p.sueldo = sueldo;
+      const txt = pedir()[1].efecto;
+      const plata = Number(txt.match(/\$([\d.]+)/)![1].replace(/\./g, ''));
+      resolverEvento(g, 1);
+      expect(plata).toBeGreaterThan(0);
+      expect((p.sueldo - sueldo) * g.fechas!).toBe(plata);
+    }
+  });
+
+  it('el gimnasio Criminal: presta niveles como sponsor y no se suma al convenio', () => {
+    const g = nueva(4);
+    const c = mio(g);
+    expect(g.sponsorOfertas.filter((o) => o.nombre === CRIMINAL)).toHaveLength(1);
+    c.sponsor = null;
+    const base = nivelGimnasio(c);
+    c.sponsor = ofertaCriminal(1e7);
+    expect(nivelGimnasio(c)).toBe(base + 2);
+    conConvenio(g, 'gimnasio', 1);
+    expect(nivelGimnasio(c)).toBe(base + 2);
+    conConvenio(g, 'gimnasio', 3);
+    expect(nivelGimnasio(c)).toBe(base + 3);
+    // Partida empezada: cambia el nombre del convenio viejo y llega la oferta.
+    signSponsor(g, 0);
+    c.interes = 90;
+    c.convenios!.find((x) => x.tipo === 'gimnasio')!.nombre = 'Fuerza Norte';
+    g.version = 50;
+    const m = migrate(JSON.parse(JSON.stringify(g)));
+    expect(mio(m).convenios!.find((x) => x.tipo === 'gimnasio')!.nombre).toBe(CRIMINAL);
+    expect(m.acuerdos!.ofertas.some((o) => o.sponsor?.nombre === CRIMINAL)).toBe(true);
   });
 
   it('una partida empezada recibe la oferta de Kampa', () => {

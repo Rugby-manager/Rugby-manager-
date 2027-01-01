@@ -1,6 +1,6 @@
 import { categoria } from './regional';
 import { isDerby } from './extras';
-import { AHORRO_COMIDAS, COCINA, EFECTO, ICH, ICH_SPONSOR, KAMPA, ahorroFechas, comidaGratis, descuentoObras, nivelConvenio, textoKampa } from './convenios';
+import { AHORRO_COMIDAS, COCINA, EFECTO, ICH, ICH_SPONSOR, KAMPA, ahorroFechas, comidaGratis, descuentoObras, nivelConvenio, textoKampa, INMOBILIARIAS, LAS_INMOBILIARIAS, textoInmobiliaria, type Inmobiliaria, CRIMINAL, textoGimnasio } from './convenios';
 import { TEXTO_SALUD, nombreObraSocial } from './acuerdos';
 import { PRESTIGIO_VIEJOS, factorSponsor, moverPrestigio, sociosPrestigio } from './prestigio';
 import { Rng, clamp } from './rng';
@@ -35,7 +35,7 @@ export const INST: Record<InstKey, InstInfo> = {
     efecto: 'Cada nivel suma 1.500 lugares. Más gente en la cancha, más plata de entradas y del quincho.',
   },
   gimnasio: {
-    nombre: 'Gimnasio',
+    nombre: `Gimnasio ${CRIMINAL}`,
     max: 5,
     costo: (n) => 7_000_000 * n,
     fechas: 4,
@@ -101,6 +101,8 @@ export const INST: Record<InstKey, InstInfo> = {
 };
 
 /** El estadio y dónde se entrena: son obras de verdad y todas le sirven a un sponsor. */
+/** El nombre de la obra en medio de una frase, sin tocar los nombres propios. */
+export const enFrase = (k: InstKey) => INST[k].nombre.charAt(0).toLowerCase() + INST[k].nombre.slice(1);
 export const INST_ESTADIO: InstKey[] = ['tribunas', 'gimnasio', 'campo', 'quincho', 'viejos'];
 /** Lo que te deja ofrecer más cosas para fichar. */
 export const INST_CONTACTOS: InstContacto[] = ['bolsa', 'casa', 'convenio', 'marcas'];
@@ -149,13 +151,13 @@ export function build(g: GameState, k: InstKey): string {
   c.presupuesto -= chk.costo;
   if (!INST[k].fechas) {
     c.inst[k] = n;
-    logMoney(g, `Ampliación: ${INST[k].nombre.toLowerCase()} nivel ${n}`, -chk.costo);
+    logMoney(g, `Ampliación: ${enFrase(k)} nivel ${n}`, -chk.costo);
     return `¡Listo! ${INST[k].nombre} nivel ${n}: ya podés ofrecer más.`;
   }
   const fechas = fechasObra(c, k);
   c.obras.push({ tipo: k, fechas, total: fechas });
-  logMoney(g, `Obra de ${ICH}: ${INST[k].nombre.toLowerCase()} nivel ${n}`, -chk.costo);
-  return `${ICH} arrancó la obra: ${INST[k].nombre.toLowerCase()} nivel ${n}. Tarda ${fechas} ${fechas === 1 ? 'fecha' : 'fechas'}.`;
+  logMoney(g, `Obra de ${ICH}: ${enFrase(k)} nivel ${n}`, -chk.costo);
+  return `${ICH} arrancó la obra: ${enFrase(k)} nivel ${n}. Tarda ${fechas} ${fechas === 1 ? 'fecha' : 'fechas'}.`;
 }
 
 // ---------- Empleados ----------
@@ -493,7 +495,7 @@ export function weeklyFinances(g: GameState, userFixture: Fixture | undefined, r
       addNewsLocal(g, '🥃 Los viejos del club están de estreno', `${ICH} terminó la obra: ${lugar.toLowerCase()}. El prestigio del club sube ${PRESTIGIO_VIEJOS.inaugurar}.`);
       continue;
     }
-    addNewsLocal(g, `¡Obra terminada!`, `${ICH} terminó la obra: ${INST[o.tipo].nombre.toLowerCase()} nivel ${c.inst[o.tipo]}.`);
+    addNewsLocal(g, `¡Obra terminada!`, `${ICH} terminó la obra: ${enFrase(o.tipo)} nivel ${c.inst[o.tipo]}.`);
   }
   c.obras = c.obras.filter((x) => x.fechas > 0);
 }
@@ -544,8 +546,16 @@ export function sponsorOffers(rep: number, rng: Rng, club?: Club, renuevaSalud?:
     ofertaCocina(r(base * PARTE_COCINA)),
     ...(club ? [ofertaICH(club, base, rng)] : []),
     ofertaKampa(base),
+    // Una de las dos inmobiliarias; la otra puede llegar como sponsor chico.
+    ofertaInmobiliaria(rng.pick(LAS_INMOBILIARIAS), base),
+    ofertaCriminal(base),
   ];
 }
+
+export const ofertaInmobiliaria = (k: Inmobiliaria, base: number): SponsorDeal => ({ nombre: INMOBILIARIAS[k].nombre, tipo: 'fijo', fijo: Math.round((base * 0.5) / 100_000) * 100_000, porVictoria: 0, extra: { tipo: 'deptos', texto: textoInmobiliaria(k, 2) } });
+
+/** El gimnasio Criminal siempre se ofrece: presta dos niveles de gimnasio mientras sea tu sponsor. */
+export const ofertaCriminal = (base: number): SponsorDeal => ({ nombre: CRIMINAL, tipo: 'fijo', fijo: Math.round((base * 0.5) / 100_000) * 100_000, porVictoria: 0, extra: { tipo: 'gimnasio', texto: textoGimnasio(2) } });
 
 /** Kampa siempre se ofrece: menos plata, pero el plantel come sano y llega mejor físicamente. */
 export const ofertaKampa = (base: number): SponsorDeal => ({ nombre: KAMPA, tipo: 'fijo', fijo: Math.round((base * 0.4) / 100_000) * 100_000, porVictoria: 0, extra: { tipo: 'sano', texto: textoKampa(2) } });
@@ -565,7 +575,7 @@ export function ofertaICH(c: Club, base: number, rng: Rng): SponsorDeal {
       tipo: 'obra',
       inst,
       texto: inst
-        ? `Es la constructora del club: te hace gratis la obra de ${INST[inst].nombre.toLowerCase()} (nivel ${nivelInst(c, inst) + 1}, vale ${Math.round(costo(inst) / 1_000_000)} millones) y toda la temporada ${todo}.`
+        ? `Es la constructora del club: te hace gratis la obra de ${enFrase(inst)} (nivel ${nivelInst(c, inst) + 1}, vale ${Math.round(costo(inst) / 1_000_000)} millones) y toda la temporada ${todo}.`
         : `Es la constructora del club: toda la temporada ${todo}.`,
     },
   };
@@ -588,7 +598,7 @@ export function signSponsor(g: GameState, i: number): string {
   if (x?.tipo === 'obra' && x.inst && nivelInst(c, x.inst) < INST[x.inst].max && !c.obras.some((o) => o.tipo === x.inst)) {
     const fechas = fechasObra(c, x.inst);
     c.obras.push({ tipo: x.inst, fechas, total: fechas });
-    return `Firmaste con ${d.nombre}. Arrancó la obra de ${INST[x.inst].nombre.toLowerCase()}, y la paga el sponsor.`;
+    return `Firmaste con ${d.nombre}. Arrancó la obra de ${enFrase(x.inst)}, y la paga el sponsor.`;
   }
   if (x?.tipo === 'socios' && x.monto) {
     c.socios += x.monto;
@@ -612,7 +622,7 @@ export function pierdeSponsor(c: Club): string {
   const t = s.extra?.tipo;
   return [
     s.porVictoria ? 'el premio por cada partido ganado' : '',
-    t === 'sueldos' ? 'los sueldos de los empleados pagos' : t === 'titulo' ? 'el premio por salir campeón' : t === 'salud' ? 'la obra social gratis' : t === 'obra' && s.nombre === ICH ? 'el descuento en las obras' : t === 'sano' ? 'la comida saludable' : '',
+    t === 'sueldos' ? 'los sueldos de los empleados pagos' : t === 'titulo' ? 'el premio por salir campeón' : t === 'salud' ? 'la obra social gratis' : t === 'obra' && s.nombre === ICH ? 'el descuento en las obras' : t === 'sano' ? 'la comida saludable' : t === 'gimnasio' ? 'los niveles de más del gimnasio' : t === 'deptos' ? 'los deptos más baratos' : '',
   ].filter(Boolean).join(' y ');
 }
 

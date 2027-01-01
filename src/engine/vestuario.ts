@@ -1,5 +1,5 @@
 // Vestuario vivo: los jugadores piden cosas, se enojan o se pelean, y vos decidís.
-import { BEN, costoBen, proximaMejora } from './propuesta';
+import { BEN, costoBen, proximaMejora, viaticoDe } from './propuesta';
 import { Rng, clamp } from './rng';
 import { overall } from './players';
 import { ajusteVestuario, esPers } from './personalidad';
@@ -11,10 +11,19 @@ export interface OpcionVestuario {
   efecto: string;
 }
 
+/** A cuánto queda el viático si se lo subís. Si no cobraba nada, empieza con uno chico de verdad. */
+const viaticoSubido = (g: GameState, a: Player, f: number) =>
+  a.sueldo ? Math.max(a.sueldo + 1000, Math.round((a.sueldo * f) / 1000) * 1000) : Math.max(1000, viaticoDe(g, a, 1));
+/** Cómo se cuenta: siempre lo que de verdad va a costar. */
+function textoViatico(g: GameState, a: Player, f: number): string {
+  const mas = `$${((viaticoSubido(g, a, f) - a.sueldo) * (g.fechas ?? 18)).toLocaleString('es-AR')}`;
+  return a.sueldo ? `Un ${Math.round((f - 1) * 100)}% más: ${mas} más por año.` : `Hoy no cobra nada: empieza a cobrar ${mas} por año.`;
+}
+
 /** Darle lo que más busca; si el club no puede, más viático. */
 function opcionMejora(g: GameState, a: Player, aumento: number, moral: number): OpcionVestuario {
   const m = proximaMejora(g, a);
-  if (!m) return { texto: 'Subirle el viático', efecto: `Un ${aumento * 100}% más ($${Math.round(a.sueldo * aumento * 18).toLocaleString('es-AR')} por año) y queda contento (+${moral} de moral).` };
+  if (!m) return { texto: 'Subirle el viático', efecto: `${textoViatico(g, a, 1 + aumento)} Queda contento (+${moral} de moral).` };
   const c = g.clubs[g.userClubId];
   const costo = costoBen(c, m.k, m.n) - costoBen(c, m.k, a.beneficios?.[m.k] ?? 0);
   return { texto: `${BEN[m.k].icono} ${m.texto}`, efecto: `Es lo que busca (+${moral} de moral). ${costo ? `Al club le cuesta $${costo.toLocaleString('es-AR')} por año.` : 'Al club no le cuesta plata: usa sus contactos.'}` };
@@ -22,7 +31,7 @@ function opcionMejora(g: GameState, a: Player, aumento: number, moral: number): 
 function darMejora(g: GameState, a: Player, f: number): string {
   const m = proximaMejora(g, a);
   if (!m) {
-    a.sueldo = Math.max(a.sueldo + 1000, Math.round((a.sueldo * f) / 1000) * 1000);
+    a.sueldo = viaticoSubido(g, a, f);
     return 'le subiste el viático';
   }
   a.beneficios = { ...a.beneficios, [m.k]: m.n };
@@ -61,7 +70,7 @@ export function describirEvento(g: GameState, e: VestuarioEvento): { titulo: str
       texto: `${nom(a)} viene jugando todos los partidos y te pide una mano: "Dejo todo por el club, profe. ¿Me pueden ayudar con algo?"`,
       opciones: [
         opcionMejora(g, a, 0.2, 18),
-        { texto: 'Un poco más de viático', efecto: `Un 10% más: $${Math.round(a.sueldo * 0.1 * 18).toLocaleString('es-AR')} más por año. Lo acepta a medias (+6 de moral).` },
+        { texto: 'Un poco más de viático', efecto: `${textoViatico(g, a, 1.1)} Lo acepta a medias (+6 de moral).` },
         { texto: 'Ahora no se puede', efecto: 'Se enoja (−12 de moral) y si queda muy bajoneado puede pedir irse.' },
       ],
     };
@@ -184,9 +193,10 @@ export function resolverEvento(g: GameState, opcion: number, rng = new Rng(g.rng
         mov(a, 18);
         return `${a.apellido} está feliz: ${que}.`;
       }
-      a.sueldo = Math.max(a.sueldo + 1000, Math.round((a.sueldo * 1.1) / 1000) * 1000);
+      const nada = !a.sueldo;
+      a.sueldo = viaticoSubido(g, a, 1.1);
       mov(a, 6);
-      return `${a.apellido} aceptó el 10%, aunque esperaba más.`;
+      return `${a.apellido} aceptó ${nada ? 'un viático chico' : 'el 10%'}, aunque esperaba más.`;
     }
     mov(a, -12);
     if (a.moral < 45) {
