@@ -106,7 +106,7 @@ export function conferenciaPendiente(g: GameState): Fixture | null {
     const t = tablaDe(g, g.clubs[g.userClubId]);
     vsPunta = t.slice(0, 2).some((r) => r.clubId === rival) && t.slice(0, 3).some((r) => r.clubId === g.userClubId || r.clubId === rival);
   }
-  const grande = isDerby(g.clubs[f.home], g.clubs[f.away]) || vsPunta || f.comp === 'SEMI' || f.comp === 'FINAL' || f.comp === 'PSEMI' || f.comp === 'PFINAL' || f.comp === 'PROMOP1' || f.comp === 'PROMOP2' || f.comp === 'PROMO1' || f.comp === 'PROMO2' || (f.comp === 'COPA' && (f.etapa ?? 0) >= 3) || (f.comp === 'INTL' && f.etapa === 3);
+  const grande = isDerby(g.clubs[f.home], g.clubs[f.away]) || vsPunta || f.comp === 'SEMI' || f.comp === 'FINAL' || f.comp === 'PSEMI' || f.comp === 'PFINAL' || f.comp === 'PROMOP1' || f.comp === 'PROMOP2' || f.comp === 'SUPER' || (f.comp === 'COPA' && (f.etapa ?? 0) >= 3) || (f.comp === 'INTL' && f.etapa === 3);
   if (!grande) return null;
   if (g.prensa?.fixtureId === f.id) return null;
   return f;

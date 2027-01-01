@@ -239,7 +239,7 @@ export function HomeScreen() {
               <div className="small" style={{ opacity: 0.75 }}>
                 {COMP_NAME[fx.comp]}
                 <br />
-                {fx.home === club.id ? 'De local' : 'De visitante'}
+                {fx.comp === 'SUPER' ? 'Cancha neutral' : fx.home === club.id ? 'De local' : 'De visitante'}
                 <br />
                 <span title={CLIMA_DESC[climaDe(fx, g.temporada)]}>
                   {CLIMA_ICON[climaDe(fx, g.temporada)]} {CLIMA_LABEL[climaDe(fx, g.temporada)]}
@@ -259,7 +259,8 @@ export function HomeScreen() {
             <TeamBlock g={g} id={fx.away} />
           </div>
         ) : null}
-        {fx && rival && avisosLocalia(g.clubs[fx.home], g.clubs[fx.away], club.id).map((t) => (
+        {fx?.comp === 'SUPER' && <div className="small" style={{ textAlign: 'center', marginTop: 6 }}>👑 Campeón del Top 14 contra campeón del Pampeano A, en cancha neutral.</div>}
+        {fx && rival && fx.comp !== 'SUPER' && avisosLocalia(g.clubs[fx.home], g.clubs[fx.away], club.id).map((t) => (
           <div className="small" key={t} style={{ textAlign: 'center', marginTop: 6 }}>🚌 {t}</div>
         ))}
         {fx && rival && (
@@ -268,7 +269,7 @@ export function HomeScreen() {
           </button>
         )}
         {!(fx && rival) && (
-          <p style={{ textAlign: 'center', opacity: 0.85 }}>{Number.isInteger(g.round) ? 'Tu equipo no juega esta fecha. Se juegan los playoffs y los repechajes.' : 'Tu equipo no juega esta ronda de copa (es a mitad de semana).'}</p>
+          <p style={{ textAlign: 'center', opacity: 0.85 }}>{Number.isInteger(g.round) ? g.fixtures.some((f) => f.comp === 'SUPER' && f.round === g.round) ? `Se juega la Final de Campeones: ${g.fixtures.filter((f) => f.comp === 'SUPER').map((f) => `${g.clubs[f.home].nombre} contra ${g.clubs[f.away].nombre}`)[0]}.` : 'Tu equipo no juega esta fecha. Se juegan los playoffs.' : 'Tu equipo no juega esta ronda de copa (es a mitad de semana).'}</p>
         )}
         {car && (
           <>
@@ -308,7 +309,7 @@ export function HomeScreen() {
           </button>
         </div>
       )}
-      {fx && ['PROMO1', 'PROMO2', 'PROMOC1', 'PROMOC2', 'PROMOP1', 'PROMOP2'].includes(fx.comp) && <PromoNote g={g} />}
+      {fx && ['PROMOP1', 'PROMOP2'].includes(fx.comp) && <PromoNote g={g} />}
 
       <div className="hub-grid">
         <Block
@@ -558,13 +559,13 @@ function TeamBlock({ g, id }: { g: GameState; id: string }) {
 
 function PromoNote({ g }: { g: GameState }) {
   const me = g.userClubId;
-  const series = (['A', 'C', 'P'] as const).flatMap((k) => promoSeries(g, k).map((a) => ({ k, a }))).filter((x) => x.a.aTeam === me || x.a.bTeam === me);
+  const series = promoSeries(g).filter((a) => a.aTeam === me || a.bTeam === me);
   if (!series.length) return null;
   return (
     <div className="notice">
-      {series.map(({ k, a }) => (
-        <div key={k + a.aTeam}>
-          {k === 'P' ? 'Reubicación del Pampeano' : `Repechaje ${k === 'A' ? 'Top 14-B' : 'B-C'}`} a dos partidos: {g.clubs[a!.aTeam].nombre} ({k === 'A' ? 'Top 14' : k === 'C' ? 'Primera B' : 'Pampeano A'}) contra {g.clubs[a!.bTeam].nombre} ({k === 'A' ? 'Primera B' : k === 'C' ? 'Primera C' : 'Pampeano B'}). Global: {g.clubs[a!.aTeam].corto} {a!.ptsA} - {a!.ptsB} {g.clubs[a!.bTeam].corto}.
+      {series.map((a) => (
+        <div key={a.aTeam}>
+          Reubicación del Pampeano a dos partidos: {g.clubs[a.aTeam].nombre} (Pampeano A) contra {g.clubs[a.bTeam].nombre} (Pampeano B). Global: {g.clubs[a.aTeam].corto} {a.ptsA} - {a.ptsB} {g.clubs[a.bTeam].corto}.
         </div>
       ))}
     </div>
@@ -609,6 +610,7 @@ function SeasonEnd() {
           <ClubJersey club={g.clubs[cam]} size={72} />
           <b style={{ fontSize: '1.5rem', color: 'var(--board-fg)' }}>¡{n(cam)} campeón!</b>
           <span className="small" style={{ opacity: 0.8 }}>Le ganó la final a {n(subc)}{cam === rec.campeonP ? ' en el Regional Pampeano' : ''}</span>
+          {rec.superfinal && <span className="small">👑 Final de Campeones: la ganó {n(rec.superfinal.ganador)} ({rec.superfinal.texto})</span>}
         </div>
       </div>
       <SeleccionFin />
@@ -640,42 +642,34 @@ function SeasonEnd() {
         <p>
           {club.nombre} terminó <b>{rec.posicionUsuario.puesto}.º</b> en {DIV_NAME[rec.posicionUsuario.division]}.{' '}
           {champ && '¡Salieron campeones! '}
-          {up && `¡Ascendieron ${fueA === 'B' ? 'al Top 14' : fueA === 'Q' ? 'al Pampeano A' : 'a Primera B'}! `}
-          {down && `Descendieron ${fueA === 'P' ? '' : 'a '}${fueA === 'A' ? 'Primera B' : fueA === 'P' ? 'al Pampeano B' : 'Primera C'}. `}
+          {rec.superfinal?.ganador === club.id && '¡Y ganaron la Final de Campeones! '}
+          {up && (fueA === 'Q' ? '¡Ascendieron al Pampeano A! ' : '¡Ascendieron! ')}
+          {down && (fueA === 'P' ? 'Descendieron al Pampeano B. ' : 'Descendieron. ')}
         </p>
       </div>
       <div className="card stack">
-        <h3>Ascensos y descensos</h3>
-        <p className="small">
-          {cam !== rec.campeonA && <><b>Campeón del Top 14:</b> {n(rec.campeonA)}. </>}<b>Campeón de Primera B:</b> {n(rec.campeonB)} (asciende directo).
-        </p>
-        {rec.repechajes?.map((p) => (
-          <p key={p.primera} className="small">
-            <b>{p.cual === 'P' ? 'Reubicación del Pampeano' : `Repechaje ${p.cual === 'A' ? 'Top 14-B' : 'B-C'}`}:</b> {p.global} en el global. {p.ganador === p.primera ? `${n(p.primera)} se queda en ${p.cual === 'A' ? 'el Top 14' : p.cual === 'C' ? 'Primera B' : 'el Pampeano A'}.` : `${n(p.ascenso)} asciende y ${n(p.primera)} desciende.`}
-          </p>
-        ))}
-        {!rec.repechajes && rec.promocion && (
+        <h3>Cómo terminó todo</h3>
+        {rec.superfinal && (
           <p className="small">
-            <b>Promoción:</b> {rec.promocion.global} en el global. {rec.promocion.ganador === rec.promocion.primera ? `${n(rec.promocion.primera)} se queda en el Top 14.` : `${n(rec.promocion.ascenso)} asciende y ${n(rec.promocion.primera)} desciende.`}
+            <b>Final de Campeones:</b> {n(rec.superfinal.ganador)} le ganó a {n(rec.superfinal.perdedor)} ({rec.superfinal.texto}).
           </p>
         )}
         <p className="small">
-          <b>Suben al Top 14:</b> {rec.asciende.map(n).join(' y ')}. <b>Bajan a la B:</b> {rec.desciende.map(n).join(' y ')}.
+          <b>Top 14:</b> campeón {n(rec.campeonA)}, que le ganó la final a {n(rec.subcampeonA)}.
         </p>
-        {rec.ascC && (
-          <>
-            <p className="small">
-              <b>Campeón de Primera C:</b> {n(rec.campeonC!)} (sube directo).
-              {!rec.repechajes && rec.promocionC && ` Promoción B-C: ${rec.promocionC.global} en el global.`}
-            </p>
-            <p className="small">
-              <b>Suben a la B:</b> {rec.ascC.map(n).join(' y ')}. <b>Bajan a la C:</b> {rec.descB!.map(n).join(' y ')}.
-            </p>
-          </>
-        )}
         {rec.campeonP && (
           <p className="small">
-            <b>Regional Pampeano:</b> campeón {n(rec.campeonP)}, que le ganó la final a {n(rec.subcampeonP!)}. El B lo ganó {n(rec.campeonQ!)}.
+            <b>Pampeano A:</b> campeón {n(rec.campeonP)}, que le ganó la final a {n(rec.subcampeonP!)}. El B lo ganó {n(rec.campeonQ!)}.
+          </p>
+        )}
+        {rec.repechajes?.filter((p) => p.cual === 'P').map((p) => (
+          <p key={p.primera} className="small">
+            <b>Reubicación del Pampeano:</b> {p.global} en el global. {p.ganador === p.primera ? `${n(p.primera)} se queda en el A.` : `${n(p.ascenso)} sube al A y ${n(p.primera)} baja al B.`}
+          </p>
+        ))}
+        {rec.campeonB && (
+          <p className="small">
+            <b>Primera B:</b> campeón {n(rec.campeonB)}.{rec.campeonC && <> <b>Primera C:</b> campeón {n(rec.campeonC)}.</>} Fue la última temporada de las dos.
           </p>
         )}
         {rec.maxTrymanA && (
@@ -1128,7 +1122,7 @@ function TercerTiempo() {
     <section className="tercer">
       <div className="tt-hd">🍖 Tercer tiempo</div>
       <p className="small" style={{ margin: 0 }}>
-        Terminó {g.clubs[f.home].corto} {r.ptsH}-{r.ptsA} {g.clubs[f.away].corto}. {f.home === me ? `Vino ${rival.nombre} a tu club.` : `Jugaste en la cancha de ${rival.nombre}.`} ¿Cómo sigue la noche?
+        Terminó {g.clubs[f.home].corto} {r.ptsH}-{r.ptsA} {g.clubs[f.away].corto}. {f.comp === 'SUPER' ? 'Fue en cancha neutral.' : f.home === me ? `Vino ${rival.nombre} a tu club.` : `Jugaste en la cancha de ${rival.nombre}.`} ¿Cómo sigue la noche?
       </p>
       {opcionesTercer(g, f).map((o) => (
         <button

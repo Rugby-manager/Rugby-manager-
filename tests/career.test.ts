@@ -20,13 +20,13 @@ function advance(g: GameState) {
 }
 
 describe('modo carrera', () => {
-  it('un desconocido solo recibe ofertas de los clubes más chicos de Primera C', () => {
+  it('un desconocido solo recibe ofertas de los clubes más chicos del Pampeano B', () => {
     const g = createGame({ seed: 1, modo: 'carrera' });
     const offers = firstOffers(g);
     expect(offers).toHaveLength(3);
-    const reps = Object.values(g.clubs).filter((c) => c.division === 'C').map((c) => c.reputacion).sort((a, b) => a - b);
+    const reps = Object.values(g.clubs).filter((c) => c.division === 'Q').map((c) => c.reputacion).sort((a, b) => a - b);
     for (const id of offers) {
-      expect(g.clubs[id].division).toBe('C');
+      expect(g.clubs[id].division).toBe('Q');
       expect(g.clubs[id].reputacion).toBeLessThanOrEqual(reps[2]);
     }
   });
@@ -34,7 +34,7 @@ describe('modo carrera', () => {
   it('cada club tiene un objetivo según su tamaño', () => {
     const g = createGame({ seed: 2 });
     const big = Object.values(g.clubs).filter((c) => c.division === 'A').sort((a, b) => b.reputacion - a.reputacion)[0];
-    const small = Object.values(g.clubs).filter((c) => c.division === 'B').sort((a, b) => a.reputacion - b.reputacion)[0];
+    const small = Object.values(g.clubs).filter((c) => c.division === 'Q').sort((a, b) => a.reputacion - b.reputacion)[0];
     expect(makeObjective(g, big).tipo).toBe('campeon');
     expect(makeObjective(g, small).tipo).toBe('tranquila');
   });

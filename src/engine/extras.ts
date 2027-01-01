@@ -12,6 +12,8 @@ const DERBIES: [string, string][] = [
   ['U-CASI', 'U-SIC'], ['U-LPR', 'U-TIL'], ['U-SLU', 'U-TIL'], ['U-ALU', 'U-BAC'], ['U-NEW', 'U-HIN'], ['U-CUBA', 'U-RBV'], ['U-BCR', 'U-ROS'], ['U-SCI', 'U-SLU'],
   // Del Pampeano, los tres primeros son clásicos publicados; los demás van por ciudad o zona.
   ['P-MDP', 'P-SPR'], ['P-SPO', 'P-ARG'], ['P-CAR', 'P-L50'], ['P-UMP', 'P-SIG'], ['P-COM', 'P-BIG'], ['P-PUE', 'P-UDS'], ['P-UNC', 'P-L50'], ['P-UBB', 'P-ARG'], ['P-MIU', 'P-EST'],
+  // Los dos clubes de Luca y sus amigos.
+  ['LAG', 'MIS'],
 ];
 const cod = (c: Club) => c.codigo ?? c.corto;
 
@@ -20,10 +22,12 @@ export function isDerby(a: Club, b: Club) {
 }
 
 export function rivalOf(g: GameState, c: Club): Club | undefined {
-  const pair = DERBIES.find(([x, y]) => x === cod(c) || y === cod(c));
-  if (!pair) return undefined;
-  const other = pair[0] === cod(c) ? pair[1] : pair[0];
-  return Object.values(g.clubs).find((x) => cod(x) === other);
+  for (const [x, y] of DERBIES) {
+    if (x !== cod(c) && y !== cod(c)) continue;
+    const otro = Object.values(g.clubs).find((k) => cod(k) === (x === cod(c) ? y : x) && !k.disuelto);
+    if (otro) return otro;
+  }
+  return undefined;
 }
 
 // ---------- Clima ----------

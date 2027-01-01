@@ -7,7 +7,7 @@ import type { Tactics } from '../src/engine/types';
 
 function correr(t: Partial<Tactics>, n = 300) {
   const g = createGame({ seed: 61, userClubIndex: 0, modo: 'libre' });
-  const [home, away] = Object.values(g.clubs).filter((c) => c.division === 'B');
+  const [home, away] = Object.values(g.clubs).filter((c) => c.division === 'P');
   home.tactica = { ...home.tactica, ...t };
   const rng = new Rng(99);
   let maul = 0, tries = 0, pts = 0, lines = 0, linesP = 0;

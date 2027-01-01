@@ -29,7 +29,7 @@ const games: GameState[] = [];
           tries: r.triesH + r.triesA,
           diffStrength: Math.abs(d),
           strongerWon: w === null ? null : (w === f.home) === d > 0,
-          homeWon: f.comp === 'A' || f.comp === 'B' ? (w === null ? null : w === f.home) : null,
+          homeWon: f.comp === 'A' || f.comp === 'P' || f.comp === 'Q' ? (w === null ? null : w === f.home) : null,
           yellows: r.amarillasH + r.amarillasA,
         });
       }
@@ -97,16 +97,16 @@ describe('motor de simulación: muchas temporadas', () => {
 
   it('los planteles se mantienen sanos con los años', () => {
     for (const g of games) {
-      for (const c of Object.values(g.clubs)) {
+      for (const c of Object.values(g.clubs).filter((x) => x.division !== 'X')) {
         expect(c.plantel.length).toBeGreaterThanOrEqual(26);
         expect(c.plantel.length).toBeLessThanOrEqual(34);
         const a = teamAverage(c, g.players);
-        expect(a).toBeGreaterThan(52);
+        expect(a).toBeGreaterThan(50); // el más flojo del Pampeano B ronda 51 a 55
         expect(a).toBeLessThan(88);
       }
       expect(divisionClubs(g, 'A').length).toBe(14);
-      expect(divisionClubs(g, 'B').length).toBe(14);
-      expect(divisionClubs(g, 'C').length).toBe(16);
+      expect(divisionClubs(g, 'P').length).toBe(8);
+      expect(divisionClubs(g, 'Q').length).toBe(10);
     }
   });
 });
@@ -115,12 +115,12 @@ describe('temporada', () => {
   it('cada club juega 26 fechas y la tabla suma bien', () => {
     const g = createGame({ seed: 7 });
     while (g.round <= 26) playRound(g);
-    for (const d of ['A', 'B', 'C'] as const) {
+    for (const [d, clubes, fechas] of [['A', 14, 26], ['P', 8, 14], ['Q', 10, 14]] as const) {
       const t = standings(g, d);
-      expect(t).toHaveLength(d === 'C' ? 16 : 14);
+      expect(t).toHaveLength(clubes);
       for (const r of t) {
-        expect(r.pj).toBe(26);
-        expect(r.pg + r.pe + r.pp).toBe(26);
+        expect(r.pj).toBe(fechas);
+        expect(r.pg + r.pe + r.pp).toBe(fechas);
         expect(r.pts).toBe(r.pg * 4 + r.pe * 2 + r.bo + r.bd);
       }
     }
@@ -132,46 +132,39 @@ describe('temporada', () => {
     const t = standings(g, 'A').map((r) => r.clubId);
     const semis = g.fixtures.filter((f) => f.comp === 'SEMI');
     expect(semis.map((f) => [f.home, f.away])).toEqual([[t[0], t[3]], [t[1], t[2]]]);
-    const tb = standings(g, 'B').map((r) => r.clubId);
-    const promos = g.fixtures.filter((f) => f.comp === 'PROMO1');
-    expect(promos.map((f) => [f.home, f.away])).toEqual([[tb[2], t[11]], [tb[3], t[10]]]);
     playRound(g);
     const fin = g.fixtures.find((f) => f.comp === 'FINAL')!;
     expect(t.indexOf(fin.home)).toBeLessThan(t.indexOf(fin.away));
-    const p2 = g.fixtures.filter((f) => f.comp === 'PROMO2');
-    expect(p2.map((f) => f.home)).toEqual([t[11], t[10]]);
+    expect(g.fixtures.some((f) => f.comp === 'SUPER')).toBe(false);
+    playRound(g);
+    // Falta la Final de Campeones.
+    expect(g.phase).toBe('playoffs');
+    const sup = g.fixtures.filter((f) => f.comp === 'SUPER');
+    expect(sup).toHaveLength(1);
+    const pfin = g.fixtures.find((f) => f.comp === 'PFINAL')!;
+    expect([sup[0].home, sup[0].away].sort()).toEqual([matchWinner(fin), matchWinner(pfin)].sort());
     playRound(g);
     expect(g.round).toBe(ultimaRonda(g) + 1);
     expect(g.phase).toBe('fin');
+    expect(g.history[0].superfinal!.ganador).toBe(matchWinner(sup[0]));
+    expect([g.history[0].campeonA, g.history[0].campeonP]).toEqual([matchWinner(fin), matchWinner(pfin)]);
   });
 
-  it('ascensos y descensos: suben 2 y bajan 2 directo, y dos repechajes definen el resto', () => {
+  it('el Top 14 y el Pampeano son ligas separadas: nadie pasa de una a la otra', () => {
     const g = createGame({ seed: 5 });
-    const tA = () => standings(g, 'A').map((r) => r.clubId);
-    while (g.round <= 26) playRound(g);
-    const a = tA();
-    const b = standings(g, 'B').map((r) => r.clubId);
-    playSeason(g);
-    const rec = g.history[0];
-    expect(rec.asciende.length).toBe(rec.desciende.length);
-    expect(rec.asciende.slice(0, 2)).toEqual([b[0], b[1]]);
-    expect(rec.desciende.slice(0, 2)).toEqual([a[13], a[12]]);
-    expect(rec.asciende.length).toBeGreaterThanOrEqual(2);
-    expect(rec.asciende.length).toBeLessThanOrEqual(4);
-    expect(rec.repechajes!.filter((r) => r.cual === 'A')).toHaveLength(2);
-    expect(rec.repechajes!.filter((r) => r.cual === 'C')).toHaveLength(2);
-    startNextSeason(g);
-    for (const id of rec.asciende) expect(g.clubs[id].division).toBe('A');
-    for (const id of rec.desciende) expect(g.clubs[id].division).toBe('B');
-    // Entre la B y la C pasa lo mismo.
-    expect(rec.campeonC).toBeDefined();
-    expect(rec.ascC!.length).toBe(rec.descB!.length);
-    for (const id of rec.ascC!) expect(g.clubs[id].division).toBe('B');
-    for (const id of rec.descB!) expect(g.clubs[id].division).toBe('C');
-    expect(g.fixtures.filter((f) => f.comp === 'C').length).toBe(208);
-    expect(g.temporada).toBe(2028);
-    expect(g.fixtures.filter((f) => f.comp === 'A' || f.comp === 'B').length).toBe(364);
-    expect(g.fixtures.filter((f) => f.comp === 'COPA').length).toBe(8);
+    const top = divisionClubs(g, 'A').map((c) => c.id).sort();
+    for (let t = 0; t < 2; t++) {
+      playSeason(g);
+      const rec = g.history[t];
+      expect([rec.asciende, rec.desciende, rec.campeonB, rec.campeonC]).toEqual([[], [], undefined, undefined]);
+      startNextSeason(g);
+      expect(divisionClubs(g, 'A').map((c) => c.id).sort()).toEqual(top);
+      expect([divisionClubs(g, 'P').length, divisionClubs(g, 'Q').length]).toEqual([8, 10]);
+      for (const id of rec.ascP!) expect(g.clubs[id].division).toBe('P');
+      // La copa: los 14 del Top 14 y los dos finalistas del Pampeano.
+      const copa = g.fixtures.filter((f) => f.comp === 'COPA').flatMap((f) => [f.home, f.away]);
+      expect(copa.sort()).toEqual([...top, rec.campeonP, rec.subcampeonP].sort());
+    }
   });
 
   it('es reproducible con la misma semilla', () => {

@@ -143,7 +143,7 @@ describe('partidas guardadas de antes de lo amateur', () => {
     const p0 = old.players[c.plantel[0]].sueldo;
     const m = migrate(old);
     const y = m.clubs[m.userClubId];
-    expect(m.version).toBe(39);
+    expect(m.version).toBe(40);
     expect(m.players[y.plantel[0]].sueldo).toBeLessThan(p0 * 0.3);
     expect(y.presupuesto).toBe(caja);
     saldarGastos(m);
@@ -180,7 +180,8 @@ describe('la caja con poca plata', () => {
       }
       console.log('caja', c.nombre, c.division, out.join(' → '));
       expect(out[1]).toBeGreaterThan(0);
-      expect(out[3]).toBeLessThan(400);
+      // Un grande que gana el Top 14 y la Final de Campeones dos años seguidos pasa apenas los 400.
+      expect(out[3]).toBeLessThan(450);
     }
   }, 60000);
 });

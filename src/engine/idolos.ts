@@ -1,6 +1,6 @@
 // Ex jugadores al staff: un ídolo que se retira puede volver como ayudante de campo o entrenador de juveniles.
 import { clamp } from './rng';
-import { POS_LABEL, overall } from './players';
+import { puestoDe, overall } from './players';
 import { STAFF, efectoEstrellas, staffEstrellas, staffSueldo } from './club';
 import { esPers } from './personalidad';
 import type { GameState, Player, StaffKey } from './types';
@@ -40,7 +40,7 @@ export function anotarIdolo(g: GameState, p: Player) {
     {
       id: p.id,
       nombre: `${p.nombre} ${p.apellido}`,
-      puesto: POS_LABEL[p.pos],
+      puesto: puestoDe(p),
       edad: p.edad,
       partidos: (k?.partidos ?? 0) + p.temporada.partidos,
       tries: (k?.tries ?? 0) + p.temporada.tries,

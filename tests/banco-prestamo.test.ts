@@ -50,7 +50,7 @@ describe('préstamo del banco', () => {
     const g = createGame({ seed: 74, userClubIndex: 25 });
     const viejo = g.clubs[g.userClubId];
     pedirPrestamo(g, 10_000_000, 1);
-    switchClub(g, Object.values(g.clubs).find((x) => x.id !== viejo.id && x.division === 'C')!.id);
+    switchClub(g, Object.values(g.clubs).find((x) => x.id !== viejo.id && x.division === 'Q')!.id);
     expect(g.clubs[g.userClubId].credito).toBeUndefined();
     expect(viejo.credito?.cuota).toBe(11_000_000);
   });

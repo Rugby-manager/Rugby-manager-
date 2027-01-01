@@ -2,7 +2,7 @@ import { categoria } from './regional';
 import { Rng, clamp } from './rng';
 import { INST, efectoEstrellas, STAFF } from './club';
 import { logMoney } from './market';
-import { POS_LABEL, SHIRT_POS, assignDorsal, bestXV, generatePlayer, overall, randomName, ratingAs, wageFor } from './players';
+import { SHIRT_POS, encajeTipo, puestoDe, assignDorsal, bestXV, generatePlayer, overall, randomName, ratingAs, wageFor } from './players';
 import type { GameState, InstBase, Pos, StaffKey } from './types';
 
 /** La ayuda que elegís al empezar una partida nueva. */
@@ -10,7 +10,7 @@ export type AyudaInicial = 'nada' | 'plata' | 'estrella' | 'estadio' | 'staff' |
 
 export const AYUDAS: { id: AyudaInicial; icono: string; titulo: string; texto: string; soloCarrera?: boolean }[] = [
   { id: 'nada', icono: '🏉', titulo: 'Nada, partida normal', texto: 'Arrancás con lo que tiene el club. Para los que quieren el desafío de verdad.' },
-  { id: 'plata', icono: '💰', titulo: 'Ayuda financiera', texto: 'Un mecenas pone plata en la caja: 80 millones en la C, 100 en la B y 120 en la A.' },
+  { id: 'plata', icono: '💰', titulo: 'Ayuda financiera', texto: 'Un mecenas pone plata en la caja: 80 millones en el Pampeano B, 100 en el Pampeano A y 120 en el Top 14.' },
   { id: 'estrella', icono: '⭐', titulo: 'Un jugador estrella', texto: 'Llega una súper estrella (más de 85 de media, 26 años o menos) al puesto donde más flojo está tu XV, y se compromete por 4 años.' },
   { id: 'estadio', icono: '🏟️', titulo: 'Súper estadio', texto: 'Tribunas más grandes, gimnasio y cancha de entrenamiento mejorados y quincho nuevo.' },
   { id: 'staff', icono: '🧑‍🏫', titulo: 'Cuerpo técnico de lujo', texto: 'Todos los empleados de 4 estrellas: ayudante, kinesiólogo, médico, nutricionista, ojeador y entrenador de juveniles.' },
@@ -50,6 +50,7 @@ export function aplicarAyuda(g: GameState, ayuda: AyudaInicial, rng: Rng): strin
       const id = `p${(g.nextId++).toString(36)}`;
       let p = generatePlayer(rng, id, pos, target, rng.int(22, 26));
       for (let i = 0; i < 40 && overall(p) < 86; i++) p = generatePlayer(rng, id, pos, Math.min(90, target + i), rng.int(22, 26));
+      if (pos === 'PIL') p.lado = peor === 2 ? 'D' : 'I';
       p.potencial = Math.max(p.potencial, overall(p) + 2);
       // Que no tenga el mismo apellido que otro del plantel, así se lo encuentra fácil.
       const apellidos = new Set(c.plantel.map((x) => g.players[x].apellido));
@@ -65,7 +66,7 @@ export function aplicarAyuda(g: GameState, ayuda: AyudaInicial, rng: Rng): strin
       assignDorsal(c, g.players, p);
       c.xv = bestXV(c, g.players);
       ponerEnXV(g, p.id);
-      g.ayudaAviso = { texto: `Llegó ${p.nombre} ${p.apellido} (${POS_LABEL[p.pos]}, ${overall(p)} de media), la nueva figura del equipo. Ya está en tu XV de titular. Firmó por 4 años.`, playerId: p.id };
+      g.ayudaAviso = { texto: `Llegó ${p.nombre} ${p.apellido} (${puestoDe(p)}, ${overall(p)} de media), la nueva figura del equipo. Ya está en tu XV de titular. Firmó por 4 años.`, playerId: p.id };
       return g.ayudaAviso.texto;
     }
     case 'estadio': {
@@ -116,11 +117,11 @@ export function ponerEnXV(g: GameState, id: string) {
   const p = g.players[id];
   if (!c || !p || p.clubId !== c.id || p.lesion > 0) return;
   const ya = c.xv.indexOf(id);
-  if (ya >= 0 && SHIRT_POS[ya] === p.pos) return;
+  if (ya >= 0 && encajeTipo(p, ya) === 'natural') return;
   let slot = -1;
   let peor = Infinity;
   c.xv.forEach((x, i) => {
-    if (SHIRT_POS[i] !== p.pos) return;
+    if (encajeTipo(p, i) !== 'natural') return;
     const r = x && g.players[x] ? ratingAs(g.players[x].attrs, SHIRT_POS[i]) : -1;
     if (r < peor) {
       peor = r;

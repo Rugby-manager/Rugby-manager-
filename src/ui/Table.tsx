@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useGame } from './App';
-import { DIV_NAME, DIVS, hasC, standings, tablaDeZona } from '../engine/game';
+import { DIV_NAME, divsDe, standings, tablaDeZona } from '../engine/game';
 import { esRegional, FECHAS_CLASIF, hayRegional, ZONA_NOMBRE, zonaDe, type Zona } from '../engine/regional';
 import { ClubJersey } from './common';
 import type { DivId } from '../engine/types';
@@ -13,17 +13,15 @@ export function TableScreen() {
   const zona = div === 'mdp' || div === 'interior' ? div : null;
   const rows = zona ? tablaDeZona(g, zona) : standings(g, div as DivId);
   const n = rows.length;
-  // Los dos últimos bajan y los dos de arriba juegan el repechaje.
-  const baja = (i: number) => (i >= n - 2 ? 'z-down' : i >= n - 4 ? 'z-promo' : '');
   const zone = (i: number) => {
     if (zona) return i === 0 ? 'z-po' : '';
     if (div === 'P') return i < 4 ? 'z-po' : i >= n - 2 ? 'z-promo' : '';
     if (div === 'Q') return i < 2 ? 'z-promo' : '';
-    if (div === 'A') return i < 4 ? 'z-po' : baja(i);
-    if (div === 'B') return i < 2 ? 'z-up' : i < 4 ? 'z-promo' : hasC(g) ? baja(i) : '';
-    return i < 2 ? 'z-up' : i < 4 ? 'z-promo' : '';
+    if (div === 'A') return i < 4 ? 'z-po' : '';
+    return i === 0 ? 'z-up' : '';
   };
   // Las del Pampeano van primero si tu club lo juega.
+  const DIVS = divsDe(g);
   const divs = esRegional(club.division) ? [...DIVS].sort((a, b) => Number(esRegional(b)) - Number(esRegional(a))) : DIVS;
   const scorers = Object.values(g.players)
     .filter((p) => p.clubId && (zona ? rows.some((r) => r.clubId === p.clubId) : g.clubs[p.clubId].division === div) && p.temporada.tries > 0)
@@ -49,7 +47,7 @@ export function TableScreen() {
       </div>
       {(zona || div === 'P' || div === 'Q') && (
         <p className="small muted" style={{ margin: 0 }}>
-          {zona ? `${ZONA_NOMBRE[zona]} del Torneo Clasificatorio del Pampeano: fechas 1 a ${FECHAS_CLASIF}. El primero cobra un premio; después todos arrancan de cero en su categoría.` : hayRegional(g) ? `Se juega de la fecha ${FECHAS_CLASIF + 1} a la 26, ida y vuelta.` : 'Empieza la próxima temporada.'}
+          {zona ? `${ZONA_NOMBRE[zona]} del Torneo Clasificatorio del Pampeano: fechas 1 a ${FECHAS_CLASIF}. El primero cobra un premio; después todos arrancan de cero en su categoría.` : hayRegional(g) ? `Se juega de la fecha ${FECHAS_CLASIF + 1} a la 26.${n > 8 ? ' Todos contra todos y algunas revanchas.' : ' Ida y vuelta.'}` : 'Empieza la próxima temporada.'}
         </p>
       )}
       <section className="card nightcard">
@@ -103,22 +101,14 @@ export function TableScreen() {
           ) : div === 'P' ? (
             <>
               <span><i style={{ background: 'var(--zone-po)' }} />Semifinales</span>
-              <span><i style={{ background: 'var(--zone-promo)' }} />Reubicación con el B (7.º y 8.º)</span>
+              <span><i style={{ background: 'var(--zone-promo)' }} />Reubicación con el B ({n - 1}.º y {n}.º)</span>
             </>
           ) : div === 'Q' ? (
             <span><i style={{ background: 'var(--zone-promo)' }} />Reubicación para subir al A (1.º y 2.º)</span>
           ) : div === 'A' ? (
-            <>
-              <span><i style={{ background: 'var(--zone-po)' }} />Playoffs por el título</span>
-              <span><i style={{ background: 'var(--zone-promo)' }} />Repechaje ({n - 3}.º y {n - 2}.º)</span>
-              <span><i style={{ background: 'var(--zone-down)' }} />Descienden ({n - 1}.º y {n}.º)</span>
-            </>
+            <span><i style={{ background: 'var(--zone-po)' }} />Playoffs por el título. Nadie desciende.</span>
           ) : (
-            <>
-              <span><i style={{ background: 'var(--zone-up)' }} />Ascienden (1.º y 2.º)</span>
-              <span><i style={{ background: 'var(--zone-promo)' }} />Repechaje</span>
-              {div === 'B' && hasC(g) && <span><i style={{ background: 'var(--zone-down)' }} />Descienden ({n - 1}.º y {n}.º)</span>}
-            </>
+            <span><i style={{ background: 'var(--zone-up)' }} />Campeón. Es la última temporada de esta categoría.</span>
           )}
         </div>
         <p className="small muted" style={{ marginBottom: 0 }}>
@@ -153,7 +143,7 @@ export function TableScreen() {
                 <span className="num" style={{ fontWeight: 700, width: 44 }}>{h.temporada}</span>
                 <ClubJersey club={g.clubs[h.campeonA]} size={24} />
                 <span className="grow name">{g.clubs[h.campeonA].nombre}</span>
-                <span className="small muted">B: {g.clubs[h.campeonB].corto}{h.campeonP ? ` · Pampeano: ${g.clubs[h.campeonP].corto}` : ''}</span>
+                <span className="small muted">{[h.campeonP && `Pampeano: ${g.clubs[h.campeonP].corto}`, h.superfinal && `👑 ${g.clubs[h.superfinal.ganador].corto}`].filter(Boolean).join(' · ')}</span>
               </div>
             ))}
           </div>

@@ -1,6 +1,7 @@
 import { Rng } from './rng';
 import { assignDorsal, marketValue, overall, completarXV } from './players';
-import { MAX_SQUAD, canSell, logMoney, marketOpen, sacarDeListas } from './market';
+import { MAX_SQUAD, askingPrice, canSell, logMoney, marketOpen, reponer, sacarDeListas } from './market';
+import { esRegional } from './regional';
 import { quiereIrse, tentacion } from './propuesta';
 import type { GameState, Oferta } from './types';
 import { canLoanOut, loanOut, pagoCesion } from './loans';
@@ -91,6 +92,47 @@ export function generateOffers(g: GameState, rng: Rng): Oferta[] {
     }
   }
   return nuevas;
+}
+
+/** Más o menos cada seis o siete fechas, un club de la URBA se lleva a alguien del Regional Pampeano. */
+const CHANCE_URBA = 0.15;
+
+/**
+ * Son ligas separadas, pero los clubes del Top 14 pueden contratar jugadores del Pampeano.
+ * Acá son los pases entre clubes de la computadora; por los tuyos te llega una oferta (ver generateOffers).
+ * Devuelve la noticia, o null si no hubo pase.
+ */
+export function pasePampeanoUrba(g: GameState): string | null {
+  if (!marketOpen(g) || g.phase !== 'regular') return null;
+  // Con su propio azar, para no cambiar el resto de la fecha.
+  const rng = new Rng((g.rng + g.nextId * 7919 + g.temporada * 104729 + Math.round(g.round * 10) * 1299709) >>> 0);
+  if (!rng.chance(CHANCE_URBA)) return null;
+  const clubes = Object.values(g.clubs).filter((c) => c.id !== g.userClubId);
+  const cand = clubes
+    .filter((c) => esRegional(c.division))
+    .flatMap((c) => c.plantel.map((id) => g.players[id]))
+    .filter((p) => !p.prestamo && !p.amigo && !p.estrella && !p.puma && !p.pumas7 && p.lesion === 0 && p.edad >= 19 && p.edad <= 30);
+  if (!cand.length) return null;
+  const p = rng.weighted(cand, cand.map((x) => Math.max(0.1, overall(x) - 62) ** 2));
+  const monto = askingPrice(p, g);
+  // Lo busca un club donde tendría lugar: no mucho mejor que él, y sin muchos en el puesto.
+  const compradores = clubes.filter((c) => c.division === 'A' && c.plantel.length < MAX_SQUAD && c.presupuesto >= monto && c.reputacion <= overall(p) + 6);
+  if (!compradores.length) return null;
+  const c = rng.weighted(compradores, compradores.map((x) => 1 / (1 + x.plantel.filter((id) => g.players[id].pos === p.pos).length)));
+  const de = g.clubs[p.clubId!];
+  de.plantel = de.plantel.filter((x) => x !== p.id);
+  de.xv = de.xv.map((x) => (x === p.id ? null : x));
+  if (de.capitan === p.id) de.capitan = null;
+  de.presupuesto += monto;
+  c.presupuesto -= monto;
+  p.clubId = c.id;
+  p.transferible = false;
+  p.listaPrestamo = false;
+  c.plantel.push(p.id);
+  assignDorsal(c, g.players, p);
+  reponer(g, de, p.pos);
+  completarXV(de, g.players);
+  return `${c.nombre} contrató a ${p.nombre} ${p.apellido}, que jugaba en ${de.nombre}.`;
 }
 
 /** ¿Al jugador le gusta más lo que le ofrecen que lo que tiene con vos? */

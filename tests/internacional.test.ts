@@ -27,7 +27,7 @@ describe('Copa Cruz del Sur', () => {
     expect(g.caja.some((m) => m.concepto.includes('Cruz del Sur'))).toBe(true);
     expect(g.clubs[g.userClubId].presupuesto).not.toBe(caja0);
     // Los de afuera no aparecen en la tabla de ninguna categoría.
-    for (const d of ['A', 'B', 'C'] as const) expect(standings(g, d).some((r) => g.clubs[r.clubId].division === 'X')).toBe(false);
+    for (const d of ['A', 'P', 'Q'] as const) expect(standings(g, d).some((r) => g.clubs[r.clubId].division === 'X')).toBe(false);
 
     jugarTemporada(g);
     const t = tablaIntl(g);

@@ -1,9 +1,7 @@
 import { APP_VERSION } from '../version';
 import logo from './logo.svg?inline';
 import { useEffect, useMemo, useState } from 'react';
-import { CLUB_SEEDS as SEEDS_AB, CLUB_SEEDS_C, CLUB_SEEDS_PAMPEANO, CLUB_SEEDS_URBA } from '../engine/names';
-const CLUB_SEEDS = [...SEEDS_AB, ...CLUB_SEEDS_C, ...CLUB_SEEDS_URBA, ...CLUB_SEEDS_PAMPEANO];
-import { createGame, DIV_NAME, DIVS } from '../engine/game';
+import { createGame, DIV_NAME, DIVS, TODOS_LOS_CLUBES as CLUB_SEEDS } from '../engine/game';
 import { firstOffers } from '../engine/career';
 import type { DivId, GameState } from '../engine/types';
 import { AYUDAS, type AyudaInicial } from '../engine/ayuda';
@@ -120,7 +118,7 @@ export function StartScreen({ onOpen }: { onOpen: (g: GameState, id: string) => 
                 <li>
                   <b>1</b>
                   <span>
-                    <strong>Elegí tu club</strong> del Top 14, la Primera B o la C, o arrancá de abajo en modo carrera.
+                    <strong>Elegí tu club</strong> del Top 14 o del Regional Pampeano, o arrancá de abajo en modo carrera.
                   </span>
                 </li>
                 <li>
@@ -132,7 +130,7 @@ export function StartScreen({ onOpen }: { onOpen: (g: GameState, id: string) => 
                 <li>
                   <b>3</b>
                   <span>
-                    <strong>Jugá la fecha</strong> en vivo o rápido, y peleá el ascenso o el título.
+                    <strong>Jugá la fecha</strong> en vivo o rápido, peleá el título y ganá la Final de Campeones.
                   </span>
                 </li>
               </ol>
@@ -160,7 +158,7 @@ function NewGame({ onCancel, onOpen }: { onCancel: () => void; onOpen: (g: GameS
   const preview = useMemo(() => createGame({ seed, modo: 'carrera' }), [seed]);
   const offers = useMemo(() => firstOffers(preview).map((id) => Number(id.slice(1))), [preview]);
   // Los planteles salen de la misma semilla que la partida, así que el puntaje es el que va a tener el club.
-  const medias = useMemo(() => CLUB_SEEDS.map((_, i) => Math.round(teamAverage(preview.clubs[`c${i}`], preview.players))), [preview]);
+  const medias = useMemo(() => CLUB_SEEDS.map((_, i) => (preview.clubs[`c${i}`] ? Math.round(teamAverage(preview.clubs[`c${i}`], preview.players)) : 0)), [preview]);
   const porMedia = (ids: number[]) => [...ids].sort((a, b) => medias[b] - medias[a]);
   const boton = (i: number) => {
     const c = CLUB_SEEDS[i];
@@ -183,17 +181,17 @@ function NewGame({ onCancel, onOpen }: { onCancel: () => void; onOpen: (g: GameS
       <div className="modes">
         <button aria-pressed={modo === 'carrera'} onClick={() => { setModo('carrera'); setClub(null); }}>
           <b>Modo carrera</b>
-          <span>Empezás como un entrenador desconocido. Solo te llaman clubes chicos de Primera C. Ganá prestigio, recibí ofertas de clubes grandes… y cuidado: si no cumplís, te echan.</span>
+          <span>Empezás como un entrenador desconocido. Solo te llaman clubes chicos del Pampeano B. Ganá prestigio, recibí ofertas de clubes grandes… y cuidado: si no cumplís, te echan.</span>
         </button>
         <button aria-pressed={modo === 'libre'} onClick={() => { setModo('libre'); setClub(null); }}>
           <b>Elegí tu club</b>
-          <span>Dirigís al club que quieras, del Top 14, la Primera B, la C o el Regional Pampeano. No te echan nunca, y otros clubes te pueden querer como entrenador.</span>
+          <span>Dirigís al club que quieras, del Top 14 o del Regional Pampeano. No te echan nunca, y otros clubes te pueden querer como entrenador.</span>
         </button>
       </div>
       {modo === 'carrera' ? (
         <div className="card stack">
           <h3>Te ofrecen trabajo</h3>
-          <p className="small muted">Nadie te conoce todavía. Estos tres clubes de Primera C te quieren como entrenador. El número es el puntaje de su mejor XV.</p>
+          <p className="small muted">Nadie te conoce todavía. Estos tres clubes del Pampeano B te quieren como entrenador. El número es el puntaje de su mejor XV.</p>
           <div className="clubpick">
             {porMedia(offers).map(boton)}
           </div>
@@ -202,7 +200,7 @@ function NewGame({ onCancel, onOpen }: { onCancel: () => void; onOpen: (g: GameS
         DIVS.map((d) => (
           <div className="card stack" key={d}>
             <h3>{DIV_NAME[d]}</h3>
-            <p className="small muted">{d === 'A' ? 'Los clubes y jugadores de la URBA. Pelean el título.' : d === 'B' ? 'Clubes medianos. El objetivo es ascender al Top 14.' : d === 'C' ? 'Los más chicos, de pueblo. Para arrancar de abajo.' : d === 'P' ? 'Los mejores de Mar del Plata, Tandil y Bahía Blanca. Primero un Clasificatorio, después el torneo con semis y final.' : 'La segunda categoría del Pampeano. Los dos primeros juegan la reubicación para subir al A.'} El número es el puntaje de su mejor XV.</p>
+            <p className="small muted">{d === 'A' ? 'Los clubes y jugadores de la URBA. Su campeón juega la Final de Campeones contra el del Pampeano A.' : d === 'P' ? 'Los mejores de Mar del Plata, Tandil y Bahía Blanca. Primero un Clasificatorio, después el torneo con semis y final.' : 'La segunda categoría del Pampeano, con Galera RC y Deportivo Camet. Los dos primeros juegan la reubicación para subir al A.'} El número es el puntaje de su mejor XV.</p>
             <div className="clubpick">
               {porMedia(CLUB_SEEDS.map((_, i) => i).filter((i) => CLUB_SEEDS[i].division === d)).map(boton)}
             </div>

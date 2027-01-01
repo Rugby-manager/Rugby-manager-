@@ -1,5 +1,5 @@
 import { Rng, clamp } from './rng';
-import { SHIRT_POS, actitudMult, condition, familiarity, ratingAs, isForward, benchOf } from './players';
+import { SHIRT_POS, actitudMult, condition, encaje, CANSANCIO_PILAR, ratingAs, isForward, benchOf } from './players';
 import { captainOf, type Charla, type Clima } from './extras';
 import { localiaDeZona } from './viajes';
 import type { Club, Formacion, MatchEvent, MatchResult, Player, ScoringEntry, SideStats, Tactics, EventKind } from './types';
@@ -7,7 +7,7 @@ import type { Club, Formacion, MatchEvent, MatchResult, Player, ScoringEntry, Si
 /** Parámetros del motor. Calibrados con las pruebas de muchas temporadas. */
 export const TUNING = {
   minutos: 80,
-  baseTry: 0.15,
+  baseTry: 0.144,
   basePen: 0.095,
   baseDrop: 0.003,
   kTry: 0.062,
@@ -240,7 +240,7 @@ export class LiveMatch {
   }
   /** Cuánto rinde ahora un jugador en una camiseta. */
   liveRating(p: Player, i: number) {
-    return ratingAs(p.attrs, SHIRT_POS[i]) * familiarity(p, SHIRT_POS[i]) * this.cond(p);
+    return ratingAs(p.attrs, SHIRT_POS[i]) * encaje(p, i) * this.cond(p);
   }
 
   private computeRatings(s: LiveSide): Ratings {
@@ -248,7 +248,7 @@ export class LiveMatch {
     const attr = (i: number, k: keyof Player['attrs']) => {
       const p = s.xv[i];
       if (!p || this.isOff(s, i)) return 0;
-      return p.attrs[k] * familiarity(p, SHIRT_POS[i]) * this.cond(p);
+      return p.attrs[k] * encaje(p, i) * this.cond(p);
     };
     const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
     const F = sum(eff.slice(0, 8)) / 8;
@@ -420,7 +420,7 @@ export class LiveMatch {
         if (!p || s.rojas.includes(i)) return;
         this.mins.set(p.id, (this.mins.get(p.id) ?? 0) + dt);
         const nutri = 1 - 0.05 * (s.club.staff?.nutricionista ?? 0);
-        const drain = (TUNING.desgaste - p.attrs.resistencia / 1000) * (1.1 - (p.attrs.actitud ?? 66) / 660) * nutri * CLIMA_DRAIN[this.input.clima ?? 'nublado'];
+        const drain = (TUNING.desgaste - p.attrs.resistencia / 1000) * (1.1 - (p.attrs.actitud ?? 66) / 660) * nutri * CLIMA_DRAIN[this.input.clima ?? 'nublado'] * (SHIRT_POS[i] === 'PIL' ? CANSANCIO_PILAR : 1);
         this.energia.set(p.id, Math.max(5, (this.energia.get(p.id) ?? 100) - dt * drain));
       });
     }

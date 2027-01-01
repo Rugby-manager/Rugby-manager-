@@ -1,7 +1,7 @@
 import { asignarPersonalidad } from './personalidad';
 import { Rng, clamp } from './rng';
 import { APELLIDOS, NOMBRES } from './names';
-import type { AttrKey, Attrs, Club, Player, Pos } from './types';
+import type { AttrKey, Attrs, Club, Lado, Player, Pos } from './types';
 
 export const ATTR_KEYS: AttrKey[] = [
   'velocidad', 'penetracion', 'pase', 'recepcion',
@@ -83,6 +83,28 @@ export const SHIRT_LABEL = [
   'Medio scrum', 'Apertura', 'Wing izquierdo', 'Primer centro', 'Segundo centro', 'Wing derecho', 'Fullback',
 ];
 
+/** Lado que pide cada camiseta (solo la 1 y la 3). */
+const ladoCamiseta = (i: number): Lado | null => (i === 0 ? 'I' : i === 2 ? 'D' : null);
+
+export const esPilar = (p: Pick<Player, 'pos'>) => p.pos === 'PIL';
+const semillaId = (id: string) => {
+  let h = 2166136261;
+  for (const ch of id) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+  return (h ^ (h >>> 13)) >>> 0;
+};
+/** Lado del pilar. Si todavía no se le asignó, sale siempre el mismo según quién es. */
+export const ladoDe = (p: Pick<Player, 'id' | 'lado'>): Lado => p.lado ?? (semillaId(p.id) % 2 ? 'I' : 'D');
+/** Camiseta (índice) del puesto natural de un jugador. */
+export const camisetaDe = (p: Pick<Player, 'id' | 'pos' | 'lado'>) => (esPilar(p) && ladoDe(p) === 'D' ? 2 : SHIRT_POS.indexOf(p.pos));
+/** El puesto en palabras, con el lado si es pilar. */
+export const puestoDe = (p: Pick<Player, 'id' | 'pos' | 'lado' | 'ambos'>) =>
+  !esPilar(p) ? POS_LABEL[p.pos] : p.ambos ? 'Pilar de los dos lados' : SHIRT_LABEL[camisetaDe(p)];
+/** Lado del pilar, corto: "izq", "der" o "izq/der". Vacío en los demás puestos. */
+export const ladoCorto = (p: Pick<Player, 'id' | 'pos' | 'lado' | 'ambos'>) => (!esPilar(p) ? '' : p.ambos ? 'izq/der' : ladoDe(p) === 'I' ? 'izq' : 'der');
+
+/** Los pilares empujan en cada scrum: se cansan más que el resto. */
+export const CANSANCIO_PILAR = 1.3;
+
 export const isForward = (p: Pos) => p === 'PIL' || p === 'HOO' || p === 'SEG' || p === 'TER';
 
 /** Cuánto pesa cada atributo en cada puesto (suman 1). */
@@ -138,6 +160,19 @@ export function fitKind(p: Pick<Player, 'pos' | 'pos2'>, slot: Pos): 'natural' |
   return 'fuera';
 }
 
+/** Lo que rinde un pilar jugando del lado que no es el suyo. */
+const LADO_CAMBIADO = 0.92;
+const ladoCambiado = (p: Pick<Player, 'id' | 'pos' | 'lado' | 'ambos'>, shirtIdx: number) => {
+  const l = ladoCamiseta(shirtIdx);
+  return !!l && esPilar(p) && !p.ambos && ladoDe(p) !== l;
+};
+/** Como familiarity, pero por camiseta: para los pilares también cuenta el lado. */
+export const encaje = (p: Player, shirtIdx: number) => (ladoCambiado(p, shirtIdx) ? LADO_CAMBIADO : familiarity(p, SHIRT_POS[shirtIdx]));
+/** Como fitKind, pero por camiseta: un pilar del otro lado está fuera de su puesto. */
+export const encajeTipo = (p: Player, shirtIdx: number) => (ladoCambiado(p, shirtIdx) ? 'fuera' : fitKind(p, SHIRT_POS[shirtIdx]));
+/** Empujón para preferir a los del puesto aunque otro rinda un poquito más. */
+const preferencia = (p: Player, shirtIdx: number) => ({ natural: 3, secundario: 1.5, fuera: 0 })[encajeTipo(p, shirtIdx)];
+
 /** Puestos secundarios al azar: la mitad de los jugadores tiene uno y algunos tienen dos. */
 export function rollSecondary(rng: Rng, pos: Pos): Pos[] {
   const r = rng.next();
@@ -151,8 +186,8 @@ export function rollSecondary(rng: Rng, pos: Pos): Pos[] {
   return out;
 }
 
-export function posText(p: Pick<Player, 'pos' | 'pos2'>): string {
-  return p.pos2?.length ? `${POS_LABEL[p.pos]} (también ${p.pos2.map((x) => POS_LABEL[x].toLowerCase()).join(' y ')})` : POS_LABEL[p.pos];
+export function posText(p: Pick<Player, 'id' | 'pos' | 'pos2' | 'lado' | 'ambos'>): string {
+  return p.pos2?.length ? `${puestoDe(p)} (también ${p.pos2.map((x) => POS_LABEL[x].toLowerCase()).join(' y ')})` : puestoDe(p);
 }
 
 /** Con esta energía o más está fresco y rinde todo lo que vale. */
@@ -171,13 +206,13 @@ export function condition(p: Player, energia = p.energia): number {
 /** Rendimiento real del jugador en una camiseta (ya con energía, moral y puesto). */
 export function slotRating(p: Player, shirtIdx: number): number {
   const slot = SHIRT_POS[shirtIdx];
-  return ratingAs(p.attrs, slot) * familiarity(p, slot) * condition(p);
+  return ratingAs(p.attrs, slot) * encaje(p, shirtIdx) * condition(p);
 }
 
 /** Por qué rinde distinto de su media en una camiseta: cuántos puntos mueve cada cosa (suman justo la diferencia). */
 export function desglose(p: Player, shirtIdx: number) {
   const slot = SHIRT_POS[shirtIdx];
-  const enPuesto = ratingAs(p.attrs, slot) * familiarity(p, slot);
+  const enPuesto = ratingAs(p.attrs, slot) * encaje(p, shirtIdx);
   const conEnergia = enPuesto * porEnergia(p.energia);
   const media = overall(p);
   const hoy = Math.round(slotRating(p, shirtIdx));
@@ -195,7 +230,7 @@ export function motivosTexto(p: Player, shirtIdx: number): string {
   const d = desglose(p, shirtIdx);
   const n = (x: number) => (x > 0 ? `+${x}` : `−${-x}`);
   return [
-    d.puesto && `${n(d.puesto)} por jugar de ${POS_LABEL[SHIRT_POS[shirtIdx]].toLowerCase()}`,
+    d.puesto && `${n(d.puesto)} por jugar de ${(SHIRT_POS[shirtIdx] === 'PIL' ? SHIRT_LABEL[shirtIdx] : POS_LABEL[SHIRT_POS[shirtIdx]]).toLowerCase()}`,
     d.cansancio && `${n(d.cansancio)} por cansancio`,
     d.moral && `${n(d.moral)} por moral baja`,
   ].filter(Boolean).join(', ');
@@ -206,8 +241,10 @@ export function marketValue(p: Player): number {
   const o = overall(p);
   const ageF = p.edad <= 23 ? 1.25 : p.edad <= 29 ? 1 : p.edad <= 32 ? 0.7 : 0.4;
   const potF = 1 + Math.max(0, p.potencial - o) / 60;
+  // Luca: el pilar que juega de los dos lados vale más, y el que alterna entre pilar y hooker también.
+  const versatil = esPilar(p) && p.ambos ? 1.25 : (esPilar(p) && p.pos2?.includes('HOO')) || (p.pos === 'HOO' && p.pos2?.includes('PIL')) ? 1.1 : 1;
   // Rugby amateur (Luca): los pases valen la cuarta parte que antes.
-  return Math.max(300_000, Math.round((Math.pow(Math.max(o - 40, 1), 2.4) * 2_800 * ageF * potF) / 100_000) * 100_000);
+  return Math.max(300_000, Math.round((Math.pow(Math.max(o - 40, 1), 2.4) * 2_800 * ageF * potF * versatil) / 100_000) * 100_000);
 }
 
 /** Viático normal por fecha de un jugador (según su nivel y la edad): la cuarta parte de los sueldos de antes. */
@@ -303,13 +340,18 @@ export function generatePlayer(rng: Rng, id: string, pos: Pos, target: number, e
     sueldo: 0,
     contrato: rng.int(1, 4),
   };
+  if (esPilar(p)) {
+    p.lado = ladoDe(p);
+    // Uno de cada ocho juega de los dos lados.
+    if ((semillaId(id) >>> 1) % 8 === 0) p.ambos = true;
+  }
   p.sueldo = wageFor(p);
   asignarPersonalidad(p);
   return p;
 }
 
 const DORSAL_PREF: Record<Pos, number[]> = {
-  PIL: [1, 3, 17, 18], HOO: [2, 16], SEG: [4, 5, 19], TER: [6, 7, 8, 20], MSC: [9, 21],
+  PIL: [1, 17, 3, 18], HOO: [2, 16], SEG: [4, 5, 19], TER: [6, 7, 8, 20], MSC: [9, 21],
   APE: [10, 22], CEN: [12, 13, 23], WIN: [11, 14], FUL: [15],
 };
 
@@ -317,7 +359,8 @@ const DORSAL_PREF: Record<Pos, number[]> = {
 export function assignDorsal(club: Club, players: Record<string, Player>, p: Player) {
   const used = new Set(club.plantel.filter((id) => id !== p.id).map((id) => players[id]?.dorsal));
   if (p.dorsal && !used.has(p.dorsal)) return;
-  p.dorsal = DORSAL_PREF[p.pos].find((n) => !used.has(n)) ?? Array.from({ length: 75 }, (_, i) => i + 24).find((n) => !used.has(n)) ?? 99;
+  const pref = esPilar(p) && ladoDe(p) === 'D' ? [3, 18, 1, 17] : DORSAL_PREF[p.pos];
+  p.dorsal = pref.find((n) => !used.has(n)) ?? Array.from({ length: 75 }, (_, i) => i + 24).find((n) => !used.has(n)) ?? 99;
 }
 
 /** Composición del plantel: 30 jugadores. */
@@ -354,6 +397,22 @@ export function bestXV(club: Club, players: Record<string, Player>, fixed: (stri
   });
   for (const i of PICK_ORDER) {
     if (xv[i]) continue;
+    if (i === 0 && !xv[2]) {
+      // Los dos pilares se eligen juntos: así el que juega de los dos lados va donde más conviene.
+      const cands = club.plantel.map((id) => players[id]).filter((p): p is Player => puede(p) && !used.has(p.id) && (esPilar(p) || !!p.pos2?.includes('PIL')));
+      const r = cands.map((p) => [0, 2].map((k) => slotRating(p, k) + preferencia(p, k)));
+      let max = -1;
+      cands.forEach((a, x) => cands.forEach((b, y) => {
+        if (x === y || r[x][0] + r[y][1] <= max) return;
+        max = r[x][0] + r[y][1];
+        xv[0] = a.id;
+        xv[2] = b.id;
+      }));
+      if (xv[0]) {
+        used.add(xv[0]).add(xv[2]!);
+        continue;
+      }
+    }
     let best: string | null = null;
     let bestR = -1;
     for (const id of club.plantel) {
@@ -361,7 +420,7 @@ export function bestXV(club: Club, players: Record<string, Player>, fixed: (stri
       const p = players[id];
       if (!puede(p)) continue;
       // Preferimos jugadores del puesto aunque otro rinda un poquito más.
-      const r = slotRating(p, i) + (p.pos === SHIRT_POS[i] ? 3 : p.pos2?.includes(SHIRT_POS[i]) ? 1.5 : 0);
+      const r = slotRating(p, i) + preferencia(p, i);
       if (r > bestR) {
         bestR = r;
         best = id;
@@ -429,7 +488,7 @@ export function bancoEfectivo(club: Club, players: Record<string, Player>, xv: (
       if (used.has(id)) continue;
       const p = players[id];
       if (!isAvailable(p)) continue;
-      const r = slotRating(p, i) + (p.pos === SHIRT_POS[i] ? 3 : p.pos2?.includes(SHIRT_POS[i]) ? 1.5 : 0) + (p.energia - 100) * 0.05;
+      const r = slotRating(p, i) + preferencia(p, i) + (p.energia - 100) * 0.05;
       if (r > bestR) {
         bestR = r;
         best = id;

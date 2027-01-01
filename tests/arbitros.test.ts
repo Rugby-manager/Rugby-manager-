@@ -8,7 +8,7 @@ import { ARBITROS, ESTILO, arbitroDe } from '../src/engine/arbitros';
 describe('árbitros con estilo', () => {
   it('el estricto saca más tarjetas que el que deja jugar', () => {
     const g = createGame({ seed: 91, userClubIndex: 0 });
-    const [h, a] = [g.clubs.c0, g.clubs.c1];
+    const [h, a] = [g.clubs.c30, g.clubs.c31];
     const run = (k: 'estricto' | 'dejaJugar') => {
       let am = 0;
       for (let s = 1; s <= 150; s++) {
