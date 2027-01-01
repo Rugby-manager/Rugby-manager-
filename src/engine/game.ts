@@ -44,7 +44,7 @@ import { rematarCamisetas, renovarMarca, venderMerch } from './merch';
 import { asistencia, cobrarTemporada, pasarAAmateur, initClubBusiness, saldarGastos, signSponsor, sponsorOffers, weeklyFinances } from './club';
 import { cobrarCuotasBanco } from './banco';
 import { acuerdosTrasPartido, iniciarAcuerdos, nuevaTemporadaAcuerdos, vencerGracia } from './acuerdos';
-import { EFECTO, nivelConvenio, nivelGimnasio } from './convenios';
+import { EFECTO, ICH, nivelConvenio, nivelGimnasio } from './convenios';
 import { afterUserMatch, closeCareerSeason, generarPropuesta, makeObjective, newCareer, startCareerSeason } from './career';
 import type {
   Club, Comp, DivId, Fixture, GameState, MatchResult, Player, Pos, SeasonRecord, StandingRow, Tactics,
@@ -1530,6 +1530,8 @@ export function migrate(g: GameState): GameState {
   }
   // Luca: los pilares son izquierdos o derechos (no cambia nada si ya tienen lado).
   if (ponerLados(g)) addNews(g, '💪 Pilares izquierdos y derechos', 'Cada pilar ahora tiene su lado: el izquierdo usa la 1 y el derecho la 3. Del otro lado rinden menos. Algunos juegan de los dos lados y valen más. Además, los pilares se cansan más que el resto: conviene cambiarlos en el segundo tiempo.');
+  // Luca: la constructora del club es ICH (los convenios firmados antes de la 117 tenían otro nombre).
+  for (const x of [...(g.clubs[g.userClubId].convenios ?? []), ...(g.acuerdos?.ofertas ?? []).map((o) => o.convenio)]) if (x?.tipo === 'constructora') x.nombre = ICH;
   // Presupuesto anual: las partidas viejas arman el presupuesto de lo que queda de la temporada.
   saldarGastos(g);
   g.clubs[g.userClubId].hinchada ??= HINCHADA_INICIAL;

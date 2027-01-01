@@ -1,6 +1,6 @@
 // Más de un sponsor y convenios (Luca): cuanto mejor anda el equipo, más empresas se acercan, y no todo es plata.
-import { INST, INST_ESTADIO, costoDiv, fechasRestantes, nivelInst, saldarGastos, SPONSOR_NOMBRES, baseSponsor } from './club';
-import { EFECTO, nivelConvenio } from './convenios';
+import { INST, INST_ESTADIO, costoDiv, fechasObra, fechasRestantes, nivelInst, saldarGastos, SPONSOR_NOMBRES, baseSponsor } from './club';
+import { EFECTO, ICH, ICH_SPONSOR, ichSponsor, nivelConvenio } from './convenios';
 import { isDerby } from './extras';
 import { addNews } from './game';
 import { logMoney } from './market';
@@ -50,10 +50,12 @@ const lugarLibre = (c: Club) => LUGARES.find((l) => !c.sponsorsChicos?.some((s) 
 const cientos = (x: number) => Math.round(x / 100_000) * 100_000;
 
 /** Regalos de los sponsors chicos: menos plata, pero suman otra cosa. */
-function regalo(c: Club, rng: Rng, conSalud: boolean): NonNullable<SponsorChico['extra']> {
+function regalo(c: Club, rng: Rng, conSalud: boolean, conICH: boolean): NonNullable<SponsorChico['extra']> {
   const socios = Math.round((c.socios * 0.04) / 10) * 10;
   return rng.pick<NonNullable<SponsorChico['extra']>>([
     ...(conSalud ? [{ tipo: 'salud' as const, texto: TEXTO_SALUD }] : []),
+    // Dos veces en la lista: ICH se ofrece más seguido que los demás.
+    ...(conICH ? Array.from({ length: 2 }, () => ({ tipo: 'obras' as const, texto: `Es la constructora del club: las obras te salen ${Math.round(ICH_SPONSOR.chico * 100)}% menos y tardan una fecha menos.` })) : []),
     { tipo: 'trabajo', monto: 3, texto: 'Da 3 puestos de trabajo para ofrecerles a los jugadores.' },
     { tipo: 'ropa', monto: 6, texto: 'Ropa y botines nuevos para todo el plantel: la moral sube 6.' },
     { tipo: 'hinchada', monto: 8, texto: 'Regala banderas y entradas: la hinchada sube 8.' },
@@ -71,8 +73,8 @@ function ofertasSponsor(g: GameState, rng: Rng, renueva?: string): OfertaAcuerdo
   const usados = new Set([c.sponsor?.nombre, ...(c.sponsorsChicos ?? []).map((s) => s.nombre), ...g.sponsorOfertas.map((s) => s.nombre)]);
   const [a, b] = rng.shuffle(SPONSOR_NOMBRES.filter((n) => !usados.has(n)));
   const tieneSalud = c.sponsor?.extra?.tipo === 'salud' || !!c.sponsorsChicos?.some((s) => s.extra?.tipo === 'salud') || g.sponsorOfertas.some((s) => s.extra?.tipo === 'salud');
-  const extra = renueva ? { tipo: 'salud' as const, texto: TEXTO_SALUD } : regalo(c, rng, !tieneSalud);
-  const nombre = renueva ?? (extra.tipo === 'salud' ? nombreObraSocial(rng) : b);
+  const extra = renueva ? { tipo: 'salud' as const, texto: TEXTO_SALUD } : regalo(c, rng, !tieneSalud, !ichSponsor(c) && !usados.has(ICH));
+  const nombre = renueva ?? (extra.tipo === 'salud' ? nombreObraSocial(rng) : extra.tipo === 'obras' ? ICH : b);
   return [
     { sponsor: { nombre: a, lugar: l.id, fijo: plata(1 + rng.next() * 0.1) } },
     { sponsor: { nombre, lugar: l.id, fijo: plata(0.55), extra }, renueva: !!renueva },
@@ -99,7 +101,7 @@ export const CONVENIOS: Record<ConvenioTipo, { icono: string; nombre: string; em
     efecto: (n) => `Es como tener ${n} ${n === 1 ? 'nivel' : 'niveles'} más de gimnasio: mejoran el físico más rápido, recuperan más energía y se lesionan menos entrenando.`,
   },
   constructora: {
-    icono: '🏗️', nombre: 'Constructora', empresas: ['Constructora Cimiento Sur', 'Hormigones El Tala', 'Obras Tres Arroyos'],
+    icono: '🏗️', nombre: 'Constructora', empresas: [ICH],
     efecto: (n) => `Las obras te salen ${pct(EFECTO.obraDescuento[n])} menos${EFECTO.obraFechas[n] ? ` y tardan ${EFECTO.obraFechas[n]} ${EFECTO.obraFechas[n] === 1 ? 'fecha' : 'fechas'} menos` : ''}.`,
   },
   universidad: {
@@ -278,7 +280,8 @@ export function firmarAcuerdo(g: GameState, id: string): string {
     if (o.obra) {
       const k = obraPosible(c, EFECTO.obraGratis[x.nivel], new Rng(g.rng || 1), o.obra);
       if (k) {
-        c.obras.push({ tipo: k, fechas: INST[k].fechas, total: INST[k].fechas });
+        const fechas = fechasObra(c, k);
+        c.obras.push({ tipo: k, fechas, total: fechas });
         msg += ` Arrancó la obra de ${INST[k].nombre.toLowerCase()}, y la pagan ellos.`;
       }
     }
