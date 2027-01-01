@@ -1,4 +1,5 @@
 import { addClub, createGame, makeLeagueFixtures, TODOS_LOS_CLUBES } from '../src/engine/game';
+import { sumarAmigos } from '../src/engine/amigos';
 import { drawCup } from '../src/engine/cup';
 import { Rng } from '../src/engine/rng';
 import type { GameState } from '../src/engine/types';
@@ -12,10 +13,12 @@ const copia = (g: GameState): GameState => JSON.parse(JSON.stringify(g));
 export function partidaConByC(seed: number, idx: number): GameState {
   const g = createGame({ seed, manager: 'Luca', modo: 'libre' });
   const rng = new Rng(seed);
+  // En esas partidas los amigos jugaban en Camet y en Galera.
   TODOS_LOS_CLUBES.forEach((s, i) => {
     if (!g.clubs[`c${i}`]) addClub(g, rng, `c${i}`, s, s.division === 'B' ? 58 + (i % 9) : 48 + (i % 9));
   });
   for (const c of Object.values(g.clubs)) if (c.codigo === 'LAG' || c.codigo === 'MIS') c.division = 'B';
+  sumarAmigos(g);
   g.userClubId = `c${idx}`;
   delete g.m19;
   delete g.directiva;

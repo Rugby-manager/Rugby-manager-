@@ -1,6 +1,6 @@
 // Guarda el juego en el teléfono para que abra sin internet.
 // Primero intenta bajar la versión nueva; si no hay conexión, usa la guardada.
-const CACHE = 'rugby-manager-v94';
+const CACHE = 'rugby-manager-v95';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icons/rmls-180.png', './icons/rmls-192.png', './icons/rmls-512.png'];
 
 self.addEventListener('install', (e) => {
