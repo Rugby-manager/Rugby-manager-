@@ -35,7 +35,7 @@ describe('el club como negocio', () => {
   });
 
   it('un empleado nuevo se paga de una por las fechas que quedan', () => {
-    const g = createGame({ seed: 34, modo: 'libre' });
+    const g = createGame({ seed: 34, modo: 'libre', userClubIndex: 55 });
     playRound(g);
     const [mejor] = candidatosStaff(g, 'medico');
     contratarStaff(g, 'medico', mejor);

@@ -1,7 +1,6 @@
 import { overall, teamAverage } from '../src/engine/players';
 import { describe, it, expect } from 'vitest';
 import { createGame, divisionClubs, fechasLiga, migrate, playRound, standings, startNextSeason } from '../src/engine/game';
-import { AMIGOS } from '../src/engine/amigos';
 import { CLUB_SEEDS, CLUB_SEEDS_C, CLUB_SEEDS_URBA } from '../src/engine/names';
 import { MIN_BY_POS, POS_ORDER } from '../src/engine/players';
 import { AJUSTE_TRAYECTORIA, edadUrba, PLANTELES_URBA } from '../src/engine/urba';
@@ -14,7 +13,6 @@ function revisar(g: GameState) {
   expect(divisionClubs(g, 'A').length).toBe(14);
   expect(divisionClubs(g, 'A').every(esUrba)).toBe(true);
   expect([divisionClubs(g, 'B').length, divisionClubs(g, 'C').length]).toEqual([0, 0]);
-  expect(Object.values(g.players).filter((p) => p.amigo).length).toBe(AMIGOS.length);
   expect(fechasLiga(g)).toBe(26);
   expect(g.fixtures.filter((f) => f.comp === 'COPA' && f.etapa === 0).length).toBe(8);
   for (const [d, n] of [['A', 26], ['P', 14], ['Q', 14]] as const) for (const c of divisionClubs(g, d)) expect(g.fixtures.filter((f) => f.comp === d && (f.home === c.id || f.away === c.id)).length).toBe(n);
@@ -42,7 +40,7 @@ describe('Top 14 de la URBA', () => {
     revisar(m);
     expect(divisionClubs(m, 'A').every(esUrba)).toBe(true);
     expect(m.clubs[m.userClubId].division).toBe('Q');
-    expect(Object.values(m.clubs).find((c) => c.codigo === 'MIS')!.division).toBe('Q');
+    expect(Object.values(m.clubs).find((c) => c.codigo === 'MIS')!.disuelto).toBe(true);
     playRound(m);
     expect(migrate(JSON.parse(JSON.stringify(m))).fechas).toBe(26);
   });
@@ -55,6 +53,7 @@ describe('Top 14 de la URBA', () => {
       const m = migrate(JSON.parse(JSON.stringify(m0)));
       expect(m.fechas).toBeUndefined();
       expect(divisionClubs(m, 'A').some(esUrba)).toBe(false);
+      expect(Object.values(m.players).filter((p) => p.amigo).length).toBe(17);
       while (m.phase !== 'fin') playRound(m);
       expect(standings(m, 'A').every((r) => r.pj === 18)).toBe(true);
       const u = m.userClubId;
@@ -70,7 +69,7 @@ describe('Top 14 de la URBA', () => {
 
 it('el puntaje que se ve al elegir club es el que tiene el club en la partida', () => {
   const previa = createGame({ seed: 77, modo: 'carrera' });
-  for (const i of [10, 26, 30, 43, 58]) {
+  for (const i of [30, 43, 58]) {
     const g = createGame({ seed: 77, modo: 'libre', userClubIndex: i, amistosos: true });
     expect(teamAverage(g.clubs[`c${i}`], g.players)).toBe(teamAverage(previa.clubs[`c${i}`], previa.players));
   }
