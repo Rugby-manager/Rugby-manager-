@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useGame } from './App';
+import { ClubDibujo } from './ClubDibujo';
 import {
   INST, INST_CONTACTOS, INST_ESTADIO, VIEJOS, ingresoViejos, nivelInst, STAFF, STAFF_ORDER, asistencia, build, canBuild, fechasObra, candidatosStaff, capacidad, contratarStaff, cuotaSocio,
   costoDiv, despedirStaff, fechasRestantes, fechasPorJugar, staffSueldo, gastosFecha, nombreStaff, precioReferencia, staffEstrellas,
@@ -416,146 +417,14 @@ function Empleados() {
   );
 }
 
-/** Dibujo del club: crece con cada mejora (tribunas, gimnasio, campo, quincho y el lugar de los viejos). */
+/** Dibujo del club: crece con cada mejora. */
 function StadiumView({ c }: { c: Club }) {
-  const t = c.inst.tribunas;
-  const gym = c.inst.gimnasio;
-  const campo = c.inst.campo;
-  const q = c.inst.quincho;
-  const casa = nivelInst(c, 'casa');
-  const v = nivelInst(c, 'viejos');
-  const ofi = nivelInst(c, 'bolsa') + nivelInst(c, 'convenio') + nivelInst(c, 'marcas');
-  const obra = new Set(c.obras.map((o) => o.tipo));
-  const [c1, c2] = c.colores;
-  // Tribuna de enfrente: una fila de gradas por nivel (hasta 8).
-  const filas = Math.max(1, t + 1);
-  const grada = (y0: number, n: number, x: number, w: number, flip = false) =>
-    Array.from({ length: n }, (_, i) => {
-      const y = flip ? y0 + i * 6 : y0 - i * 6;
-      return <rect key={i} x={x + i * 2} y={y} width={w - i * 4} height={5} fill={i % 2 ? c1 : c2} stroke="#000" strokeWidth={0.6} />;
-    });
   return (
     <section className="card stack">
       <h3>Tu club</h3>
-      <svg viewBox={`0 0 320 ${v ? 256 : 210}`} className="stadium" role="img" aria-label={`Estadio con ${t} ampliaciones de tribuna, gimnasio nivel ${gym}, campo nivel ${campo}, quincho nivel ${q}, casa del club nivel ${casa} y lugar de los viejos nivel ${v}`}>
-        <rect x="0" y="0" width="320" height="210" fill="#8ec5ff" />
-        <rect x="0" y="120" width="320" height={v ? 136 : 90} fill="#5c9e3a" />
-        {/* tribuna de enfrente */}
-        {grada(112, filas, 40, 240)}
-        <rect x={40} y={112 - filas * 6 - 6} width={240} height={6} fill="#333" />
-        {t >= 4 && <rect x={36} y={112 - filas * 6 - 12} width={248} height={6} fill={c1} stroke="#000" strokeWidth={0.6} />}
-        {/* público */}
-        {Array.from({ length: Math.min(60, 8 + t * 7) }, (_, i) => (
-          <circle key={i} cx={46 + ((i * 37) % 228)} cy={110 - ((i * 13) % Math.max(6, filas * 6 - 2))} r={1.6} fill={i % 3 ? '#222' : c1} />
-        ))}
-        {/* cancha */}
-        <rect x="50" y="122" width="220" height="62" fill={campo >= 2 ? '#3f8f2e' : '#4f9a37'} stroke="#fff" strokeWidth={1.2} />
-        {campo >= 1 && Array.from({ length: 6 }, (_, i) => <rect key={i} x={50 + i * 36.6} y={122} width={18} height={62} fill="#fff" opacity={0.06} />)}
-        <line x1="160" y1="122" x2="160" y2="184" stroke="#fff" strokeWidth={1} />
-        <line x1="72" y1="122" x2="72" y2="184" stroke="#fff" strokeWidth={0.8} />
-        <line x1="248" y1="122" x2="248" y2="184" stroke="#fff" strokeWidth={0.8} />
-        {/* palos */}
-        {[56, 264].map((x) => (
-          <g key={x} stroke="#fff" strokeWidth={1.4}>
-            <line x1={x - 4} y1={150} x2={x - 4} y2={124} />
-            <line x1={x + 4} y1={150} x2={x + 4} y2={124} />
-            <line x1={x - 4} y1={142} x2={x + 4} y2={142} />
-          </g>
-        ))}
-        {/* luces del campo */}
-        {campo >= 3 &&
-          [20, 300].map((x) => (
-            <g key={x}>
-              <line x1={x} y1={120} x2={x} y2={40} stroke="#555" strokeWidth={2} />
-              <rect x={x - 7} y={34} width={14} height={7} fill="#fff7b0" stroke="#000" strokeWidth={0.6} />
-            </g>
-          ))}
-        {/* tribuna de este lado (desde nivel 2) */}
-        {t >= 2 && grada(190, Math.min(3, t - 1), 70, 180, true)}
-        {/* gimnasio */}
-        {gym > 0 && (
-          <g>
-            <rect x={6} y={190 - 10 - gym * 4} width={46} height={10 + gym * 4} fill="#d9d9e8" stroke="#000" strokeWidth={0.8} />
-            <rect x={6} y={186 - 10 - gym * 4} width={46} height={5} fill={c1} stroke="#000" strokeWidth={0.6} />
-            <text x={29} y={200} textAnchor="middle" fontSize="8" fill="#000">CRIMINAL</text>
-          </g>
-        )}
-        {/* quincho con parrilla */}
-        {q > 0 && (
-          <g>
-            <polygon points={`268,${178 - q * 3} 316,${178 - q * 3} 310,${168 - q * 3} 274,${168 - q * 3}`} fill="#8b4a2b" stroke="#000" strokeWidth={0.6} />
-            <rect x={272} y={178 - q * 3} width={40} height={12 + q * 3} fill="#e9c58c" stroke="#000" strokeWidth={0.8} />
-            <path d={`M300 ${166 - q * 3} q 3 -6 0 -12 q -3 -6 0 -12`} stroke="#bbb" strokeWidth={2} fill="none" opacity={0.8} />
-            <text x={292} y={200} textAnchor="middle" fontSize="8" fill="#000">QUINCHO</text>
-          </g>
-        )}
-        {/* casa del club: un piso por nivel */}
-        {casa > 0 && (
-          <g>
-            <rect x={6} y={158 - casa * 10} width={34} height={casa * 10} fill="#e8b48a" stroke="#000" strokeWidth={0.8} />
-            <polygon points={`3,${158 - casa * 10} 43,${158 - casa * 10} 23,${149 - casa * 10}`} fill="#a33d2a" stroke="#000" strokeWidth={0.6} />
-            {Array.from({ length: casa * 3 }, (_, i) => <rect key={i} x={10 + (i % 3) * 10} y={151 - Math.floor(i / 3) * 10} width={5} height={5} fill="#fff7b0" stroke="#000" strokeWidth={0.4} />)}
-            <text x={23} y={166} textAnchor="middle" fontSize="7" fill="#000">CASA</text>
-          </g>
-        )}
-        {v > 0 && <LugarViejos v={v} color={c1} />}
-        {/* oficinas: trabajo, facultad y marcas */}
-        {ofi > 0 && (
-          <g>
-            <rect x={280} y={142 - Math.min(ofi, 8) * 2} width={34} height={10 + Math.min(ofi, 8) * 2} fill="#cfe3f5" stroke="#000" strokeWidth={0.8} />
-            <rect x={280} y={138 - Math.min(ofi, 8) * 2} width={34} height={5} fill={c1} stroke="#000" strokeWidth={0.6} />
-            <text x={297} y={150} textAnchor="middle" fontSize="7" fill="#000">OFICINA</text>
-          </g>
-        )}
-        {/* obras en marcha */}
-        {[...obra].map((k, i) => (
-          <g key={k} transform={`translate(${130 + i * 40}, 8)`}>
-            <rect width="34" height="12" fill="#ffcc1a" stroke="#000" strokeWidth={0.8} />
-            <text x="17" y="9" textAnchor="middle" fontSize="7" fill="#000">EN OBRA</text>
-          </g>
-        ))}
-      </svg>
-      <p className="small muted" style={{ margin: 0 }}>Cada mejora se ve acá: más gradas y gente, gimnasio, luces y césped en la cancha, el quincho, el lugar de los viejos, la casa del club y la oficina.</p>
+      <div className="club-dibujo"><ClubDibujo c={c} /></div>
+      <p className="small muted" style={{ margin: 0 }}>Cada obra que termines aparece acá. Los puntos marcan el nivel, y los terrenos con línea punteada están libres para construir.</p>
     </section>
-  );
-}
-
-/** El lugar de los viejos, abajo de la cancha: tinglado, buffet, cantina o living. */
-function LugarViejos({ v, color }: { v: number; color: string }) {
-  const pared = ['', '', '#e9d3a8', '#b5654a', '#f1ead8'][v];
-  return (
-    <g stroke="#000" strokeWidth={0.8}>
-      {v === 1 ? (
-        <>
-          {[104, 160, 214].map((x) => <rect key={x} x={x} y={222} width={3} height={20} fill="#7a5230" />)}
-          <polygon points="96,222 224,222 216,214 104,214" fill="#9aa3ab" />
-          {[114, 170].map((x) => (
-            <g key={x}>
-              <rect x={x} y={233} width={36} height={3} fill="#a9713f" />
-              <rect x={x + 3} y={236} width={3} height={6} fill="#7a5230" />
-              <rect x={x + 30} y={236} width={3} height={6} fill="#7a5230" />
-            </g>
-          ))}
-        </>
-      ) : (
-        <>
-          {/* chimenea con humo: salamandra, hogar */}
-          <rect x={196} y={206} width={v === 2 ? 4 : 10} height={14} fill={v === 2 ? '#333' : '#8a3f2c'} />
-          <path d="M200 205 q 4 -4 0 -7 q -4 -3 0 -7" stroke="#eee" strokeWidth={2} fill="none" opacity={0.8} />
-          <rect x={100} y={220} width={120} height={22} fill={pared} />
-          <polygon points="94,221 226,221 216,211 104,211" fill={v === 4 ? '#37474f' : '#8b4a2b'} />
-          {[108, 128, 178, 198].map((x) => <rect key={x} x={x} y={225} width={13} height={9} fill="#ffe28a" />)}
-          <rect x={153} y={225} width={14} height={17} fill={color} />
-          {v === 4 && [70, 84, 228, 242].map((x) => (
-            <g key={x}>
-              <rect x={x} y={230} width={11} height={8} rx={2} fill="#7b3f1d" />
-              <rect x={x - 1} y={235} width={13} height={6} rx={2} fill="#96502a" />
-            </g>
-          ))}
-        </>
-      )}
-      <text x={160} y={251} textAnchor="middle" fontSize="8" fill="#000" stroke="none">LOS VIEJOS</text>
-    </g>
   );
 }
 
