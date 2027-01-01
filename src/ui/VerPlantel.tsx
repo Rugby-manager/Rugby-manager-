@@ -19,11 +19,11 @@ const ORDEN: Record<Col, (a: Player, b: Player) => number> = {
   media: (a, b) => overall(a) - overall(b),
 };
 
-/** El plantel de un club antes de empezar la partida. `g` es la partida tal como va a arrancar con ese club. */
-export function VerPlantel({ g, onElegir, onClose }: { g: GameState; onElegir: () => void; onClose: () => void }) {
+/** El plantel de un club antes de firmar con él: al empezar la partida (`g` ya armada con ese club) o cuando te llega una oferta (`clubId`). */
+export function VerPlantel({ g, clubId = g.userClubId, onElegir, onClose }: { g: GameState; clubId?: string; onElegir?: () => void; onClose: () => void }) {
   const [sort, setSort] = useState<{ col: Col; dir: 1 | -1 }>({ col: 'pos', dir: 1 });
   const [open, setOpen] = useState<string | null>(null);
-  const club = g.clubs[g.userClubId];
+  const club = g.clubs[clubId];
   const ps = club.plantel.map((id) => g.players[id]);
   const xv = new Map(club.xv.map((id, i) => [id, i + 1]));
   const banco = new Map(bancoEfectivo(club, g.players, club.xv).map((l, i) => [l.id, 16 + i]));
@@ -80,8 +80,14 @@ export function VerPlantel({ g, onElegir, onClose }: { g: GameState; onElegir: (
           <p className="small muted" style={{ marginTop: 8 }}>Tocá a un jugador para ver su ficha, o el título de una columna para ordenar. Med: media.</p>
         </section>
         <div className="verplantel-pie">
-          <button className="btn" onClick={onClose}>Ver otro</button>
-          <button className="btn primary" onClick={onElegir}>Elegir este club</button>
+          {onElegir ? (
+            <>
+              <button className="btn" onClick={onClose}>Ver otro</button>
+              <button className="btn primary" onClick={onElegir}>Elegir este club</button>
+            </>
+          ) : (
+            <button className="btn primary" style={{ gridColumn: '1 / -1' }} onClick={onClose}>Volver a la oferta</button>
+          )}
         </div>
       </Sheet>
       {open && <PlayerSheet g={g} p={g.players[open]} soloVer onClose={() => setOpen(null)} />}
