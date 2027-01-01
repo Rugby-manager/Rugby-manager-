@@ -238,6 +238,7 @@ export interface Tactics {
 export type Patron = 'lisa' | 'rayas' | 'aros' | 'banda' | 'mitades' | 'cuartos' | 'cuadros' | 'franjas';
 
 export type MerchKey = 'camiseta' | 'buzo' | 'gorra' | 'mate';
+export type MarcaRopa = 'revoked' | 'sanmartin' | 'pajaritos' | 'tiras' | 'rayo';
 export type MerchPrecio = 'barato' | 'normal' | 'caro';
 
 export interface Club {
@@ -300,6 +301,8 @@ export interface Club {
   hinchada?: number;
   /** Prestigio del club, 0 a 100 (sin esto, 50). Leer con prestigioClub(). */
   prestigio?: number;
+  /** Marca que viste al club esta temporada. Leer con marcaDe(). */
+  marcaRopa?: { temporada: number; id: MarcaRopa };
   /** La tienda del club (sin esto, todavía no vendió nada). Leer con merchDe(). */
   merch?: {
     stock: Partial<Record<MerchKey, number>>;

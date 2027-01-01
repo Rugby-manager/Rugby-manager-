@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { createGame, playRound, startNextSeason } from '../src/engine/game';
-import { MERCH, MERCH_ORDER, TIENDAS, animo, cuentaMerch, mejorarTienda, pedido, pedir, ponerPrecio, rematarCamisetas, stockDe, venderMerch, ventaEstimada } from '../src/engine/merch';
+import { MARCAS, MERCH, MERCH_ORDER, TIENDAS, animo, cuentaMerch, marcaDe, marcaPorPrestigio, mejorarTienda, pedido, pedir, ponerPrecio, rematarCamisetas, renovarMarca, stockDe, venderMerch, ventaEstimada } from '../src/engine/merch';
 import { Rng } from '../src/engine/rng';
 import type { GameState } from '../src/engine/types';
 
@@ -80,11 +80,29 @@ describe('merchandising', () => {
     expect(rematarCamisetas(g)).toBeNull();
   });
 
+  it('la marca depende del prestigio, dura toda la temporada y una mejor vende más', () => {
+    expect([0, 34, 35, 50, 60, 90].map((p) => marcaPorPrestigio(p).nombre)).toEqual(['Revoked', 'Revoked', 'San Martin', 'Los Pajaritos', 'Las Tres Tiras', 'El Rayo']);
+    for (let i = 1; i < MARCAS.length; i++) expect(MARCAS[i].ventas).toBeGreaterThan(MARCAS[i - 1].ventas);
+    const g = nueva();
+    const c = user(g);
+    playRound(g);
+    expect(marcaDe(g, c).id).toBe('pajaritos');
+    c.prestigio = 85;
+    expect(marcaDe(g, c).id).toBe('pajaritos');
+    g.temporada++;
+    expect(renovarMarca(g)).toContain('El Rayo reemplaza a Los Pajaritos');
+    expect(renovarMarca(g)).toBeNull();
+    c.prestigio = 10;
+    g.temporada++;
+    expect(renovarMarca(g)).toContain('Revoked');
+  });
+
   it('deja una ganancia razonable, más cuanto mejor te va', () => {
     const temporada = (codigo: string, tienda: number, h: number) => {
       const g = nueva(codigo, 11);
       const c = user(g);
       c.presupuesto = 200_000_000;
+      c.prestigio = h;
       for (let i = 0; i < tienda; i++) mejorarTienda(g);
       ponerPrecio(g, h > 80 ? 'caro' : 'normal');
       while (g.phase !== 'fin') {
@@ -106,7 +124,7 @@ describe('merchandising', () => {
     const pam = temporada(chico, 1, 60);
     expect(mal).toBeGreaterThan(1_000_000);
     expect(bien).toBeGreaterThan(mal * 1.8);
-    expect(bien).toBeLessThan(13_000_000);
+    expect(bien).toBeLessThan(14_500_000);
     expect(pam).toBeGreaterThan(400_000);
     expect(pam).toBeLessThan(4_000_000);
   });

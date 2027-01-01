@@ -40,7 +40,7 @@ import { presupuestoInicial, refreshFreeAgents, sponsor, taquilla, logMoney } fr
 import { ENERGIA_ENTRENO, FECHAS_RIVALES, planNuevo, rivalesEnAlza, trabajoRivales, trainAll } from './training';
 import { COPA_NOMBRE, CUP_ETAPA, advanceCup, drawCup, scoutYouth } from './cup';
 import { INTL_NOMBRE, INTL_PREMIO, avanzarIntl, elegirRivales, fixturesGrupo } from './internacional';
-import { rematarCamisetas, venderMerch } from './merch';
+import { rematarCamisetas, renovarMarca, venderMerch } from './merch';
 import { asistencia, cobrarTemporada, pasarAAmateur, initClubBusiness, saldarGastos, signSponsor, sponsorOffers, weeklyFinances } from './club';
 import { cobrarCuotasBanco } from './banco';
 import { acuerdosTrasPartido, iniciarAcuerdos, nuevaTemporadaAcuerdos, vencerGracia } from './acuerdos';
@@ -1072,8 +1072,10 @@ export function startNextSeason(g: GameState): string[] {
   cobrarTemporada(g);
   cobrarCuotasBanco(g);
   const remate = rematarCamisetas(g);
+  const marca = renovarMarca(g);
   g.rng = rng.s;
   addNews(g, `Arranca la temporada ${g.temporada}`, `${user.nombre} juega en ${DIV_NAME[user.division]}. ${informes.join(' ')}`);
+  if (marca) addNews(g, '👕 Cambia la marca de la ropa', marca);
   if (remate) addNews(g, '👕 Camiseta nueva', remate);
   if (cambioTop14) addNews(g, '🏉 Llega el Top 14 de la URBA', cambioTop14);
   if (cambioPampeano) addNews(g, '🌾 Llega el Regional Pampeano', cambioPampeano);

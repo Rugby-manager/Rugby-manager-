@@ -802,3 +802,9 @@ table.std.noche .badge { min-width: 1.55em; font-size: 0.98rem; }
 .situ-item.muchas .seg button { border-bottom: 2px solid #000; }
 .situ-item.muchas .seg button:nth-child(3n) { border-right: 0; }
 .situ-item.muchas .seg button:nth-child(n + 4) { border-bottom: 0; }
+
+/* Marcas de ropa del club */
+.marcas { display: flex; flex-direction: column; gap: 4px; }
+.marca { display: flex; align-items: center; gap: 10px; padding: 5px 8px; border: 2px solid transparent; border-radius: 3px; }
+.marca .grow { flex: 1; min-width: 0; }
+.marca.on { background: #ffe680; border-color: #000; }
