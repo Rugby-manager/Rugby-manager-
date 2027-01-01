@@ -1,6 +1,6 @@
 // Los sponsors del club (el principal y los chicos) y los convenios que dan mejoras en vez de plata.
 import { useGame } from './App';
-import { cambiarSponsor, pierdeSponsor, signSponsor } from '../engine/club';
+import { cambiarSponsor, pierdeSponsor, plataCambio, signSponsor } from '../engine/club';
 import {
   ABRE_CONVENIO, ABRE_SPONSOR, CONVENIOS, GRACIA_SALUD, LUGARES, estrellasInteres, firmarAcuerdo, interesEmpresas, lugaresConvenio, lugaresSponsor, nombreLugar, rechazarAcuerdos, textoConvenio,
 } from '../engine/acuerdos';
@@ -63,9 +63,9 @@ export function Sponsors() {
 
       {g.cambioSponsor && c.sponsor && (
         <section className="card stack">
-          <h3>🍔 {g.cambioSponsor.oferta.nombre} quiere tu camiseta</h3>
-          <div className="small" style={{ fontWeight: 700 }}>🎁 {g.cambioSponsor.oferta.extra!.texto}</div>
-          <p className="small muted" style={{ margin: 0 }}>Ocupan el lugar de {c.sponsor.nombre} hasta el final de la temporada. Lo que ya cobraste queda, pero ellos no ponen plata este año{pierdeSponsor(c) ? `, y perdés ${pierdeSponsor(c)}` : ''}.</p>
+          <h3>{g.cambioSponsor.oferta.grande ? '🏆' : '🍔'} {g.cambioSponsor.oferta.nombre} quiere tu camiseta</h3>
+          <div className="small" style={{ fontWeight: 700 }}>{g.cambioSponsor.oferta.grande ? 'Una de las empresas más grandes del país quiere al campeón del Top 14.' : `🎁 ${g.cambioSponsor.oferta.extra!.texto}`}</div>
+          <p className="small muted" style={{ margin: 0 }}>Ocupan el lugar de {c.sponsor.nombre} hasta el final de la temporada. Lo que ya cobraste queda, {g.cambioSponsor.oferta.grande ? `y ellos ponen ${formatMoney(plataCambio(c, g.cambioSponsor.oferta))} más` : 'pero ellos no ponen plata este año'}{pierdeSponsor(c) ? `, y perdés ${pierdeSponsor(c)}` : ''}.</p>
           <button className="btn primary block" onClick={() => run(() => cambiarSponsor(g))}>Firmar con {g.cambioSponsor.oferta.nombre}</button>
           <button className="btn block small" onClick={() => run(() => (delete g.cambioSponsor, `Seguís con ${c.sponsor!.nombre}.`))}>Seguir con {c.sponsor.nombre}</button>
         </section>
@@ -78,6 +78,7 @@ export function Sponsors() {
           {g.sponsorOfertas.map((s, i) => (
             <div key={s.nombre} className="offer">
               <div className="grow">
+                {s.grande && <div className="label">🏆 Vienen por el campeón</div>}
                 <b>{s.nombre}</b>
                 <div className="small">{formatMoney(s.fijo)} al firmar{s.porVictoria ? ` + ${formatMoney(s.porVictoria)} por victoria` : ''}</div>
                 {s.extra && <div className="small" style={{ fontWeight: 700 }}>🎁 {s.extra.texto}</div>}

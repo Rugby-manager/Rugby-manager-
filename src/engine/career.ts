@@ -2,7 +2,7 @@ import { isDerby } from './extras';
 import { artDiv, bajo, categoria, esRegional, fechaTorneo, hayRegional, subio } from './regional';
 import { Rng, clamp } from './rng';
 import { dejarAcuerdos, iniciarAcuerdos } from './acuerdos';
-import { saldarGastos, sponsorOffers } from './club';
+import { saldarGastos, sponsorOffers, sumarGrandes } from './club';
 import { tercerPendiente } from './tercer';
 import { DIV_NAME, addNews, divisionClubs, isLeague, matchWinner, tablaDe } from './game';
 import type { Club, DivId, Fixture, GameState, SeasonRecord } from './types';
@@ -407,6 +407,7 @@ export function switchClub(g: GameState, clubId: string) {
   if (!nuevo.sponsor) {
     const rng = new Rng(g.rng);
     g.sponsorOfertas = sponsorOffers(nuevo.reputacion, rng, nuevo);
+    sumarGrandes(g, nuevo, new Rng((g.rng ^ 0x14141414) >>> 0 || 14));
     g.rng = rng.s;
   } else g.sponsorOfertas = [];
   iniciarAcuerdos(g, new Rng((g.rng ^ 0xacae0000) >>> 0 || 9));
