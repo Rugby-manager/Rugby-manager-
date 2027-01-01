@@ -5,6 +5,7 @@ import { createGame, DIV_NAME, DIVS, TODOS_LOS_CLUBES as CLUB_SEEDS } from '../e
 import { firstOffers } from '../engine/career';
 import type { DivId, GameState } from '../engine/types';
 import { AYUDAS, type AyudaInicial } from '../engine/ayuda';
+import { ElegirLeyenda } from './Leyendas';
 import { deleteGame, listSaves, loadGame, newSaveId, parseBackup, saveGame, storageOk, type SaveMeta } from '../store/saves';
 import { teamAverage } from '../engine/players';
 import { CloudBadge, Jersey, Ovr } from './common';
@@ -157,13 +158,15 @@ function NewGame({ onCancel, onOpen }: { onCancel: () => void; onOpen: (g: GameS
   const [club, setClub] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [ayuda, setAyuda] = useState<AyudaInicial>('nada');
+  // null = que llegue una sorpresa al puesto más flojo.
+  const [leyenda, setLeyenda] = useState<string | null>(null);
   const [seed] = useState(() => Math.floor(Math.random() * 2 ** 31));
   const preview = useMemo(() => createGame({ seed, modo: 'carrera' }), [seed]);
   const offers = useMemo(() => firstOffers(preview).map((id) => Number(id.slice(1))), [preview]);
   // Los planteles salen de la misma semilla que la partida, así que el puntaje es el que va a tener el club.
   const medias = useMemo(() => CLUB_SEEDS.map((_, i) => (preview.clubs[`c${i}`] ? Math.round(teamAverage(preview.clubs[`c${i}`], preview.players)) : 0)), [preview]);
   const porMedia = (ids: number[]) => [...ids].sort((a, b) => medias[b] - medias[a]);
-  const crear = (i: number) => createGame({ seed, userClubIndex: i, manager: limpiarNombre(name), modo, amistosos: true, ayuda: ayuda === 'paciencia' && modo !== 'carrera' ? 'nada' : ayuda });
+  const crear = (i: number) => createGame({ seed, userClubIndex: i, manager: limpiarNombre(name), modo, amistosos: true, ayuda: ayuda === 'paciencia' && modo !== 'carrera' ? 'nada' : ayuda, leyenda: leyenda ?? undefined });
   // Al tocar un club se arma la partida de verdad con ese club: los jugadores que se ven son los que le tocan.
   const [viendo, setViendo] = useState<{ i: number; g: GameState } | null>(null);
   const boton = (i: number) => {
@@ -229,6 +232,7 @@ function NewGame({ onCancel, onOpen }: { onCancel: () => void; onOpen: (g: GameS
             </button>
           ))}
         </div>
+        {ayuda === 'estrella' && <ElegirLeyenda value={leyenda} onChange={setLeyenda} />}
       </div>
       <button
         className="btn primary block"
