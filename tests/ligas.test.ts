@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { createGame, divisionClubs, migrate, playRound, startNextSeason, startUserMatch, SAVE_VERSION } from '../src/engine/game';
+import { createGame, TODOS_LOS_CLUBES, divisionClubs, migrate, playRound, startNextSeason, startUserMatch, SAVE_VERSION } from '../src/engine/game';
 import { AMIGOS } from '../src/engine/amigos';
+import { buyPlayer, canBuy } from '../src/engine/market';
+import { generateOffers } from '../src/engine/offers';
 import { loanOut } from '../src/engine/loans';
 import { Rng } from '../src/engine/rng';
 import { partidaConByC } from './vieja';
@@ -28,20 +30,58 @@ function sana(g: GameState) {
   expect(Object.values(g.players).filter((p) => p.amigo).length).toBe(AMIGOS.length);
 }
 
+describe('la URBA contrata jugadores del Pampeano', () => {
+  it('entre clubes de la computadora pasa varias veces por temporada, y deja los planteles sanos', () => {
+    let pases = 0;
+    for (const seed of [1, 2, 3]) {
+      const g = createGame({ seed, userClubIndex: 2 });
+      const de: Record<string, string> = {};
+      for (const p of Object.values(g.players)) if (p.clubId) de[p.id] = g.clubs[p.clubId].division;
+      while (g.phase !== 'fin') playRound(g);
+      pases += Object.values(g.players).filter((p) => p.clubId && p.clubId !== g.userClubId && 'PQ'.includes(de[p.id] ?? '-') && g.clubs[p.clubId].division === 'A').length;
+      expect(Object.values(g.players).some((p) => p.clubId && p.clubId !== g.userClubId && de[p.id] === 'A' && 'PQ'.includes(g.clubs[p.clubId].division))).toBe(false);
+      sana(g);
+    }
+    console.log('pases del Pampeano al Top 14 por temporada', pases / 3);
+    expect(pases).toBeGreaterThanOrEqual(4);
+  });
+  it('si dirigís en el Top 14 podés comprar en el Pampeano, y si dirigís en el Pampeano te ofertan del Top 14', () => {
+    const g = createGame({ seed: 4, userClubIndex: 2 });
+    expect(g.clubs[g.userClubId].division).toBe('A');
+    g.clubs[g.userClubId].presupuesto = 2e8;
+    const de = Object.values(g.players).filter((p) => p.clubId && 'PQ'.includes(g.clubs[p.clubId].division));
+    const ok = de.filter((p) => canBuy(g, p.id).ok);
+    console.log('del Pampeano que aceptan ir', ok.length, 'de', de.length);
+    expect(ok.length).toBeGreaterThan(de.length / 4);
+    buyPlayer(g, ok[0].id);
+    expect(g.players[ok[0].id].clubId).toBe(g.userClubId);
+    sana(g);
+    const v = createGame({ seed: 4, userClubIndex: 2 });
+    v.userClubId = divisionClubs(v, 'P')[0].id;
+    const de2: Record<string, number> = {};
+    for (let i = 0; i < 150; i++) {
+      for (const o of generateOffers(v, new Rng(i))) if (!o.exterior && !o.prestamo) de2[v.clubs[o.clubId].division] = (de2[v.clubs[o.clubId].division] ?? 0) + 1;
+      v.ofertas = [];
+    }
+    console.log('ofertas a un club del Pampeano A por división', de2);
+    expect(de2.A).toBeGreaterThan(5);
+  });
+});
+
 describe('se van la Primera B y la C', () => {
-  it('temporada sin empezar: Galera RC pasa al Pampeano A en el momento, con su plantel y su plata', () => {
+  it('temporada sin empezar: Galera RC pasa al Pampeano B en el momento, con su plantel y su plata', () => {
     const v = partidaConByC(5, 26);
     const antes = copia(v);
     const m = migrate(v);
     const u = m.userClubId;
     expect(m.version).toBe(SAVE_VERSION);
-    expect(cant(m)).toEqual([14, 0, 0, 10, 8]);
-    expect([m.clubs[u].nombre, m.clubs[u].division]).toEqual(['Galera RC', 'P']);
+    expect(cant(m)).toEqual([14, 0, 0, 8, 10]);
+    expect([m.clubs[u].nombre, m.clubs[u].division]).toEqual(['Galera RC', 'Q']);
     expect([...m.clubs[u].plantel].sort()).toEqual([...antes.clubs[u].plantel].sort());
-    expect(Object.values(m.clubs).find((c) => c.codigo === 'LAG')!.division).toBe('P');
+    expect(Object.values(m.clubs).find((c) => c.codigo === 'LAG')!.division).toBe('Q');
     sana(m);
     playRound(m);
-    expect(cant(migrate(copia(m)))).toEqual([14, 0, 0, 10, 8]);
+    expect(cant(migrate(copia(m)))).toEqual([14, 0, 0, 8, 10]);
   });
 
   it('temporada en marcha: termina como arrancó y el cambio llega con la siguiente, también con préstamos', () => {
@@ -58,7 +98,7 @@ describe('se van la Primera B y la C', () => {
     expect([m.history[0].campeonB, m.history[0].campeonC].every(Boolean)).toBe(true);
     startNextSeason(m);
     // Mataderos es un club inventado, pero es el tuyo: sigue, con un rival para que sean pares.
-    expect(cant(m)).toEqual([14, 0, 0, 12, 8]);
+    expect(cant(m)).toEqual([14, 0, 0, 10, 10]);
     expect(m.clubs.c11.division).toBe('P');
     if (m.players[mio]) expect(m.players[mio].clubId).toBe('c11');
     sana(m);
@@ -66,14 +106,14 @@ describe('se van la Primera B y la C', () => {
     expect(m.clubs[m.history[0].campeonC!].nombre).toBeTruthy();
     while (m.phase !== 'fin') playRound(m);
     startNextSeason(m);
-    expect(cant(m)).toEqual([14, 0, 0, 12, 8]);
+    expect(cant(m)).toEqual([14, 0, 0, 10, 10]);
     sana(m);
   }, 60_000);
 
   it('si dirigís a un campeón, jugás la Final de Campeones en cancha neutral y cobrás aparte', () => {
-    const g = createGame({ seed: 9, userClubIndex: 26, modo: 'libre' });
+    const g = createGame({ seed: 9, userClubIndex: TODOS_LOS_CLUBES.findIndex((c) => c.codigo === 'P-MDP'), modo: 'libre' });
     while (g.round <= 28) {
-      // Se fuerza que Galera gane la final del Pampeano.
+      // Se fuerza que tu club juegue la final del Pampeano.
       playRound(g);
       if (g.round === 28) {
         const f = g.fixtures.find((x) => x.comp === 'PFINAL')!;
