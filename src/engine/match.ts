@@ -1101,7 +1101,8 @@ export class LiveMatch {
         va(s, 'scrum', true);
         cuenta(true, s, `Salida larga de ${k}, ¡se le cae a ${nm(this.pickBy(o, { FUL: 2, WIN: 2, TER: 1 }))}! Scrum para ${S} en las 22 de ${O}.`);
       } else {
-        va(o, 'ruck', false, rng.chance(0.55));
+        // La mitad de las veces la devuelven con el pie y la pelota queda para cualquiera.
+        if (rng.chance(0.5)) va(o, 'ruck', false, rng.chance(0.6));
         cuenta(null, s, `Salida larga de ${k}. ${O} la recibe y arma su juego tranquilo.`);
       }
     }
@@ -1515,7 +1516,9 @@ export class LiveMatch {
       'scrum-rapida': 'Scrum rápido y pelota limpia para los backs, como estaba preparado.',
       'scrum-empujar': 'El scrum empujó y dejó la pelota servida.',
     };
-    const extra = this.jugada && JUGADA_TXT[this.jugada] ? ` ${JUGADA_TXT[this.jugada]}` : '';
+    // Un try de maul no cuenta que la abrieron.
+    const coincide = metodo !== 'maul' || !['line-abrir', 'line-fondo', 'line-jugada'].includes(this.jugada ?? '');
+    const extra = coincide && this.jugada && JUGADA_TXT[this.jugada] ? ` ${JUGADA_TXT[this.jugada]}` : '';
     this.jugada = null;
     this.push(min, 'try', att, `🏉 ¡TRY de ${att.club.nombre}! ${text}${extra} ${this.marcador()}.`, scorer ? { pid: scorer.id } : undefined);
     const kicker = this.bySlot(att, att.ratings.kickerSlot) ?? this.bySlot(att, 9);

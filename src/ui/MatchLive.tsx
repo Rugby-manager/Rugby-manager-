@@ -134,7 +134,7 @@ export function LiveMatchScreen({ live, fixture, report, onFinish, onDone }: { l
 
       {salio && !done && (
         <div className={`card salio ${salio.tono}`} role="status" key={salio.n}>
-          <div className="salio-tit">{salio.tono === 'bien' ? '¡Salió!' : salio.tono === 'mal' ? 'No salió' : 'Elegiste'} · {salio.que}</div>
+          <div className="salio-tit">{[salio.tono === 'bien' ? '¡Salió!' : salio.tono === 'mal' ? 'No salió' : salio.que.startsWith('Ellos') ? '' : 'Elegiste', salio.que].filter(Boolean).join(' · ')}</div>
           <p style={{ margin: 0 }}>{salio.texto}</p>
         </div>
       )}

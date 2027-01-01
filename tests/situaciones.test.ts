@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { createGame } from '../src/engine/game';
-import { LiveMatch, simulateMatch } from '../src/engine/match';
+import { LiveMatch, simulateMatch, type Pause } from '../src/engine/match';
 import { readyXV } from '../src/engine/players';
 import { Rng } from '../src/engine/rng';
 import { MOMENTOS, SITUACION, ZONAS, conIA, lineJuegoDe, opcionesPenal } from '../src/engine/situaciones';
@@ -221,7 +221,7 @@ describe('opciones por situación', () => {
       // Con una mala patada, lo que viene es el line de ellos cerca de tu ingoal.
       if (caso === 'mala' && !live.pause && live.t < 36) {
         live.step();
-        const q = live.pause as typeof live.pause;
+        const q = (live as { pause: Pause | null }).pause;
         if (q?.kind === 'situacion') expect(q).toMatchObject({ cerca: true, tipo: expect.stringMatching(/lineDef|maulDef/) });
       }
       return true;
