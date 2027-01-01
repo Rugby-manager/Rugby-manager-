@@ -5,7 +5,7 @@ import type { ClubSeed } from './names';
 import type { Fixture, GameState, MatchResult } from './types';
 
 export const INTL_NOMBRE = 'Copa Cruz del Sur';
-/** Se juega los miércoles, en semanas distintas de la Copa del Ñandubay. */
+/** Se juega los miércoles, en semanas distintas de la Copa Juan Manuel Durán. */
 export const INTL_ROUNDS = [2.5, 6.5, 10.5, 14.5];
 export const INTL_ETAPA = ['Grupo, fecha 1', 'Grupo, fecha 2', 'Grupo, fecha 3', 'Final'];
 export const INTL_CHIP = ['CS 1', 'CS 2', 'CS 3', 'CS Final'];
