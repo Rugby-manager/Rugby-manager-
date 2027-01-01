@@ -20,7 +20,7 @@ export const SCRUM_OPS: Opcion<JugadaScrum>[] = [
   { v: 'rapida', l: 'Sacar rápido', d: 'Pelota rápida para los backs. Ideal si su scrum es mejor: no les da tiempo a empujar.' },
   { v: 'penal', l: 'Forzar penal', d: 'Con mejor scrum te cobran penales a favor. Con peor scrum, te los cobran en contra.' },
   { v: 'octavo', l: 'Jugada del 8', d: 'El 8 levanta y arranca: más tries de los forwards.' },
-  { v: 'despejar', l: 'Despejar', d: 'Ganarla y patearla lejos para salir del apuro. Si lo dejás elegido, lo hacen solo en tus 22.' },
+  { v: 'despejar', l: 'Despejar', d: 'Ganarla y patear al touch. Si la patada es mala, la pelota le queda viva al rival. Si lo dejás elegido, lo hacen solo en tus 22.' },
 ];
 export const SCRUM_DEF_OPS: Opcion<ScrumDef>[] = [
   { v: 'empujar', l: 'Empujar', d: 'Para robarles el scrum si el tuyo es más fuerte. Si no, tus forwards quedan atrapados.' },
@@ -32,7 +32,7 @@ export const LINE_OPS: Opcion<LineJuego>[] = [
   { v: 'maul', l: 'Line y maul', d: 'Ganarla y empujar. Muy bueno con un pack fuerte, salvo que te estén esperando.' },
   { v: 'abrir', l: 'Abrirla', d: 'Pelota para los backs. Mejor todavía si el rival se queda esperando el maul.' },
   { v: 'jugada', l: 'Jugada de line', d: 'Jugada ensayada: si sale es medio try, pero es más fácil perder la pelota.' },
-  { v: 'despejar', l: 'Despejar', d: 'Tirarla segura y patear lejos para salir del apuro. Si lo dejás elegido, lo hacen solo en tus 22.' },
+  { v: 'despejar', l: 'Despejar', d: 'Ganarla y patear al touch. Si la patada es mala, la pelota le queda viva al rival. Si lo dejás elegido, lo hacen solo en tus 22.' },
 ];
 /** Dónde se tira el line propio. */
 export const LINE_TIRO_OPS: Opcion<Exclude<JugadaLine, 'maul'>>[] = [
@@ -65,9 +65,9 @@ export const ATAQUE22_OPS: Opcion<Ataque22>[] = [
 ];
 export const SALIDA22_OPS: Opcion<Salida22>[] = [
   { v: 'normal', l: 'Jugar normal', d: 'Unas fases para acomodarse y ver qué aparece.' },
-  { v: 'patear', l: 'Patear al touch', d: 'Lo seguro: salís del apuro y ganás metros. Si cae en las 22 de ellos, el line es tuyo.' },
+  { v: 'patear', l: 'Patear al touch', d: 'Si es buena, sale al touch y salís del apuro. Si es mala, la pelota le queda viva al rival.' },
   { v: 'cajon', l: 'Patada al cajón', d: 'La patea el medio scrum. Si es buena, la recuperás o los encerrás; si es mala, line de ellos cerca de tu ingoal.' },
-  { v: 'alta', l: 'Bomba arriba', d: 'A pelearla en el aire: la bajás vos, se les cae o se la quedan ellos.' },
+  { v: 'alta', l: 'Bomba arriba', d: 'A pelearla en el aire: la bajás vos, se les cae o se la quedan ellos. Si sale corta, es un regalo.' },
   { v: 'jugar', l: 'Salir jugando', d: 'De contra desde el fondo: puede ser un tryazo, o un try de ellos.' },
 ];
 
@@ -95,6 +95,8 @@ interface Fuerzas {
   line: number;
   F: number;
   ruck: number;
+  /** Cuánto emboca su pateador (0 a 1). */
+  kickPct?: number;
 }
 
 /** Lo que eligen los equipos de la computadora, según su estilo y en qué son mejores que el rival. */
@@ -104,6 +106,8 @@ export function conIA(t: Tactics, yo: Fuerzas, rival: Fuerzas): Tactics {
     ...t,
     scrum: t.scrum ?? (ds > 4 ? 'penal' : ds > 1 ? 'empujar' : t.ataque === 'abrir' || ds < -3 ? 'rapida' : 'normal'),
     line: t.line && t.line !== 'maul' ? t.line : t.line === 'maul' || t.ataque === 'forwards' ? 'corto' : t.ataque === 'abrir' ? 'fondo' : 'medio',
+    // Encerrados en sus 22, patean si tienen con quién.
+    salida22: t.salida22 ?? (t.ataque !== 'abrir' && (yo.kickPct ?? 0) >= 0.7 ? 'patear' : 'normal'),
     salida: t.salida ?? (yo.line > rival.line + 5 ? 'alta' : 'larga'),
     lineJuego: t.lineJuego ?? (t.line === 'maul' || t.ataque === 'forwards' ? 'maul' : t.ataque === 'abrir' ? 'abrir' : 'normal'),
     scrumDef: t.scrumDef ?? (ds > 4 ? 'penal' : ds > 1 ? 'empujar' : 'bancar'),

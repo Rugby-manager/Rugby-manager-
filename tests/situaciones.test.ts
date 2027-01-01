@@ -229,6 +229,44 @@ describe('opciones por situación', () => {
     expect([...vistos].sort()).toEqual(['buena', 'comun', 'mala', 'sigue', 'torre bien', 'torre mal']);
   });
 
+  it('salir de las 22 con el pie depende del pateador, y una mala patada al touch le queda viva al rival', () => {
+    const probar = (pie: number, v: 'patear' | 'cajon' | 'alta') => {
+      let bien = 0, mal = 0, chance = 0;
+      enVivo(60, (live) => {
+        const p = live.pause;
+        if (p?.kind !== 'situacion' || p.tipo !== 'salida22') return false;
+        for (const x of live.H.xv) if (x) Object.assign(x.attrs, { precision: pie, potencia: pie });
+        const n = live.events.length;
+        const c = live.pateador('H', v === 'patear' ? 'touch' : 'nueve').chance;
+        live.decideSituacion(v);
+        const txt = live.events.slice(n).map((e) => e.text).join(' ');
+        const mala = /queda viva|ahí nomás|Le sale corta/.test(txt);
+        if (!mala && !/encuentra el touch|Qué patada|al cajón|^Bomba/.test(txt)) return true; // se la robaron antes de patear
+        chance += c;
+        if (mala) mal++;
+        else bien++;
+        if (v === 'patear' && mala && !live.pause && live.t < 36) {
+          const pos = live.A.posesiones;
+          live.step();
+          // La pelota quedó viva: la juega el rival.
+          const q = (live as { pause: Pause | null }).pause;
+          if (q?.kind !== 'momento' && q?.kind !== 'lesion') expect(live.A.posesiones).toBe(pos + 1);
+        }
+        return true;
+      });
+      return { salen: bien / (bien + mal), chance: chance / (bien + mal) };
+    };
+    for (const v of ['patear', 'cajon', 'alta'] as const) {
+      const malo = probar(45, v);
+      const bueno = probar(88, v);
+      expect(malo.salen, v).toBeLessThan(0.6);
+      expect(bueno.salen, v).toBeGreaterThan(0.8);
+      // La chance que se muestra es la que se usa.
+      expect(Math.abs(malo.salen - malo.chance), v).toBeLessThan(0.12);
+      expect(Math.abs(bueno.salen - bueno.chance), v).toBeLessThan(0.12);
+    }
+  });
+
   it('bomba arriba: la bajás, se les cae o se la quedan', () => {
     const vistos = new Set<string>();
     enVivo(30, (live) => {

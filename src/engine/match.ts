@@ -515,16 +515,17 @@ export class LiveMatch {
     const ops = SITUACION[p.tipo].ops.filter((x) => x.v !== 'despejar' || !p.cerca);
     const ds = y.scrum - r.scrum;
     const packs = (y.F + y.ruck - r.F - r.ruck) / 2;
+    const touch = this.pateador(p.side, 'touch').chance;
     const patea = p.ultima && o.pts - s.pts <= 3;
     const bueno: Record<SituacionTipo, string> = {
-      scrum: p.propio && !p.cerca ? 'despejar' : ds > 4 ? 'penal' : ds > 1 ? 'empujar' : ds < -3 ? 'rapida' : 'normal',
-      lineJuego: p.propio && !p.cerca ? 'despejar' : fuerte ? 'maul' : 'abrir',
+      scrum: p.propio && !p.cerca && touch >= 0.55 ? 'despejar' : ds > 4 ? 'penal' : ds > 1 ? 'empujar' : ds < -3 ? 'rapida' : 'normal',
+      lineJuego: p.propio && !p.cerca && touch >= 0.55 ? 'despejar' : fuerte ? 'maul' : 'abrir',
       scrumDef: ds > 4 ? 'penal' : ds > 1 ? 'empujar' : 'bancar',
       lineDef: y.line > r.line + 6 ? 'torre' : y.line >= r.line - 2 ? 'saltar' : 'maul',
       ruckDef: packs > 8 ? 'contra' : packs > 2 ? 'comprometer' : 'marcar',
       maulDef: y.coord >= r.coord ? 'desarmar' : 'meter',
       ataque22: patea ? 'drop' : fuerte ? 'pick' : 'abrir',
-      salida22: y.B > r.B + 6 ? 'jugar' : 'patear',
+      salida22: y.B > r.B + 6 ? 'jugar' : touch >= 0.6 ? 'patear' : 'normal',
       juego: fuerte ? 'pick' : 'abrir',
     };
     const x = (leen && ops.find((q) => q.v === bueno[p.tipo])) || this.rng.pick(ops);
@@ -841,7 +842,7 @@ export class LiveMatch {
         att.stats.linesG++;
         jt = maul ? TIRO_MOD[tiro].maul : TIRO_MOD[tiro].abierto;
         this.jugada = tiro === 'medio' ? null : `line-${tiro}`;
-        if (despeja(lj)) hecho = this.despejar(att, def, min, propio, 'Line ganado. ', tiro === 'fondo' ? 0.07 : tiro === 'corto' ? -0.03 : 0);
+        if (despeja(lj)) hecho = this.despejar(att, def, min, propio, 'Line ganado. ', tiro);
         else if (this.riesgo22(att, def, min, propio)) hecho = true;
         else if (maul) {
           if (lj === 'maul') {
@@ -1116,10 +1117,18 @@ export class LiveMatch {
   /** Bomba arriba. Siempre termina la jugada. */
   private bomba(att: LiveSide, def: LiveSide, min: number, propio: boolean): void {
     const rng = this.rng;
-    const k = nm(this.bySlot(att, propio ? 8 : 9));
+    const nueve = this.pateador(att.key, 'nueve');
+    const k = nm(propio ? nueve.p : this.bySlot(att, 9));
+    // Encerrado en sus 22, una mala patada se queda corta y es un regalo.
+    if (propio && !rng.chance(nueve.chance)) {
+      this.salio = 'mal';
+      this.sigue = { side: def.key, origen: 'ruck', cerca: rng.chance(0.5) };
+      this.push(min, 'jugada', def, `Le sale corta la bomba a ${k}: la agarra cómodo ${def.club.nombre} y ataca.`);
+      return;
+    }
     const d = (att.ratings.B - def.ratings.B) * 0.008;
     const cae = clamp(0.17 + d * 0.5 + (this.input.clima === 'lluvia' ? 0.06 : 0), 0.08, 0.3);
-    const gana = clamp(0.33 + d, 0.15, 0.5);
+    const gana = clamp((propio ? 0.4 : 0.33) + d, 0.15, 0.55);
     const x = rng.next();
     if (x < gana) {
       this.salio = 'bien';
@@ -1139,11 +1148,9 @@ export class LiveMatch {
   /** Patada al cajón del medio scrum para salir de las 22. Siempre termina la jugada. */
   private cajon(att: LiveSide, def: LiveSide, min: number): void {
     const rng = this.rng;
-    const nueve = this.bySlot(att, 8);
-    const k = nm(nueve);
-    const pie = nueve ? (nueve.attrs.precision * 0.7 + nueve.attrs.potencia * 0.3) * this.cond(nueve) : 40;
-    const q = clamp((pie - 62) * 0.006 + (CLIMA_KICK[this.input.clima ?? 'nublado'] ?? 0) * 0.5, -0.12, 0.16);
-    const caso = rng.weighted(['sigue', 'buena', 'comun', 'mala'] as const, [clamp(0.2 + q * 0.4 + (att.ratings.B - def.ratings.B) * 0.004, 0.08, 0.35), 0.25 + q, 0.37, Math.max(0.04, 0.18 - q)]);
+    const { p, chance } = this.pateador(att.key, 'nueve');
+    const k = nm(p);
+    const caso = !rng.chance(chance) ? 'mala' : rng.weighted(['sigue', 'buena', 'comun'] as const, [clamp(0.28 + (att.ratings.B - def.ratings.B) * 0.005, 0.12, 0.42), 0.36, 0.36]);
     if (caso === 'sigue') {
       this.salio = 'bien';
       this.sigue = { side: att.key, origen: 'ruck', cerca: rng.chance(0.2) };
@@ -1184,18 +1191,35 @@ export class LiveMatch {
     this.metros = null;
   }
 
-  /** Patear lejos para salir del apuro. Siempre termina la jugada. */
-  private despejar(att: LiveSide, def: LiveSide, min: number, propio: boolean, antes: string, mejor = 0): true {
-    const a = att.ratings;
-    const k = nm(this.bySlot(att, 9) ?? this.bySlot(att, a.kickerSlot));
+  /** Quién patea para salir y qué chance tiene de que le salga bien: al touch, el pateador; al cajón y la bomba, el medio scrum. */
+  pateador(k: SideKey, como: 'touch' | 'nueve', tiro?: Tactics['line']): { p: Player | null; pie: number; chance: number } {
+    const s = this.side(k);
+    const p = (como === 'nueve' ? this.bySlot(s, 8) : null) ?? this.bySlot(s, s.ratings.kickerSlot) ?? this.bySlot(s, 9);
+    const pie = p ? (p.attrs.precision * 0.6 + p.attrs.potencia * 0.4) * this.cond(p) : 35;
+    const clima = (CLIMA_KICK[this.input.clima ?? 'nublado'] ?? 0) * 0.8;
+    // Desde el fondo del line hay más lugar para patear cómodo; desde adelante, menos.
+    const lugar = tiro === 'fondo' ? 0.06 : tiro === 'corto' ? -0.04 : 0;
+    return { p, pie, chance: clamp(0.45 + (pie - 50) * 0.0125 + clima + lugar, 0.2, 0.95) };
+  }
+
+  /** Patear al touch para salir del apuro: si la patada es mala, le queda viva al rival. Siempre termina la jugada. */
+  private despejar(att: LiveSide, def: LiveSide, min: number, propio: boolean, antes: string, tiro?: Tactics['line']): true {
+    const rng = this.rng;
+    const { p, pie, chance } = this.pateador(att.key, 'touch', tiro);
+    const k = nm(p);
     this.jugada = null;
-    if (this.rng.chance(clamp(0.13 + mejor + (a.kickPct - 0.7) * 0.4, 0.05, 0.28))) {
+    if (!rng.chance(chance)) {
+      this.salio = 'mal';
+      this.sigue = { side: def.key, origen: 'ruck', cerca: rng.chance(propio ? 0.5 : 0.2) };
+      this.push(min, 'jugada', def, `${antes}${k} no encuentra el touch: la pelota queda viva y la agarra ${nm(this.pickBy(def, { FUL: 2, WIN: 2 }))}. Ataca ${def.club.nombre}${this.sigue.cerca ? ', cerca del ingoal' : ''}.`);
+    } else if (rng.chance(clamp(0.1 + (pie - 65) * 0.006, 0.03, 0.26))) {
       this.push(min, 'line', att, `${antes}¡Qué patada de ${k}! Pica en las 22 de ${def.club.nombre} y se va afuera: el line es para ${att.club.nombre}...`);
-      if (this.rng.chance(clamp(0.32 + (a.F - def.ratings.F) * 0.012, 0.12, 0.6))) this.scoreTry(att, def, min, 'maul');
+      if (rng.chance(clamp(0.32 + (att.ratings.F - def.ratings.F) * 0.012, 0.12, 0.6))) this.scoreTry(att, def, min, 'maul');
       else this.push(min, 'jugada', def, `${def.club.nombre} defiende el line cerca de su ingoal y se salva.`);
     } else {
       this.metros = att.key;
-      this.push(min, 'jugada', att, `${antes}${k} patea largo al touch y ${att.club.nombre} ${propio ? 'sale de sus 22' : 'gana muchos metros'}.`);
+      this.salio = 'bien';
+      this.push(min, 'jugada', att, `${antes}${k} encuentra el touch con una buena patada y ${att.club.nombre} ${propio ? 'sale de sus 22' : 'gana muchos metros'}.`);
     }
     return true;
   }
