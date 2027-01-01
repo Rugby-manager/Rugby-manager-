@@ -3,11 +3,12 @@
 import { atractivoClub } from './prestigio';
 import { categoria } from './regional';
 import { fechasRestantes, costoDiv, nivelInst } from './club';
+import { EFECTO, nivelConvenio, saludGratis } from './convenios';
 import { clamp } from './rng';
 import { overall, wageFor } from './players';
 import type { Beneficios, BenKey, Club, GameState, InstContacto, Player } from './types';
 
-export const BEN_KEYS: BenKey[] = ['trabajo', 'depto', 'facultad', 'marca'];
+export const BEN_KEYS: BenKey[] = ['trabajo', 'depto', 'facultad', 'marca', 'salud'];
 
 export const BEN: Record<BenKey, { icono: string; nombre: string; niveles: [string, string, string]; costo: [number, number, number] }> = {
   // Al club no le cuesta plata: son contactos, y por eso hay pocos lugares.
@@ -15,6 +16,8 @@ export const BEN: Record<BenKey, { icono: string; nombre: string; niveles: [stri
   depto: { icono: '🏠', nombre: 'Departamento', niveles: ['Compartido', 'Un ambiente', 'Dos ambientes'], costo: [1_500_000, 3_000_000, 6_000_000] },
   facultad: { icono: '🎓', nombre: 'Facultad', niveles: ['Media beca', 'Beca completa', 'Beca y tutor'], costo: [1_000_000, 2_000_000, 4_000_000] },
   marca: { icono: '👕', nombre: 'Marca de ropa', niveles: ['Ropa y botines', 'Contrato de un año', 'Cara de la marca'], costo: [0, 0, 0] },
+  // Gratis si un sponsor del club es una obra social.
+  salud: { icono: '🩺', nombre: 'Obra social', niveles: ['Básica', 'Completa', 'Para la familia'], costo: [400_000, 800_000, 1_500_000] },
 };
 
 const TRABAJOS: [string[], string[], string[]] = [
@@ -60,7 +63,7 @@ const FUERTE: Record<string, BenKey> = {
 export const fuerteDe = (c: Club): BenKey => FUERTE[c.codigo ?? ''] ?? BEN_KEYS[hash(`${c.codigo ?? c.id}|fuerte`) % 4];
 
 /** Qué ampliación del club mejora cada beneficio. */
-export const AMPLIA: Record<BenKey, InstContacto> = { trabajo: 'bolsa', depto: 'casa', facultad: 'convenio', marca: 'marcas' };
+export const AMPLIA: Partial<Record<BenKey, InstContacto>> = { trabajo: 'bolsa', depto: 'casa', facultad: 'convenio', marca: 'marcas' };
 
 /** Lo que tiene el club por su tamaño, sin ampliaciones. */
 function contactosBase(c: Club, k: BenKey): number {
@@ -68,19 +71,30 @@ function contactosBase(c: Club, k: BenKey): number {
   return Math.min(5, base + (fuerteDe(c) === k ? 1 : 0));
 }
 /** De 1 a 5 estrellas: cuanto más grande el club y más ampliado, mejores contactos. */
-export const contactos = (c: Club, k: BenKey) => Math.min(5, contactosBase(c, k) + nivelInst(c, AMPLIA[k]));
+export const contactos = (c: Club, k: BenKey) => {
+  const a = AMPLIA[k];
+  const uni = k === 'facultad' ? [0, 1, 1, 2][nivelConvenio(c, 'universidad')] : 0;
+  // Con una obra social de sponsor llegás a la mejor.
+  if (k === 'salud' && saludGratis(c)) return 5;
+  return Math.min(5, contactosBase(c, k) + (a ? nivelInst(c, a) : 0) + uni);
+};
 /** Hasta qué nivel puede ofrecer. */
 export const nivelMax = (c: Club, k: BenKey) => [0, 1, 2, 2, 3, 3][contactos(c, k)];
 /** Cuántos lugares tiene (los deptos y las becas no tienen tope: cuestan plata). El sponsor del club da dos puestos más. */
 export function cupos(c: Club, k: BenKey): number {
-  if (k === 'trabajo') return 3 + contactosBase(c, k) + 3 * nivelInst(c, 'bolsa') + (c.sponsor ? 2 : 0);
+  if (k === 'trabajo') return 3 + contactosBase(c, k) + 3 * nivelInst(c, 'bolsa') + (c.sponsor ? 2 : 0) + (c.sponsorsChicos ?? []).reduce((s, x) => s + (x.extra?.tipo === 'trabajo' ? x.extra.monto ?? 0 : 0), 0);
   if (k === 'marca') return 1 + contactosBase(c, k) + 2 * nivelInst(c, 'marcas');
   return Infinity;
 }
 export const usados = (g: GameState, c: Club, k: BenKey, menos?: string) => c.plantel.filter((id) => id !== menos && g.players[id]?.beneficios?.[k]).length;
 
 /** Lo que cuesta por año un beneficio (en las categorías chicas, menos; con ampliaciones, 20% menos por nivel). */
-export const costoBen = (c: Club, k: BenKey, n: number) => (n ? Math.round((BEN[k].costo[n - 1] * costoDiv(c) * (1 - 0.2 * nivelInst(c, AMPLIA[k]))) / 100_000) * 100_000 : 0);
+export function costoBen(c: Club, k: BenKey, n: number): number {
+  if (!n || (k === 'salud' && saludGratis(c))) return 0;
+  const a = AMPLIA[k];
+  const beca = k === 'facultad' ? 1 - EFECTO.beca[nivelConvenio(c, 'universidad')] : 1;
+  return Math.round((BEN[k].costo[n - 1] * costoDiv(c) * (1 - 0.2 * (a ? nivelInst(c, a) : 0)) * beca) / 100_000) * 100_000;
+}
 /** Lo que cuestan por fecha todos los beneficios de un jugador (el año se reparte en 18 cuotas). */
 export const costoBenFecha = (c: Club, b?: Beneficios) => (b ? BEN_KEYS.reduce((s, k) => s + Math.round(costoBen(c, k, b[k] ?? 0) / 18), 0) : 0);
 
@@ -93,7 +107,10 @@ export function detalle(c: Club, p: Player, k: BenKey, n: number): string {
     return [`Ropa y botines de ${m}`, `Contrato de un año con ${m}`, `Cara de la campaña de ${m}`][n - 1];
   }
   if (k === 'depto') return ['Depto compartido con otros del plantel', 'Monoambiente gratis', 'Depto de dos ambientes gratis'][n - 1];
-  return ['Media beca en la facultad', 'Beca completa en la facultad', 'Beca completa y tutor en la facultad'][n - 1];
+  if (k === 'salud') return ['Obra social básica', 'Obra social completa', 'Obra social completa para la familia'][n - 1];
+  const uni = c.convenios?.find((x) => x.tipo === 'universidad')?.nombre;
+  const donde = uni ? `en la ${uni}` : 'en la facultad';
+  return [`Media beca ${donde}`, `Beca completa ${donde}`, `Beca completa y tutor ${donde}`][n - 1];
 }
 export const textoBen = (c: Club, p: Player, b?: Beneficios) => BEN_KEYS.filter((k) => b?.[k]).map((k) => `${BEN[k].icono} ${detalle(c, p, k, b![k]!)}`);
 
@@ -103,15 +120,17 @@ export const textoBen = (c: Club, p: Player, b?: Beneficios) => BEN_KEYS.filter(
 export function gustos(p: Player): Record<BenKey, number> {
   const az = (k: string) => (hash(`${p.id}|gusto|${k}`) % 1000) / 1000;
   const estudia = p.edad <= 27 && !p.estudio?.recibido;
-  const v: Record<BenKey, number> = {
+  const v: Record<Exclude<BenKey, 'salud'>, number> = {
     trabajo: az('t') + (p.edad >= 24 ? 0.55 : 0.1),
     depto: az('d') + (p.casado ? 0.5 : p.edad <= 25 ? 0.35 : 0.1),
     facultad: estudia ? az('f') + (p.edad <= 22 ? 0.6 : 0.2) : -1,
     marca: az('m') + (overall(p) >= 78 ? 0.45 : 0) + (p.personalidad === 'conflictivo' ? 0.2 : 0),
   };
-  const orden = [...BEN_KEYS].sort((a, b) => v[b] - v[a]);
+  const orden = (Object.keys(v) as (keyof typeof v)[]).sort((a, b) => v[b] - v[a]);
   const out = {} as Record<BenKey, number>;
   orden.forEach((k, i) => (out[k] = v[k] < 0 ? 0 : 3 - i));
+  // La obra social les sirve a todos, y más a los casados, a los grandes y a los que se lesionan. No le saca el lugar a lo que más buscan.
+  out.salud = p.casado || p.edad >= 27 || p.lesion > 0 ? 2 : 1;
   return out;
 }
 
@@ -144,7 +163,9 @@ export function interesBase(g: GameState, p: Player): number {
   if (!mejores) v += 8;
   return v;
 }
-export const interes = (g: GameState, p: Player, x: Propuesta) => Math.round(interesBase(g, p) + valorPropuesta(p, x));
+/** Con un convenio, la facultad que ofrecés es mejor y convence más. */
+const mejorFacultad = (g: GameState, p: Player, b?: Beneficios) => (b?.facultad ? gustos(p).facultad * nivelConvenio(g.clubs[g.userClubId], 'universidad') * 2 : 0);
+export const interes = (g: GameState, p: Player, x: Propuesta) => Math.round(interesBase(g, p) + valorPropuesta(p, x) + mejorFacultad(g, p, x.ben));
 
 /** ¿Se lo podés ofrecer? Devuelve por qué no. */
 export function trabaBen(g: GameState, p: Player, k: BenKey, n: number): string | null {
@@ -184,12 +205,13 @@ export function sugerir(g: GameState, p: Player, tope = Infinity): Propuesta {
   const mio = p.clubId === c.id;
   const base = interesBase(g, p);
   // A los tuyos no se les saca lo que ya tienen.
+  const facultad = mejorFacultad(g, p, { facultad: 1 });
   const o = BEN_KEYS.map((k) => opciones(g, p, k, mio ? p.beneficios?.[k] ?? 0 : 0));
   let mejor: { x: Propuesta; ok: boolean; nota: number } | null = null;
-  for (const t of o[0]) for (const d of o[1]) for (const f of o[2]) for (const m of o[3])
+  for (const t of o[0]) for (const d of o[1]) for (const f of o[2]) for (const m of o[3]) for (const s of o[4])
     for (let viatico = 0; viatico < 4; viatico++) {
-      const x: Propuesta = { ben: { trabajo: t, depto: d, facultad: f, marca: m }, viatico };
-      const v = Math.round(base + valorPropuesta(p, x));
+      const x: Propuesta = { ben: { trabajo: t, depto: d, facultad: f, marca: m, salud: s }, viatico };
+      const v = Math.round(base + valorPropuesta(p, x) + (f ? facultad : 0));
       const costo = costoPropuesta(g, p, x);
       const ok = v >= CONVENCIDO && costo <= tope;
       // Los contactos también valen: no se gasta un puesto top si alcanza con menos.
@@ -248,6 +270,32 @@ export function mejorarAcuerdo(g: GameState, id: string, x: Propuesta): string {
   return d > 0 ? `${p.apellido} está más contento con lo que le da el club.` : d < 0 ? `${p.apellido} no lo tomó bien: ahora tiene menos que antes.` : 'Quedó como estaba.';
 }
 
+/** Lo que sale por año la obra social que ya tienen tus jugadores, si ningún sponsor la pagara. */
+export const costoSaludPlantel = (g: GameState) => {
+  const c = g.clubs[g.userClubId];
+  return c.plantel.reduce((s, id) => s + Math.round((BEN.salud.costo[(g.players[id].beneficios?.salud ?? 0) - 1] ?? 0) * costoDiv(c)), 0);
+};
+
+/** Con un sponsor obra social: se la das (o se la sacás, n = 0) a todo el plantel de una. */
+export function saludParaTodos(g: GameState, n: number): string {
+  const c = g.clubs[g.userClubId];
+  if (n && !saludGratis(c)) throw new Error('Solo cuando tu sponsor es una obra social.');
+  let cambio = 0;
+  for (const id of c.plantel) {
+    const p = g.players[id];
+    const ya = p.beneficios?.salud ?? 0;
+    if (p.prestamo || (n ? ya >= n : !ya)) continue;
+    const d = (n - ya) * gustos(p).salud * PUNTOS;
+    p.beneficios = { ...p.beneficios };
+    if (n) p.beneficios.salud = n;
+    else delete p.beneficios.salud;
+    p.moral = clamp(Math.round(p.moral + (d > 0 ? d * 0.4 : d * 0.8)), 20, 100);
+    cambio++;
+  }
+  if (!cambio) return 'Ya estaba así.';
+  return n ? `${cambio} jugadores ya tienen obra social. Están más contentos.` : `${cambio} jugadores se quedaron sin obra social. No les gustó nada.`;
+}
+
 /** Lo próximo que le podés dar, empezando por lo que más busca. */
 export function proximaMejora(g: GameState, p: Player): { k: BenKey; n: number; texto: string } | null {
   const q = gustos(p);
@@ -265,7 +313,7 @@ export function proximaMejora(g: GameState, p: Player): { k: BenKey; n: number; 
 export function tentacion(c: Club, p: Player, fuerza: number): Beneficios {
   const q = gustos(p);
   const b: Beneficios = {};
-  const ks = BEN_KEYS.filter((k) => q[k] >= 1 && (k !== 'marca' || overall(p) >= 60)).sort((x, y) => q[y] * contactos(c, y) - q[x] * contactos(c, x));
+  const ks = BEN_KEYS.filter((k) => k !== 'salud' && q[k] >= 1 && (k !== 'marca' || overall(p) >= 60)).sort((x, y) => q[y] * contactos(c, y) - q[x] * contactos(c, x));
   for (const k of ks.slice(0, fuerza > 0.6 ? 2 : 1)) {
     let n = nivelMax(c, k);
     while (k === 'marca' && n > 1 && overall(p) < MARCA_MEDIA[n]) n--;

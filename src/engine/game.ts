@@ -43,12 +43,14 @@ import { INTL_NOMBRE, INTL_PREMIO, avanzarIntl, elegirRivales, fixturesGrupo } f
 import { rematarCamisetas, venderMerch } from './merch';
 import { asistencia, cobrarTemporada, pasarAAmateur, initClubBusiness, saldarGastos, signSponsor, sponsorOffers, weeklyFinances } from './club';
 import { cobrarCuotasBanco } from './banco';
+import { acuerdosTrasPartido, iniciarAcuerdos, nuevaTemporadaAcuerdos, vencerGracia } from './acuerdos';
+import { EFECTO, nivelConvenio, nivelGimnasio } from './convenios';
 import { afterUserMatch, closeCareerSeason, generarPropuesta, makeObjective, newCareer, startCareerSeason } from './career';
 import type {
   Club, Comp, DivId, Fixture, GameState, MatchResult, Player, Pos, SeasonRecord, StandingRow, Tactics,
 } from './types';
 
-export const SAVE_VERSION = 45;
+export const SAVE_VERSION = 46;
 /** Cuántas fechas tiene la liga esta temporada (26 con el Top 14; las temporadas viejas, 18). */
 export const fechasLiga = (g: Pick<GameState, 'fechas'>) => g.fechas ?? 18;
 /** La última ronda del año: la Final de Campeones (o las finales, si en esa temporada no se jugó el Pampeano). */
@@ -128,6 +130,7 @@ export function createGame(opts: { seed?: number; userClubIndex?: number; manage
   sumarPumas7(g);
   avisarCircuito7(g);
   cobrarTemporada(g);
+  iniciarAcuerdos(g, new Rng((g.rng ^ seed ^ 0xacae0000) >>> 0 || 9));
   {
     // Para arrancar, la comisión directiva se asegura de que haya algo de plata para gastar.
     const u = g.clubs[g.userClubId];
@@ -375,10 +378,13 @@ export function playRound(g: GameState, userResult?: MatchResult): RoundReport {
   const rng = new Rng(g.rng);
   // Si no elegiste sponsor, la directiva firma con el que paga más seguro.
   if (g.sponsorOfertas?.length && g.round >= 2) {
-    const nombre = g.sponsorOfertas[0].nombre;
-    signSponsor(g, 0);
+    // Si ya tenías una obra social, renueva con esa para que los jugadores no la pierdan.
+    const i = g.clubs[g.userClubId].saludGracia ? Math.max(0, g.sponsorOfertas.findIndex((o) => o.extra?.tipo === 'salud')) : 0;
+    const nombre = g.sponsorOfertas[i].nombre;
+    signSponsor(g, i);
     addNews(g, 'La directiva eligió sponsor', `Como no elegiste, la comisión directiva firmó con ${nombre}.`);
   }
+  vencerGracia(g);
   saldarGastos(g);
   cerrarVida(g);
   prepareLineups(g);
@@ -415,6 +421,7 @@ export function playRound(g: GameState, userResult?: MatchResult): RoundReport {
       // Con su propio azar, para no cambiar el resto.
       const t = prestigioTrasPartido(g, f, matchWinner(f), riesgoAliento(g, f), new Rng((g.rng ^ 0x9a9e1000) >>> 0 || 21));
       if (t) addNews(g, '😳 Papelón de la hinchada', t);
+      acuerdosTrasPartido(g, f, matchWinner(f), new Rng((g.rng ^ 0xacae1000) >>> 0 || 23));
     }
     // La recaudación es para el local (en la promoción y los playoffs, un poco más).
     const playoff = !isLeague(f.comp);
@@ -549,7 +556,8 @@ function weeklyRecovery(g: GameState, played: Fixture[], rng: Rng) {
     if (p.lesion > 0) p.lesion--;
     // El kinesiólogo acelera la recuperación.
     if (p.lesion > 1 && club && rng.chance(0.18 * (club.staff?.kinesiologo ?? 0))) p.lesion--;
-    const extra = club ? ENERGIA_ENTRENO[club.entrenamiento.intensidad] + 2.5 * (club.staff?.nutricionista ?? 0) + 1.5 * (club.inst?.gimnasio ?? 0) : 10;
+    if (p.lesion > 1 && nivelConvenio(club, 'clinica') && rng.chance(EFECTO.clinicaCura[nivelConvenio(club, 'clinica')])) p.lesion--;
+    const extra = club ? ENERGIA_ENTRENO[club.entrenamiento.intensidad] + 2.5 * (club.staff?.nutricionista ?? 0) + 1.5 * nivelGimnasio(club) + nivelConvenio(club, 'micros') : 10;
     p.energia = Math.round(clamp(p.energia + (playedIds.has(p.id) ? 20 : 26) + extra, 0, 100));
   }
 }
@@ -1021,8 +1029,9 @@ export function startNextSeason(g: GameState): string[] {
   const bajo = bajoDeDivision(rec, user.id);
   const sociosF = rec.campeonA === user.id || rec.campeonP === user.id || subio ? 1.12 : bajo ? 0.88 : 1.02;
   user.socios = Math.round(user.socios * sociosF);
+  const eraSalud = user.sponsor?.extra?.tipo === 'salud' ? user.sponsor.nombre : undefined;
   user.sponsor = null;
-  g.sponsorOfertas = sponsorOffers(user.reputacion, rng, user);
+  g.sponsorOfertas = sponsorOffers(user.reputacion, rng, user, eraSalud);
   // Partidas de antes del Top 14: los clubes de la URBA entran al arrancar la temporada.
   const cambioTop14 = g.fechas == null ? pasarATop14(g, rng) : '';
   // Y los del Regional Pampeano, si todavía no estaban.
@@ -1038,6 +1047,12 @@ export function startNextSeason(g: GameState): string[] {
   g.round = 1;
   g.phase = 'regular';
   g.ultimasMejoras = [];
+  {
+    // Antes de los juveniles y de cobrar el año (con su propio azar, para no cambiar el resto).
+    const campeon = rec.campeonA === user.id || rec.campeonP === user.id || rec.campeonQ === user.id;
+    const t = nuevaTemporadaAcuerdos(g, new Rng((rng.s ^ 0xacae2000) >>> 0 || 27), campeon ? 12 : subio ? 8 : bajo ? -6 : 0, eraSalud);
+    if (t) informes.push(t);
+  }
   g.fixtures = makeLeagueFixtures(g, rng);
   drawCup(g, rng);
   drawIntl(g, rng);
@@ -1504,6 +1519,12 @@ export function migrate(g: GameState): GameState {
     if (suClub && suClub.id === g.userClubId) addNews(g, '💪 Tomás García Fierro, nivel Top 14', 'Ahora es de los mejores de tu plantel y juega de segunda o de tercera línea.');
     else if (suClub) suClub.xv = bestXV(suClub, g.players);
     g.version = 45;
+  }
+  if (g.version < 46) {
+    // Luca: más de un sponsor y convenios con empresas.
+    if (!g.career?.despedido) iniciarAcuerdos(g, new Rng((g.rng ^ 0x46464646) >>> 0 || 46));
+    addNews(g, '🤝 Más sponsors y convenios', 'Ahora podés tener más de un sponsor, y convenios con clínicas, gimnasios, constructoras, universidades y más. Cuanto mejor anda el equipo, más empresas se acercan. Tu sponsor de hoy sigue igual. Mirá las propuestas en Club > Sponsors.');
+    g.version = 46;
   }
   // Luca: los pilares son izquierdos o derechos (no cambia nada si ya tienen lado).
   if (ponerLados(g)) addNews(g, '💪 Pilares izquierdos y derechos', 'Cada pilar ahora tiene su lado: el izquierdo usa la 1 y el derecho la 3. Del otro lado rinden menos. Algunos juegan de los dos lados y valen más. Además, los pilares se cansan más que el resto: conviene cambiarlos en el segundo tiempo.');

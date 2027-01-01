@@ -1,4 +1,5 @@
 // Postemporada: entre una temporada y la otra elegís qué hace el plantel.
+import { nivelGimnasio } from './convenios';
 import { categoria } from './regional';
 import { Rng, clamp } from './rng';
 import { logMoney } from './market';
@@ -109,7 +110,7 @@ export function aplicarPostemporada(g: GameState, rng: Rng): string | null {
     const ganados = r.partidos.filter((x) => x.pf > x.pc).length;
     return `Volvieron de la gira por ${r.destino}: ganaron ${ganados} de 3 y cobraste $${r.plata.toLocaleString('es-AR')}. ${r.mejoraron} jugadores jóvenes volvieron con más experiencia.`;
   }
-  const gym = c.inst?.gimnasio ?? 0;
+  const gym = nivelGimnasio(c);
   let lesionados = 0;
   for (const id of c.plantel) {
     const p = g.players[id];

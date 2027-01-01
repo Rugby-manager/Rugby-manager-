@@ -30,11 +30,13 @@ describe('fichar ofreciendo trabajo, depto, facultad o marca', () => {
     const cuenta = { trabajo: 0, depto: 0, facultad: 0, marca: 0 };
     for (const p of deOtros(g)) {
       const q = gustos(p);
-      expect(BEN_KEYS.filter((k) => q[k] === 3).length).toBe(1);
-      cuenta[BEN_KEYS.find((k) => q[k] === 3)!]++;
+      const cuatro = BEN_KEYS.filter((k) => k !== 'salud') as (keyof typeof cuenta)[];
+      expect(cuatro.filter((k) => q[k] === 3).length).toBe(1);
+      expect([1, 2]).toContain(q.salud);
+      cuenta[cuatro.find((k) => q[k] === 3)!]++;
       if (p.edad > 27) expect(q.facultad).toBe(0);
     }
-    for (const k of BEN_KEYS) expect(cuenta[k]).toBeGreaterThan(50);
+    for (const n of Object.values(cuenta)) expect(n).toBeGreaterThan(50);
   });
 
   it('solo viene si está convencido, y al fichar queda lo que le ofreciste', () => {
@@ -151,7 +153,7 @@ describe('partidas guardadas de antes de lo amateur', () => {
     const p0 = old.players[c.plantel[0]].sueldo;
     const m = migrate(old);
     const y = m.clubs[m.userClubId];
-    expect(m.version).toBe(45);
+    expect(m.version).toBe(46);
     expect(m.players[y.plantel[0]].sueldo).toBeLessThan(p0 * 0.3);
     expect(y.presupuesto).toBe(caja);
     saldarGastos(m);

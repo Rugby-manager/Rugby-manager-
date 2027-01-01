@@ -1,6 +1,7 @@
 import { categoria } from './regional';
 import { addNews } from './game';
 import { logMoney } from './market';
+import { EFECTO, nivelConvenio } from './convenios';
 import type { Club, DivId, GameState } from './types';
 
 // Préstamo del banco (Luca): el club pide plata y la devuelve con interés.
@@ -9,6 +10,8 @@ import type { Club, DivId, GameState } from './types';
 
 /** Interés por cada temporada que tardás en devolverlo, sobre lo que pediste. */
 export const INTERES_BANCO = 0.1;
+/** El interés que te cobra hoy: con una mutual amiga, menos. */
+export const interesBanco = (c: Club) => Math.round((INTERES_BANCO - EFECTO.mutualInteres[nivelConvenio(c, 'mutual')]) * 100) / 100;
 export const PLAZOS_BANCO = [1, 2, 3] as const;
 /** Lo máximo que presta el banco según la categoría. */
 export const TOPE_BANCO: Partial<Record<DivId, number>> = { A: 40_000_000, B: 25_000_000, C: 15_000_000, X: 0 };
@@ -24,8 +27,8 @@ export interface CuentaBanco {
 }
 
 /** Cómo queda un préstamo antes de pedirlo. */
-export function calcularPrestamo(monto: number, plazo: number): CuentaBanco {
-  const cuota = Math.round((monto * (1 + INTERES_BANCO * plazo)) / plazo);
+export function calcularPrestamo(monto: number, plazo: number, interes = INTERES_BANCO): CuentaBanco {
+  const cuota = Math.round((monto * (1 + interes * plazo)) / plazo);
   const total = cuota * plazo;
   return { cuota, interes: total - monto, total };
 }
@@ -43,8 +46,9 @@ export function pedirPrestamo(g: GameState, monto: number, plazo: number): strin
   const c = g.clubs[g.userClubId];
   if (!(PLAZOS_BANCO as readonly number[]).includes(plazo)) throw new Error('Ese plazo no existe.');
   if (!Number.isInteger(monto) || monto < MINIMO_BANCO || monto > topeBanco(c)) throw new Error('El banco no presta esa cantidad.');
-  const { cuota } = calcularPrestamo(monto, plazo);
-  c.credito = { monto, plazo, cuota, quedan: plazo, desde: g.temporada };
+  const interes = interesBanco(c);
+  const { cuota } = calcularPrestamo(monto, plazo, interes);
+  c.credito = { interes, monto, plazo, cuota, quedan: plazo, desde: g.temporada };
   c.presupuesto += monto;
   logMoney(g, `Préstamo del banco (a devolver en ${plazo} ${plazo === 1 ? 'temporada' : 'temporadas'})`, monto);
   return 'El banco te prestó la plata. Ya está en la caja.';
@@ -57,7 +61,7 @@ export const deudaBanco = (c: Club) => (c.credito ? c.credito.cuota * c.credito.
 export function costoCancelar(c: Club): number {
   const b = c.credito;
   if (!b) return 0;
-  return deudaBanco(c) - Math.round(b.monto * INTERES_BANCO) * (b.quedan - 1);
+  return deudaBanco(c) - Math.round(b.monto * (b.interes ?? INTERES_BANCO)) * (b.quedan - 1);
 }
 
 export function cancelarPrestamo(g: GameState): string {

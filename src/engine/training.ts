@@ -1,3 +1,4 @@
+import { EFECTO, nivelConvenio, nivelGimnasio } from './convenios';
 import { lesionNombre } from './players';
 import { Rng, clamp } from './rng';
 import { ATTR_LABEL, W, actitudMult, overall, ratingAs } from './players';
@@ -86,11 +87,11 @@ export interface TrainingResult {
 export function trainClub(club: Club, players: Record<string, Player>, rng: Rng, ritmo = 1): TrainingResult {
   const { intensidad } = club.entrenamiento;
   const out: TrainingResult = { mejoras: [], lesionados: [] };
-  const gim = club.inst?.gimnasio ?? 0;
+  const gim = nivelGimnasio(club);
   const campoF = 1 + 0.08 * (club.inst?.campo ?? 0);
   // El ayudante de campo también hace rendir más las prácticas de todos.
   const staffF = 1 + 0.05 * (club.staff?.ayudante ?? 0);
-  const lesionF = Math.max(0.2, 1 - 0.12 * gim - 0.15 * (club.staff?.medico ?? 0));
+  const lesionF = Math.max(0.2, 1 - 0.12 * gim - 0.15 * (club.staff?.medico ?? 0) - EFECTO.clinicaLesion[nivelConvenio(club, 'clinica')]);
   for (const id of club.plantel) {
     const p = players[id];
     if (p.lesion > 0 || p.en7 || p.ausente) continue;

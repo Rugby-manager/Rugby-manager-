@@ -1,5 +1,7 @@
 import { categoria } from './regional';
 import { isDerby } from './extras';
+import { EFECTO, nivelConvenio } from './convenios';
+import { TEXTO_SALUD, nombreObraSocial } from './acuerdos';
 import { factorSponsor, sociosPrestigio } from './prestigio';
 import { Rng, clamp } from './rng';
 import { overall } from './players';
@@ -105,11 +107,18 @@ export function instInicial(rep: number): Instalaciones {
   return { tribunas: t, gimnasio: clamp(Math.round((rep - 52) / 7), 0, 3), campo: clamp(Math.round((rep - 52) / 7), 0, 3), quincho: rep >= 62 ? 1 : 0 };
 }
 
+/** Lo que te sale subirla al nivel n: con una constructora amiga, las obras cuestan menos y tardan menos. */
+export function costoObra(c: Club, k: InstKey, n: number): number {
+  const x = INST[k].costo(n);
+  return INST[k].fechas ? Math.round((x * (1 - EFECTO.obraDescuento[nivelConvenio(c, 'constructora')])) / 100_000) * 100_000 : x;
+}
+export const fechasObra = (c: Club, k: InstKey) => (INST[k].fechas ? Math.max(1, INST[k].fechas - EFECTO.obraFechas[nivelConvenio(c, 'constructora')]) : 0);
+
 export function canBuild(g: GameState, k: InstKey): { ok: boolean; reason?: string; costo: number } {
   const c = g.clubs[g.userClubId];
   const n = nivelInst(c, k) + 1;
   const info = INST[k];
-  const costo = info.costo(n);
+  const costo = costoObra(c, k, n);
   if (n > info.max) return { ok: false, reason: 'Ya está al máximo.', costo };
   if (c.obras.some((o) => o.tipo === k)) return { ok: false, reason: 'Ya hay una obra en marcha.', costo };
   if (info.fechas && c.obras.length >= 2) return { ok: false, reason: 'Hay dos obras en marcha: esperá que termine una.', costo };
@@ -128,9 +137,10 @@ export function build(g: GameState, k: InstKey): string {
     logMoney(g, `Ampliación: ${INST[k].nombre.toLowerCase()} nivel ${n}`, -chk.costo);
     return `¡Listo! ${INST[k].nombre} nivel ${n}: ya podés ofrecer más.`;
   }
-  c.obras.push({ tipo: k, fechas: INST[k].fechas, total: INST[k].fechas });
+  const fechas = fechasObra(c, k);
+  c.obras.push({ tipo: k, fechas, total: fechas });
   logMoney(g, `Obra: ${INST[k].nombre} nivel ${n}`, -chk.costo);
-  return `Arrancó la obra: ${INST[k].nombre.toLowerCase()} nivel ${n}. Tarda ${INST[k].fechas} fechas.`;
+  return `Arrancó la obra: ${INST[k].nombre.toLowerCase()} nivel ${n}. Tarda ${fechas} ${fechas === 1 ? 'fecha' : 'fechas'}.`;
 }
 
 // ---------- Empleados ----------
@@ -311,7 +321,7 @@ export function asistencia(g: GameState, home: Club, away: Club, playoff: boolea
 }
 
 /** Viajes, seguro médico, ropa, árbitros y comida del plantel, por fecha: en un club amateur es el gasto más grande. */
-export const gastoPlantel = (c: Club) => Math.round((Math.max(4, c.reputacion - 40) * 115_000 * (c.division === 'A' ? 1.3 : 1)) / 1000) * 1000;
+export const gastoPlantel = (c: Club) => Math.round((Math.max(4, c.reputacion - 40) * 115_000 * (c.division === 'A' ? 1.3 : 1) * (1 - EFECTO.viajes[nivelConvenio(c, 'micros')])) / 1000) * 1000;
 
 /** Gastos fijos del club por fecha. */
 export function gastosFecha(g: GameState, c: Club) {
@@ -379,7 +389,7 @@ export function cobrarTemporada(g: GameState) {
   logMoney(g, 'Derechos de TV (toda la temporada)', ing.tv * n);
   logMoney(g, 'Viajes, seguro médico, ropa y comida del plantel (toda la temporada)', -gas.plantel * n);
   logMoney(g, 'Viáticos del plantel (toda la temporada)', -gas.sueldos * n);
-  if (gas.beneficios) logMoney(g, 'Departamentos y becas de los jugadores (toda la temporada)', -gas.beneficios * n);
+  if (gas.beneficios) logMoney(g, 'Departamentos, becas y obra social de los jugadores (toda la temporada)', -gas.beneficios * n);
   if (gas.empleados) logMoney(g, 'Sueldos de empleados (toda la temporada)', -gas.empleados * n);
   if (gas.mant) logMoney(g, 'Mantenimiento de instalaciones (toda la temporada)', -gas.mant * n);
   if (gas.cantera) logMoney(g, 'Inversión en la cantera M19 (toda la temporada)', -gas.cantera * n);
@@ -462,14 +472,17 @@ function addNewsLocal(g: GameState, titulo: string, texto: string) {
 
 // ---------- Sponsors ----------
 
-const SPONSOR_NOMBRES = [
+export const SPONSOR_NOMBRES = [
   'Yerbas Don Tito', 'Frigorífico La Pampita', 'Seguros El Ombú', 'Transportes Ruta Cinco', 'Lácteos Las Tres Vacas',
   'Ferretería El Tornillo', 'Panificadora La Espiga', 'Agro San Cayetano', 'Bodega Cerro Chato', 'Corralón El Ladrillo',
   'Cooperativa Eléctrica del Sur', 'Pinturerías Arcoíris',
 ];
 
-export function sponsorOffers(rep: number, rng: Rng, club?: Club): SponsorDeal[] {
-  const base = Math.max(5_000_000, (rep - 45) * 700_000) * factorSponsor(club);
+/** Lo que vale la camiseta del club por temporada. */
+export const baseSponsor = (c: Club, rep = c.reputacion) => Math.max(5_000_000, (rep - 45) * 700_000) * factorSponsor(c);
+
+export function sponsorOffers(rep: number, rng: Rng, club?: Club, renuevaSalud?: string): SponsorDeal[] {
+  const base = club ? baseSponsor(club, rep) : Math.max(5_000_000, (rep - 45) * 700_000);
   const names = rng.shuffle([...SPONSOR_NOMBRES]).slice(0, 4);
   const r = (x: number) => Math.round(x / 100_000) * 100_000;
   // Además de plata, algunos ofrecen otra cosa: pagan menos al firmar pero suman algo al club.
@@ -484,12 +497,16 @@ export function sponsorOffers(rep: number, rng: Rng, club?: Club): SponsorDeal[]
   extras.push({ tipo: 'titulo', monto: premio, texto: `Si salís campeón o ascendés, te da un premio extra de ${Math.round(premio / 1_000_000)} millones.` });
   const socios = club ? Math.round((club.socios * 0.08) / 10) * 10 : 0;
   if (socios > 0) extras.push({ tipo: 'socios', monto: socios, texto: `Camiseta nueva con su marca: se hacen socios ${socios.toLocaleString('es-AR')} hinchas más.` });
-  const [e1, e2] = rng.shuffle(extras);
+  extras.push({ tipo: 'salud', texto: TEXTO_SALUD });
+  const [e1, x2] = rng.shuffle(extras);
+  // Si tu sponsor era una obra social, siempre quiere seguir.
+  const e2 = renuevaSalud && e1.tipo !== 'salud' ? extras[extras.length - 1] : x2;
+  const nombre = (i: number, e: SponsorExtra) => (e.tipo === 'salud' ? renuevaSalud ?? nombreObraSocial(rng) : names[i]);
   return [
     { nombre: names[0], tipo: 'fijo', fijo: r(base * (1 + rng.next() * 0.1)), porVictoria: 0 },
     { nombre: names[1], tipo: 'victoria', fijo: r(base * 0.55), porVictoria: r(base * 0.075) },
-    { nombre: names[2], tipo: 'fijo', fijo: r(base * 0.6), porVictoria: 0, extra: e1 },
-    { nombre: names[3], tipo: 'victoria', fijo: r(base * 0.5), porVictoria: r(base * 0.03), extra: e2 },
+    { nombre: nombre(2, e1), tipo: 'fijo', fijo: r(base * 0.6), porVictoria: 0, extra: e1 },
+    { nombre: nombre(3, e2), tipo: 'victoria', fijo: r(base * 0.5), porVictoria: r(base * 0.03), extra: e2 },
   ];
 }
 

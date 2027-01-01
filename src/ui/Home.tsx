@@ -166,6 +166,11 @@ export function HomeScreen() {
           📝 Tenés {g.sponsorOfertas.length} ofertas de sponsors para esta temporada. Tocá acá para elegir una.
         </button>
       )}
+      {!!g.acuerdos?.ofertas.length && (
+        <button className="notice block-notice" onClick={() => go('club', 'sponsor')}>
+          🤝 Hay empresas con propuestas para el club{g.acuerdos.ofertas.some((o) => o.convenio) ? ' (sponsors y convenios)' : ''}. Tocá acá para verlas.
+        </button>
+      )}
       {club.merch?.agotados?.length ? (
         <button className="notice block-notice" onClick={() => go('club', 'merch')}>
           🧢 En la tienda no quedan {club.merch.agotados.map((k) => MERCH[k].varios).join(', ')}. Tocá acá para pedir más.
@@ -383,7 +388,7 @@ export function HomeScreen() {
             { l: 'Entradas', ico: <IcoEntrada size={36} />, on: () => go('club', 'entradas') },
             { l: 'Ampliar club', ico: <IcoEstadio size={36} />, on: () => go('club', 'estadio') },
             { l: 'Merchandising', ico: <IcoMerch size={36} />, on: () => go('club', 'merch') },
-            { l: 'Sponsor', ico: <IcoContrato size={36} />, on: () => go('club', 'sponsor') },
+            { l: 'Sponsors', ico: <IcoContrato size={36} />, on: () => go('club', 'sponsor') },
           ]}
         />
       </div>
