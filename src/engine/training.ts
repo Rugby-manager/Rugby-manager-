@@ -1,4 +1,4 @@
-import { EFECTO, nivelConvenio, nivelGimnasio } from './convenios';
+import { EFECTO, SANO, nivelConvenio, nivelGimnasio, nivelKampa } from './convenios';
 import { entrenarPateadores } from './pateo';
 import { lesionNombre } from './players';
 import { Rng, clamp } from './rng';
@@ -92,7 +92,9 @@ export function trainClub(club: Club, players: Record<string, Player>, rng: Rng,
   const campoF = 1 + 0.08 * (club.inst?.campo ?? 0);
   // El ayudante de campo también hace rendir más las prácticas de todos.
   const staffF = 1 + 0.05 * (club.staff?.ayudante ?? 0);
-  const lesionF = Math.max(0.2, 1 - 0.12 * gim - 0.15 * (club.staff?.medico ?? 0) - EFECTO.clinicaLesion[nivelConvenio(club, 'clinica')]);
+  const lesionF = Math.max(0.2, 1 - 0.12 * gim - 0.15 * (club.staff?.medico ?? 0) - EFECTO.clinicaLesion[nivelConvenio(club, 'clinica')] - SANO.lesion[nivelKampa(club)]);
+  // El gimnasio y la comida saludable empujan el físico.
+  const fisico = 0.035 * gim + SANO.fisico[nivelKampa(club)];
   for (const id of club.plantel) {
     const p = players[id];
     if (p.lesion > 0 || p.en7 || p.ausente) continue;
@@ -114,7 +116,7 @@ export function trainClub(club: Club, players: Record<string, Player>, rng: Rng,
         out.mejoras.push({ playerId: p.id, attr: k });
       }
       // El gimnasio suma resistencia, dureza y velocidad a todo el plantel, aparte del plan.
-      if (gim > 0 && rng.chance(0.035 * gim * ageFactor(p.edad) * ritmo)) {
+      if (fisico > 0 && rng.chance(fisico * ageFactor(p.edad) * ritmo)) {
         const k: AttrKey = rng.weighted(['resistencia', 'dureza', 'velocidad'] as AttrKey[], [0.45, 0.3, 0.25]);
         if (p.attrs[k] < 97) {
           p.attrs[k] = clamp(p.attrs[k] + 1, 20, 97);
