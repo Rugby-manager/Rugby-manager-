@@ -1,3 +1,4 @@
+import { EDADES_PAMPEANO, EDADES_PAMPEANO_DEDUCIDAS, EDADES_PAMPEANO_ESTIMADAS, EDADES_PAMPEANO_POR_ANIO, edadPampeano } from '../src/engine/edadesPampeano';
 import { describe, expect, it } from 'vitest';
 import { createGame, divisionClubs, migrate, playRound, standings, startNextSeason, tablaDe, torneoDe } from '../src/engine/game';
 import { PLANTELES_PAMPEANO, SUMADOS_V89 } from '../src/engine/pampeano';
@@ -117,5 +118,21 @@ describe('Regional Pampeano', () => {
       const nombres = c.plantel.map((id) => nombre(m.players[id]));
       for (const [a, b] of PLANTELES_PAMPEANO[k]) expect(nombres.filter((x) => x === `${a} ${b}`)).toHaveLength(1);
     }
+  });
+
+  it('el Pampeano A tiene la edad de cada jugador, y las partidas de la versión 42 también la reciben', () => {
+    const g = createGame({ seed: 4, userClubIndex: 10 });
+    const A = ['SPO', 'MDP', 'SPR', 'UMP', 'COM', 'CAR', 'SIG', 'BIG'];
+    const edades = (x: GameState) => A.map((k) => PLANTELES_PAMPEANO[k].map(([a, b, pos]) => x.clubs[idDe(x, `P-${k}`)].plantel.map((id) => x.players[id]).find((p) => p.nombre === a && p.apellido === b && p.pos === pos)?.edad));
+    const reales = A.map((k) => PLANTELES_PAMPEANO[k].map(([a, b]) => edadPampeano(k, `${a} ${b}`)));
+    expect(reales.flat().every((e) => e! >= 18 && e! <= 36)).toBe(true);
+    expect(edades(g)).toEqual(reales);
+    // Ningún nombre de las tablas quedó mal escrito.
+    for (const t of [EDADES_PAMPEANO, EDADES_PAMPEANO_POR_ANIO, EDADES_PAMPEANO_DEDUCIDAS, EDADES_PAMPEANO_ESTIMADAS])
+      for (const [k, l] of Object.entries(t)) for (const n of Object.keys(l)) expect(PLANTELES_PAMPEANO[k].map(([a, b]) => `${a} ${b}`)).toContain(n);
+    const v = copia(g);
+    for (const k of A) for (const id of v.clubs[idDe(v, `P-${k}`)].plantel) v.players[id].edad = 26;
+    v.version = 42;
+    expect(edades(migrate(v))).toEqual(reales);
   });
 });
