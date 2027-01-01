@@ -1,5 +1,6 @@
 import { categoria } from './regional';
 import { isDerby } from './extras';
+import { factorSponsor, sociosPrestigio } from './prestigio';
 import { Rng, clamp } from './rng';
 import { overall } from './players';
 import { BEN_KEYS, CONVENCIDO, costoBenFecha, costoPropuesta, firmarPropuesta, interes, interesMaximo, limpiarBeneficios, revisar, sugerir, type Propuesta } from './propuesta';
@@ -441,7 +442,7 @@ export function weeklyFinances(g: GameState, userFixture: Fixture | undefined, r
     }
   }
   if (c.precioEntrada > precioReferencia(c.reputacion) * 1.6) d -= 0.004;
-  d += 0.0015 * (c.inst.quincho ?? 0);
+  d += 0.0015 * (c.inst.quincho ?? 0) + sociosPrestigio(c);
   c.socios = Math.max(200, Math.round(c.socios * (1 + d + rng.normal(0, 0.002))));
 
   // Obras.
@@ -467,7 +468,7 @@ const SPONSOR_NOMBRES = [
 ];
 
 export function sponsorOffers(rep: number, rng: Rng, club?: Club): SponsorDeal[] {
-  const base = Math.max(5_000_000, (rep - 45) * 700_000);
+  const base = Math.max(5_000_000, (rep - 45) * 700_000) * factorSponsor(club);
   const names = rng.shuffle([...SPONSOR_NOMBRES]).slice(0, 4);
   const r = (x: number) => Math.round(x / 100_000) * 100_000;
   // Además de plata, algunos ofrecen otra cosa: pagan menos al firmar pero suman algo al club.

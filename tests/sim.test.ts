@@ -106,7 +106,7 @@ describe('motor de simulación: muchas temporadas', () => {
       }
       expect(divisionClubs(g, 'A').length).toBe(14);
       expect(divisionClubs(g, 'P').length).toBe(8);
-      expect(divisionClubs(g, 'Q').length).toBe(10);
+      expect(divisionClubs(g, 'Q').length).toBe(8);
     }
   });
 });
@@ -115,7 +115,7 @@ describe('temporada', () => {
   it('cada club juega 26 fechas y la tabla suma bien', () => {
     const g = createGame({ seed: 7 });
     while (g.round <= 26) playRound(g);
-    for (const [d, clubes, fechas] of [['A', 14, 26], ['P', 8, 14], ['Q', 10, 14]] as const) {
+    for (const [d, clubes, fechas] of [['A', 14, 26], ['P', 8, 14], ['Q', 8, 14]] as const) {
       const t = standings(g, d);
       expect(t).toHaveLength(clubes);
       for (const r of t) {
@@ -159,7 +159,7 @@ describe('temporada', () => {
       expect([rec.asciende, rec.desciende, rec.campeonB, rec.campeonC]).toEqual([[], [], undefined, undefined]);
       startNextSeason(g);
       expect(divisionClubs(g, 'A').map((c) => c.id).sort()).toEqual(top);
-      expect([divisionClubs(g, 'P').length, divisionClubs(g, 'Q').length]).toEqual([8, 10]);
+      expect([divisionClubs(g, 'P').length, divisionClubs(g, 'Q').length]).toEqual([8, 8]);
       for (const id of rec.ascP!) expect(g.clubs[id].division).toBe('P');
       // La copa: los 14 del Top 14 y los dos finalistas del Pampeano.
       const copa = g.fixtures.filter((f) => f.comp === 'COPA').flatMap((f) => [f.home, f.away]);
