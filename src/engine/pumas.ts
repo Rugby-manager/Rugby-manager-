@@ -34,12 +34,12 @@ export const PUMAS: Puma[] = [
   ['Ignacio', 'Mendy', 'WIN', [], 85, 26, 'Los Tilos', 'U-TIL'],
   ['Marcos', 'Kremer', 'TER', ['SEG'], 88, 29, 'Atlético del Rosario', 'U-ROS'],
   ['Mayco', 'Vivas', 'PIL', [], 86, 28, 'Atlético del Rosario', 'U-ROS'],
+  ['Joel', 'Sclavi', 'PIL', [], 87, 32, 'Pueyrredón', 'P-PUE'],
   // Su club no está en el juego: cuando vuelven quedan libres.
   ['Bautista', 'Delguy', 'WIN', ['FUL'], 86, 29, 'Pucará'],
   ['Santiago', 'Grondona', 'TER', [], 86, 28, 'Champagnat'],
   ['Benjamín', 'Grondona', 'TER', [], 83, 22, 'Champagnat'],
   ['Benjamín', 'Elizalde', 'FUL', ['CEN'], 83, 22, 'Tigres RC'],
-  ['Joel', 'Sclavi', 'PIL', [], 87, 32, 'Pueyrredón de Mar del Plata'],
   ['Pedro', 'Delgado', 'PIL', [], 84, 29, 'Old Lions'],
   ['Francisco', 'Coria Marchetti', 'PIL', [], 83, 26, 'Lince'],
   ['Francisco', 'Moreno', 'PIL', [], 83, 24, 'Universitario de Tucumán'],
@@ -97,6 +97,19 @@ const clubDe = (g: GameState, p: Puma): Club | undefined => (p[7] ? Object.value
 /** Probabilidad de volver en una temporada: los grandes vuelven a terminar en su club; los pibes casi nunca. */
 const ganas = (edad: number) => (edad >= 35 ? 0.7 : edad >= 33 ? 0.45 : edad >= 30 ? 0.22 : edad >= 27 ? 0.1 : 0.05);
 
+/**
+ * Luca: si dirigís Pueyrredón, Sclavi no vuelve enseguida sino cuando ya está grande, pero vuelve seguro:
+ * a los 33 puede ser y a los 34 no falla (segunda o tercera temporada).
+ */
+const DE_GRANDE = 'Joel Sclavi';
+const ganasDe = (g: GameState, p: Puma) => {
+  const edad = edadEn(p, g.temporada);
+  if (claveDe(p) !== DE_GRANDE || clubDe(g, p)?.id !== g.userClubId) return ganas(edad);
+  return edad >= 34 ? 1 : edad >= 33 ? 0.5 : 0;
+};
+/** Los grandes vuelven para terminar la carrera en su club. */
+export const motivoVuelta = (j: Player) => (j.edad >= 33 ? 'ya está grande y decidió volver a su club para terminar ahí la carrera' : 'dejó de jugar afuera y volvió a su club');
+
 const nombreDe = (p: Pick<Player, 'nombre' | 'apellido'>) => `${p.nombre} ${p.apellido}`;
 
 function estado(g: GameState): PumasEstado {
@@ -116,7 +129,7 @@ function planear(g: GameState, e: PumasEstado, rng: Rng) {
     const p = datos(k)!;
     // El club de la URBA todavía no entró en esta partida: vuelve más adelante.
     if (p[7] && !clubDe(g, p)) continue;
-    if (rng.chance(ganas(edadEn(p, g.temporada)))) e.vuelven.push({ clave: k, fecha: rng.int(desde, hasta) });
+    if (rng.chance(ganasDe(g, p))) e.vuelven.push({ clave: k, fecha: rng.int(desde, hasta) });
   }
 }
 
@@ -176,7 +189,7 @@ export function pumasQueVuelven(g: GameState, rng: Rng): { titulo: string; texto
   const user = g.clubs[g.userClubId];
   // El primero de tu club vuelve seguro, y pronto: el más grande.
   if (user.codigo && !e.avisados.includes(user.id)) {
-    const mios = e.afuera.map((k) => datos(k)!).filter((p) => p[7] === user.codigo).sort((a, b) => b[5] - a[5]);
+    const mios = e.afuera.map((k) => datos(k)!).filter((p) => p[7] === user.codigo && claveDe(p) !== DE_GRANDE).sort((a, b) => b[5] - a[5]);
     e.avisados.push(user.id);
     if (mios.length) {
       const k = claveDe(mios[0]);
@@ -198,7 +211,7 @@ export function pumasQueVuelven(g: GameState, rng: Rng): { titulo: string; texto
       out.push({ titulo: `🇦🇷 ${j.apellido} volvió al país`, texto: `El Puma ${nombreDe(j)} (${overall(j)} de media, ${j.edad} años) dejó de jugar afuera. ${origen(p)}: está en Mercado > Libres.` });
     } else if (c.id === user.id) {
       e.esperan.push({ jugador: j, clubId: c.id, round: Math.ceil(g.round) });
-      out.push({ titulo: `🇦🇷 ${j.apellido} volvió a ${c.nombre}`, texto: `${nombreDe(j)} dejó de jugar afuera y volvió a su club. Lo tenés disponible: decidí si te lo quedás, lo vendés o lo dejás libre.` });
+      out.push({ titulo: `🇦🇷 ${j.apellido} volvió a ${c.nombre}`, texto: `${nombreDe(j)} ${motivoVuelta(j)}. Lo tenés disponible: decidí si te lo quedás, lo vendés o lo dejás libre.` });
     } else {
       entra(g, c, j);
       out.push({ titulo: `🇦🇷 ${j.apellido} volvió a ${c.nombre}`, texto: `El Puma ${nombreDe(j)} (${overall(j)} de media, ${j.edad} años) dejó de jugar afuera y volvió a su club de origen.` });
