@@ -34,7 +34,7 @@ import { CLUB_SEEDS, CLUB_SEEDS_C, CLUB_SEEDS_PAMPEANO, CLUB_SEEDS_URBA, type Cl
 import { LiveMatch, simulateMatch } from './match';
 import {
   ATTR_KEYS, CANSANCIO_PILAR, convertirAttrs, MIN_BY_POS, POS_ORDER, SQUAD_TEMPLATE, assignDorsal, bestXV, generatePlayer, overall, ratingAs, readyXV, rollSecondary, wageFor,
-  rollActitud, teamAverage, lesionNombre, completarXV,
+  rollActitud, teamAverage, lesionNombre, completarXV, benchOf,
 } from './players';
 import { presupuestoInicial, refreshFreeAgents, sponsor, taquilla, logMoney } from './market';
 import { ENERGIA_ENTRENO, FECHAS_RIVALES, planNuevo, rivalesEnAlza, trabajoRivales, trainAll } from './training';
@@ -339,6 +339,13 @@ function prepareLineups(g: GameState) {
   for (const c of Object.values(g.clubs)) {
     if (c.id !== g.userClubId) c.xv = bestXV(c, g.players);
   }
+}
+
+/** Con quiénes sale un club en el próximo partido: los mismos 23 que arma startUserMatch. No cambia la partida. */
+export function formacionPrevia(g: GameState, clubId: string): { xv: (string | null)[]; banco: string[] } {
+  const c = g.clubs[clubId];
+  const xv = clubId === g.userClubId ? readyXV(c, g.players).xv : bestXV(c, g.players);
+  return { xv, banco: benchOf(c, g.players, xv) };
 }
 
 export interface RoundReport {

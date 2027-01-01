@@ -22,6 +22,7 @@ import { artDiv, bajo, esRegional, subio } from '../engine/regional';
 import { IcoLibro, IcoPelota, IcoPesas, IcoCaja, IcoCamisetas, IcoContrato, IcoCopa, IcoDiario, IcoEntrada, IcoMerch, IcoEstadio, IcoFormacion, IcoMarcador, IcoRival, IcoSilbato, IcoTabla, IcoTactica, IcoCalendario, IcoBandera } from './icons';
 import { useGame } from './App';
 import { VerPlantel } from './VerPlantel';
+import { Formaciones } from './Formaciones';
 import { FichaDT, PopupEventos } from './Popups';
 import { avisarCircuito7, choosePreseason, COMP_NAME, DIV_NAME, matchWinner, playRound, promoSeries, tablaDe, torneoDe, startNextSeason, startUserMatch, userFixture, type RoundReport } from '../engine/game';
 import { bestXV, overall, posText, readyXV, slotRating } from '../engine/players';
@@ -43,6 +44,7 @@ export function HomeScreen() {
   const { g, refresh, saveNow, go, toast } = useGame();
   const [report, setReport] = useState<RoundReport | null>(null);
   const [rivalOpen, setRivalOpen] = useState(false);
+  const [formOpen, setFormOpen] = useState(false);
   const [careerOpen, setCareerOpen] = useState(false);
   const [popN, setPopN] = useState(0);
   const [quick, setQuick] = useState(false);
@@ -208,9 +210,12 @@ export function HomeScreen() {
           </button>
         </div>
         {fx && rival && (
-          <button className="btn small block" onClick={() => setRivalOpen(true)}>
-            {staffEstrellas(club, 'ayudante') ? 'Informe del ayudante sobre el rival' : 'Ver al rival'}
-          </button>
+          <div className="hub-dos">
+            <button className="btn small" onClick={() => setFormOpen(true)}>Formaciones</button>
+            <button className="btn small" onClick={() => setRivalOpen(true)}>
+              {staffEstrellas(club, 'ayudante') ? 'Informe del rival' : 'Ver al rival'}
+            </button>
+          </div>
         )}
         {!(fx && rival) && (
           <p style={{ textAlign: 'center', opacity: 0.85, margin: 0 }}>{Number.isInteger(g.round) ? g.fixtures.some((f) => f.comp === 'SUPER' && f.round === g.round) ? `Se juega la Final de Campeones: ${g.fixtures.filter((f) => f.comp === 'SUPER').map((f) => `${g.clubs[f.home].nombre} contra ${g.clubs[f.away].nombre}`)[0]}.` : 'Tu equipo no juega esta fecha. Se juegan los playoffs.' : 'Tu equipo no juega esta ronda de copa (es a mitad de semana).'}</p>
@@ -406,6 +411,7 @@ export function HomeScreen() {
         </div>
       </section>
       {rivalOpen && rival && <RivalSheet g={g} id={rival.id} onClose={() => setRivalOpen(false)} />}
+      {formOpen && fx && <Formaciones g={g} f={fx} onClose={() => setFormOpen(false)} onCambiar={() => go('equipo')} />}
       {careerOpen && <CareerSheet g={g} onClose={() => setCareerOpen(false)} />}
     </>
   );
