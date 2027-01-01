@@ -175,6 +175,8 @@ export interface SponsorDeal {
   porVictoria: number;
   /** Algo más que plata: una obra, los sueldos de los empleados, un premio por título o camiseta nueva. */
   extra?: SponsorExtra;
+  /** Empresa enorme que llega porque saliste campeón del Top 14. */
+  grande?: boolean;
 }
 
 export interface SponsorExtra {
@@ -571,6 +573,8 @@ export interface GameState {
   sponsorOfertas: SponsorDeal[];
   /** Propuestas de sponsors chicos y convenios. `avisado`: hasta cuántos lugares ya se contó en las noticias. */
   /** Hollyfood quiere reemplazar a tu sponsor principal con la temporada empezada (partidas de antes de que existiera). `vista`: ya lo leíste. */
+  /** Ya viste el cartel de las empresas que llegan por ser campeón. */
+  grandesVistas?: boolean;
   cambioSponsor?: { oferta: SponsorDeal; vista?: boolean };
   acuerdos?: { ofertas: OfertaAcuerdo[]; vista?: boolean; avisado?: [number, number] };
   /** Pibes que encontró el ojeador y todavía no subiste al plantel. */

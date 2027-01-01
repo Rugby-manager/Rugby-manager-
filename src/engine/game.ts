@@ -41,7 +41,7 @@ import { ENERGIA_ENTRENO, FECHAS_RIVALES, planNuevo, rivalesEnAlza, trabajoRival
 import { COPA_NOMBRE, CUP_ETAPA, advanceCup, drawCup, scoutYouth } from './cup';
 import { INTL_NOMBRE, INTL_PREMIO, avanzarIntl, elegirRivales, fixturesGrupo } from './internacional';
 import { rematarCamisetas, renovarMarca, venderMerch } from './merch';
-import { asistencia, cobrarTemporada, pasarAAmateur, initClubBusiness, saldarGastos, ofrecerCocina, signSponsor, sponsorOffers, weeklyFinances } from './club';
+import { asistencia, cobrarTemporada, pasarAAmateur, initClubBusiness, saldarGastos, ofrecerCocina, signSponsor, sponsorOffers, presentarGrandes, sumarGrandes, weeklyFinances } from './club';
 import { cobrarCuotasBanco } from './banco';
 import { EDAD_CUIDADO, FISICO, cuidadoVeteranos } from './preparador';
 import { acuerdosTrasPartido, iniciarAcuerdos, nuevaTemporadaAcuerdos, presentarICH, presentarKampa, presentarNuevos, vencerGracia } from './acuerdos';
@@ -51,7 +51,7 @@ import type {
   Club, Comp, DivId, Fixture, GameState, MatchResult, Player, Pos, SeasonRecord, StandingRow, Tactics,
 } from './types';
 
-export const SAVE_VERSION = 51;
+export const SAVE_VERSION = 52;
 /** Cuántas fechas tiene la liga esta temporada (26 con el Top 14; las temporadas viejas, 18). */
 export const fechasLiga = (g: Pick<GameState, 'fechas'>) => g.fechas ?? 18;
 /** La última ronda del año: la Final de Campeones (o las finales, si en esa temporada no se jugó el Pampeano). */
@@ -898,6 +898,7 @@ function closeSeason(g: GameState, rng: Rng) {
       (rec.campeonP ? ` ${g.clubs[rec.campeonP].nombre} ganó el Regional Pampeano.` : '') +
       (superfinal ? ` Y ${g.clubs[superfinal.ganador].nombre} se quedó con la Final de Campeones (${superfinal.texto}).` : ''),
   );
+  if (campeon === g.userClubId) addNews(g, '📞 No para de sonar el teléfono', 'Sos el campeón del Top 14 y las empresas más grandes del país quieren tu camiseta. Para la temporada que viene te van a ofrecer mucha más plata.');
 }
 
 /** Empieza la temporada siguiente: ascensos, edad, progresión, retiros y juveniles. */
@@ -1041,6 +1042,8 @@ export function startNextSeason(g: GameState): string[] {
   user.sponsor = null;
   delete g.cambioSponsor;
   g.sponsorOfertas = sponsorOffers(user.reputacion, rng, user, eraSalud);
+  // Luca: cuando salís campeón del Top 14 llegan empresas enormes (con su propio azar, para no cambiar el resto).
+  sumarGrandes(g, user, new Rng((rng.s ^ 0x14141414) >>> 0 || 14));
   // Partidas de antes del Top 14: los clubes de la URBA entran al arrancar la temporada.
   const cambioTop14 = g.fechas == null ? pasarATop14(g, rng) : '';
   // Y los del Regional Pampeano, si todavía no estaban.
@@ -1579,6 +1582,12 @@ export function migrate(g: GameState): GameState {
     addNews(g, '🏠 Dos inmobiliarias quieren ser sponsors', 'Con Rigueiro Propiedades los deptos para los jugadores te salen mucho menos. Matías Sosa Propiedades consigue deptos mejores, que convencen más. Se ofrecen en Club > Sponsors.');
     addNews(g, '🏋️ El gimnasio se llama Criminal', 'Ahí entrena el plantel. Criminal también puede ser tu sponsor: mientras dure, es como tener más niveles de gimnasio.');
     g.version = 51;
+  }
+  if (g.version < 52) {
+    // Luca: al campeón del Top 14 lo buscan empresas enormes, también si ya ganó el último.
+    if (presentarGrandes(g, new Rng((g.rng ^ 0x52525252) >>> 0 || 52)))
+      addNews(g, '📞 Las empresas más grandes quieren al campeón', 'Ganaste el Top 14 y una empresa enorme quiere estar en tu camiseta. Mirala en Club > Sponsors.');
+    g.version = 52;
   }
   // Luca: los pilares son izquierdos o derechos (no cambia nada si ya tienen lado).
   if (ponerLados(g)) addNews(g, '💪 Pilares izquierdos y derechos', 'Cada pilar ahora tiene su lado: el izquierdo usa la 1 y el derecho la 3. Del otro lado rinden menos. Algunos juegan de los dos lados y valen más. Además, los pilares se cansan más que el resto: conviene cambiarlos en el segundo tiempo.');
