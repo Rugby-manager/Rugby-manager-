@@ -165,6 +165,11 @@ export function HomeScreen() {
           📝 Tenés {g.sponsorOfertas.length} ofertas de sponsors para esta temporada. Tocá acá para elegir una.
         </button>
       )}
+      {!!g.acuerdos?.ofertas.length && (
+        <button className="notice block-notice" onClick={() => go('club', 'sponsor')}>
+          🤝 Hay empresas con propuestas para el club{g.acuerdos.ofertas.some((o) => o.convenio) ? ' (sponsors y convenios)' : ''}. Tocá acá para verlas.
+        </button>
+      )}
       {propuestasVigentes(g).map((o) => (
         <button
           key={`dt-${o.clubId}`}
@@ -376,7 +381,7 @@ export function HomeScreen() {
             { l: 'Caja', ico: <IcoCaja size={36} />, on: () => go('club', 'caja') },
             { l: 'Entradas', ico: <IcoEntrada size={36} />, on: () => go('club', 'entradas') },
             { l: 'Ampliar club', ico: <IcoEstadio size={36} />, on: () => go('club', 'estadio') },
-            { l: 'Sponsor', ico: <IcoContrato size={36} />, on: () => go('club', 'sponsor') },
+            { l: 'Sponsors', ico: <IcoContrato size={36} />, on: () => go('club', 'sponsor') },
           ]}
         />
       </div>

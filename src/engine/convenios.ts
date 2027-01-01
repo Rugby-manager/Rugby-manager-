@@ -1,0 +1,30 @@
+// Qué da cada convenio. Va aparte y sin importar nada del motor, porque lo leen el entrenamiento, el partido y las cuentas.
+import type { Club, Convenio, ConvenioTipo } from './types';
+
+/** Lo que hace cada nivel (índice = nivel, 0 = sin convenio). */
+export const EFECTO = {
+  /** Chance por fecha de que un lesionado gane una fecha, aparte del kinesiólogo. */
+  clinicaCura: [0, 0.12, 0.22, 0.32],
+  /** Menos lesiones, en el partido y entrenando. */
+  clinicaLesion: [0, 0.06, 0.12, 0.18],
+  /** Descuento en las obras y fechas que se ahorran. */
+  obraDescuento: [0, 0.1, 0.15, 0.2],
+  obraFechas: [0, 0, 1, 2],
+  /** Hasta qué valor te hacen una obra gratis al firmar. */
+  obraGratis: [0, 10_000_000, 16_000_000, 24_000_000],
+  /** Descuento en cada beca. */
+  beca: [0, 0.15, 0.3, 0.45],
+  /** Plata por temporada de la mutual y cuánto baja el interés del banco. */
+  mutual: [0, 1_500_000, 3_000_000, 5_000_000],
+  mutualInteres: [0, 0.02, 0.04, 0.06],
+  /** Parte que se ahorra de los viajes y gastos del plantel. */
+  viajes: [0, 0.03, 0.05, 0.08],
+};
+
+export const nivelConvenio = (c: Club | null | undefined, t: ConvenioTipo): number => c?.convenios?.find((x: Convenio) => x.tipo === t)?.nivel ?? 0;
+
+/** El gimnasio del club más lo que suma el convenio. */
+export const nivelGimnasio = (c: Club | null | undefined) => (c?.inst?.gimnasio ?? 0) + nivelConvenio(c, 'gimnasio');
+
+/** ¿Un sponsor tuyo es una obra social? Entonces la de los jugadores no cuesta nada. */
+export const saludGratis = (c: Club) => c.sponsor?.extra?.tipo === 'salud' || !!c.sponsorsChicos?.some((s) => s.extra?.tipo === 'salud') || !!c.saludGracia;

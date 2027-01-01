@@ -1,6 +1,7 @@
 import { isDerby } from './extras';
 import { artDiv, bajo, categoria, esRegional, fechaTorneo, hayRegional, subio } from './regional';
 import { Rng, clamp } from './rng';
+import { dejarAcuerdos, iniciarAcuerdos } from './acuerdos';
 import { saldarGastos, sponsorOffers } from './club';
 import { tercerPendiente } from './tercer';
 import { DIV_NAME, addNews, divisionClubs, isLeague, matchWinner, tablaDe } from './game';
@@ -373,6 +374,7 @@ export function switchClub(g: GameState, clubId: string) {
   old.entrenamiento = { foco: 'auto', intensidad: 'normal' };
   for (const id of old.plantel) g.players[id].entreno = null;
   delete old.hinchada;
+  dejarAcuerdos(g, old);
   // Luca: la estrella de la ayuda inicial es del club. Si te vas, se queda ahí como un jugador más.
   for (const id of old.plantel) {
     const p = g.players[id];
@@ -405,6 +407,7 @@ export function switchClub(g: GameState, clubId: string) {
     g.sponsorOfertas = sponsorOffers(nuevo.reputacion, rng, nuevo);
     g.rng = rng.s;
   } else g.sponsorOfertas = [];
+  iniciarAcuerdos(g, new Rng((g.rng ^ 0xacae0000) >>> 0 || 9));
   // El último partido de tu club nuevo no lo dirigiste vos: ese tercer tiempo ya pasó.
   const tercer = tercerPendiente(g);
   if (tercer) g.tercerTiempo = { fixtureId: tercer.id };

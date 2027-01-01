@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useGame } from './App';
 import {
-  INTERES_BANCO, MINIMO_BANCO, PASO_BANCO, PLAZOS_BANCO, calcularPrestamo, cancelarPrestamo, costoCancelar, deudaBanco, pedirPrestamo, puedePedir, topeBanco,
+  interesBanco, MINIMO_BANCO, PASO_BANCO, PLAZOS_BANCO, calcularPrestamo, cancelarPrestamo, costoCancelar, deudaBanco, pedirPrestamo, puedePedir, topeBanco,
 } from '../engine/banco';
 import { formatMoney } from './common';
 
@@ -51,13 +51,13 @@ export function Banco() {
     );
   }
   const chk = puedePedir(g);
-  const cta = calcularPrestamo(monto, plazo);
+  const cta = calcularPrestamo(monto, plazo, interesBanco(c));
   const set = (v: number) => setMonto(Math.max(MINIMO_BANCO, Math.min(tope, v)));
   return (
     <section className="card stack">
       <h3>Pedir un préstamo</h3>
       <p className="small" style={{ margin: 0 }}>
-        El banco te da la plata hoy y la devolvés en cuotas, una al empezar cada temporada. Cobra {Math.round(INTERES_BANCO * 100)}% de interés por temporada. A tu club le presta hasta {formatMoney(tope)}.
+        El banco te da la plata hoy y la devolvés en cuotas, una al empezar cada temporada. Cobra {Math.round(interesBanco(c) * 100)}% de interés por temporada. A tu club le presta hasta {formatMoney(tope)}.
       </p>
       <div className="label">¿Cuánto pedís?</div>
       <div className="pricebox">

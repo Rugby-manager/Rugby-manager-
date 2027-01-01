@@ -1,3 +1,4 @@
+import { EFECTO, nivelConvenio } from './convenios';
 import { Rng, clamp } from './rng';
 import { SHIRT_POS, actitudMult, condition, encaje, CANSANCIO_PILAR, ratingAs, isForward, benchOf, lesionNombre } from './players';
 import { captainOf, type Charla, type Clima } from './extras';
@@ -963,7 +964,7 @@ export class LiveMatch {
       }
     }
     // Lesiones.
-    for (const s of [att, def]) if (rng.chance(TUNING.lesion * (1 - 0.15 * (s.club.staff?.medico ?? 0)))) this.injure(s, min);
+    for (const s of [att, def]) if (rng.chance(TUNING.lesion * (1 - 0.15 * (s.club.staff?.medico ?? 0)) * (1 - EFECTO.clinicaLesion[nivelConvenio(s.club, 'clinica')]))) this.injure(s, min);
   }
 
   private amarilla(s: LiveSide, min: number, slot: number, motivo: string) {

@@ -1,3 +1,4 @@
+import { nivelConvenio } from './convenios';
 import { Rng } from './rng';
 import { POS_ORDER, assignDorsal, generatePlayer } from './players';
 import type { Fixture, GameState, Player } from './types';
@@ -80,7 +81,7 @@ export function scoutYouth(g: GameState, rng: Rng) {
   for (const id of g.juveniles ?? []) delete g.players[id];
   g.juveniles = [];
   const nivel = g.clubs[g.userClubId].staff.ojeador ?? 0;
-  const n = 2 + nivel;
+  const n = 2 + nivel + nivelConvenio(g.clubs[g.userClubId], 'colegio');
   for (let i = 0; i < n; i++) {
     const pos = rng.pick(POS_ORDER);
     const id = `p${(g.nextId++).toString(36)}`;

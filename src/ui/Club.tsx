@@ -1,14 +1,15 @@
 import { useState } from 'react';
 import { useGame } from './App';
 import {
-  INST, INST_CONTACTOS, INST_ESTADIO, nivelInst, STAFF, STAFF_ORDER, asistencia, build, canBuild, candidatosStaff, capacidad, contratarStaff, cuotaSocio,
-  costoDiv, despedirStaff, fechasRestantes, fechasPorJugar, staffSueldo, gastosFecha, nombreStaff, precioReferencia, signSponsor, staffEstrellas,
+  INST, INST_CONTACTOS, INST_ESTADIO, nivelInst, STAFF, STAFF_ORDER, asistencia, build, canBuild, fechasObra, candidatosStaff, capacidad, contratarStaff, cuotaSocio,
+  costoDiv, despedirStaff, fechasRestantes, fechasPorJugar, staffSueldo, gastosFecha, nombreStaff, precioReferencia, staffEstrellas,
 } from '../engine/club';
 import { isLeague, userFixture } from '../engine/game';
 import { ANIO, formatMoney, porAnio } from './common';
 import { IcoBanco, IcoCaja, IcoContrato, IcoEntrada, IcoEstadio, IcoPelota, IcoSilbato } from './icons';
 import { Juveniles } from './Cantera';
 import { Banco } from './Banco';
+import { Sponsors } from './Sponsors';
 import { Sheet, Stars } from './common';
 import { cupos, usados } from '../engine/propuesta';
 import type { Club, InstKey, StaffKey } from '../engine/types';
@@ -23,7 +24,7 @@ const SECS: { v: Sec; l: string; i: JSX.Element }[] = [
   { v: 'entradas', l: 'Entradas', i: <IcoEntrada size={28} /> },
   { v: 'estadio', l: 'Ampliación', i: <IcoEstadio size={28} /> },
   { v: 'empleados', l: 'Empleados', i: <IcoSilbato size={28} /> },
-  { v: 'sponsor', l: 'Sponsor', i: <IcoContrato size={28} /> },
+  { v: 'sponsor', l: 'Sponsors', i: <IcoContrato size={28} /> },
   { v: 'juveniles', l: 'Juveniles', i: <IcoPelota size={28} /> },
 ];
 
@@ -48,7 +49,7 @@ export function ClubScreen() {
       {sec === 'entradas' && <Entradas />}
       {sec === 'estadio' && <Ampliacion />}
       {sec === 'empleados' && <Empleados />}
-      {sec === 'sponsor' && <Sponsor />}
+      {sec === 'sponsor' && <Sponsors />}
       {sec === 'juveniles' && <Juveniles />}
     </>
   );
@@ -95,7 +96,7 @@ function Caja() {
                 <tr><td>Derechos de TV</td><td><Money v={ca.tv} sign /></td></tr>
                 {ca.plantel ? <tr><td>Viajes, seguro médico, ropa y comida del plantel</td><td><Money v={-ca.plantel} sign /></td></tr> : null}
                 <tr><td>Viáticos del plantel</td><td><Money v={-ca.sueldos} sign /></td></tr>
-                {ca.beneficios ? <tr><td>Departamentos y becas</td><td><Money v={-ca.beneficios} sign /></td></tr> : null}
+                {ca.beneficios ? <tr><td>Departamentos, becas y obra social</td><td><Money v={-ca.beneficios} sign /></td></tr> : null}
                 <tr><td>Sueldos de empleados</td><td><Money v={-ca.empleados} sign /></td></tr>
                 <tr><td>Mantenimiento{gas.cantera ? " y cantera M19" : ""}</td><td><Money v={-ca.mant} sign /></td></tr>
                 {ca.banco ? <tr><td>Cuota del préstamo del banco</td><td><Money v={-ca.banco} sign /></td></tr> : null}
@@ -290,7 +291,7 @@ function Mejora({ k }: { k: InstKey }) {
             }
           }}
         >
-          Mejorar a nivel {lvl + 1} · {formatMoney(chk.costo)}{info.fechas ? ` · ${info.fechas} fechas` : ' · Al instante'}
+          Mejorar a nivel {lvl + 1} · {formatMoney(chk.costo)}{info.fechas ? ` · ${fechasObra(c, k)} ${fechasObra(c, k) === 1 ? 'fecha' : 'fechas'}` : ' · Al instante'}
         </button>
       ) : (
         <div className="small muted">Está al máximo.</div>
@@ -384,52 +385,6 @@ function Empleados() {
           </div>
         </Sheet>
       )}
-    </>
-  );
-}
-
-function Sponsor() {
-  const { g, refresh, toast } = useGame();
-  const c = g.clubs[g.userClubId];
-  return (
-    <>
-      {c.sponsor && (
-        <section className="card stack">
-          <h3>Tu sponsor: {c.sponsor.nombre}</h3>
-          <p style={{ margin: 0 }}>
-            Pagó {formatMoney(c.sponsor.fijo)} al firmar{c.sponsor.porVictoria ? ` y paga ${formatMoney(c.sponsor.porVictoria)} por cada partido ganado` : ''}. El contrato dura toda la temporada.
-          </p>
-          {c.sponsor.extra && <p className="small" style={{ margin: 0 }}>🎁 {c.sponsor.extra.texto}</p>}
-        </section>
-      )}
-      {g.sponsorOfertas.length > 0 && (
-        <section className="card stack">
-          <h3>Ofertas de sponsors</h3>
-          <p className="small muted" style={{ margin: 0 }}>Elegí uno para esta temporada. Uno paga todo junto; otros pagan menos al firmar pero dan premios por ganar, o te regalan algo para el club (🎁).</p>
-          {g.sponsorOfertas.map((s, i) => (
-            <div key={s.nombre} className="offer">
-              <div className="grow">
-                <b>{s.nombre}</b>
-                <div className="small">
-                  {formatMoney(s.fijo)} al firmar{s.porVictoria ? ` + ${formatMoney(s.porVictoria)} por victoria` : ''}
-                </div>
-                {s.extra && <div className="small" style={{ fontWeight: 700 }}>🎁 {s.extra.texto}</div>}
-                <div className="small muted">{s.porVictoria ? `Si ganás 10 partidos: ${formatMoney(s.fijo + s.porVictoria * 10)} en plata.` : s.extra ? 'Menos plata, pero con el regalo.' : 'Plata segura, ganes o pierdas.'}</div>
-              </div>
-              <button
-                className="btn primary small"
-                onClick={() => {
-                  toast(signSponsor(g, i));
-                  refresh();
-                }}
-              >
-                Firmar
-              </button>
-            </div>
-          ))}
-        </section>
-      )}
-      {!c.sponsor && !g.sponsorOfertas.length && <p className="small">No hay ofertas por ahora. Llegan al empezar cada temporada.</p>}
     </>
   );
 }

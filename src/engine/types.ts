@@ -21,7 +21,7 @@ export type Attrs = Record<AttrKey, number>;
 export type DivId = 'A' | 'B' | 'C' | 'P' | 'Q' | 'X';
 
 /** Lo que el club le da a un jugador además (o en vez) de plata. */
-export type BenKey = 'trabajo' | 'depto' | 'facultad' | 'marca';
+export type BenKey = 'trabajo' | 'depto' | 'facultad' | 'marca' | 'salud';
 /** Nivel de cada cosa: 1 a 3 (0 o nada = no se lo da). */
 export type Beneficios = Partial<Record<BenKey, number>>;
 
@@ -132,6 +132,38 @@ export interface Obra {
   total: number;
 }
 
+/** Sponsor que no es el principal: ocupa un lugar más chico y dura la temporada. */
+export interface SponsorChico {
+  nombre: string;
+  lugar: 'manga' | 'short' | 'cartel';
+  fijo: number;
+  extra?: { tipo: 'trabajo' | 'ropa' | 'hinchada' | 'socios' | 'salud'; monto?: number; texto: string };
+}
+
+export type ConvenioTipo = 'clinica' | 'gimnasio' | 'constructora' | 'universidad' | 'mutual' | 'micros' | 'colegio';
+export interface Convenio {
+  tipo: ConvenioTipo;
+  nombre: string;
+  /** 1 a 3. */
+  nivel: number;
+  /** Última temporada en la que vale. */
+  hasta: number;
+}
+/** Una propuesta: de un sponsor chico o de un convenio. */
+export interface OfertaAcuerdo {
+  id: string;
+  /** Última fecha para contestar. */
+  hasta: number;
+  sponsor?: SponsorChico;
+  /** Ya era tu obra social y quiere seguir. */
+  renueva?: boolean;
+  convenio?: Convenio;
+  /** Mejora un convenio que ya tenés. */
+  mejora?: boolean;
+  /** La obra que hace gratis la constructora al firmar. */
+  obra?: InstKey;
+}
+
 export interface SponsorDeal {
   nombre: string;
   tipo: 'fijo' | 'victoria';
@@ -144,7 +176,7 @@ export interface SponsorDeal {
 }
 
 export interface SponsorExtra {
-  tipo: 'obra' | 'sueldos' | 'titulo' | 'socios';
+  tipo: 'obra' | 'sueldos' | 'titulo' | 'socios' | 'salud';
   /** Qué obra paga (tipo 'obra'). */
   inst?: InstKey;
   /** Premio si salís campeón o ascendés (tipo 'titulo'), o socios nuevos (tipo 'socios'). */
@@ -216,7 +248,7 @@ export interface Club {
   /** Cuentas de la temporada, cobradas y pagadas de una al arrancar. */
   cuentaAnual?: { temporada: number; fechas: number; socios: number; tv: number; sueldos: number; empleados: number; mant: number; banco?: number; plantel?: number; beneficios?: number; porFecha?: { sueldos: number; empleados: number; mant: number; plantel: number; beneficios: number } };
   /** Préstamo del banco: lo que pidió, en cuántas temporadas lo devuelve y las cuotas que faltan. */
-  credito?: { monto: number; plazo: number; cuota: number; quedan: number; desde: number };
+  credito?: { interes?: number; monto: number; plazo: number; cuota: number; quedan: number; desde: number };
   colores: [string, string];
   /** Tercer color (los aros alternan el segundo y este). */
   color3?: string;
@@ -241,6 +273,14 @@ export interface Club {
   staffPersonas?: Partial<Record<StaffKey, { nombre: string; estrellas: number; idolo?: boolean }>>;
   obras: Obra[];
   sponsor: SponsorDeal | null;
+  /** Los otros sponsors (manga, short, cartel). */
+  sponsorsChicos?: SponsorChico[];
+  /** Acuerdos que no dan plata sino mejoras. Leer con nivelConvenio(). */
+  convenios?: Convenio[];
+  /** Interés de las empresas, 0 a 100 (leer con interesEmpresas). */
+  interes?: number;
+  /** El sponsor era una obra social: sigue gratis las primeras fechas, hasta que firmes. */
+  saludGracia?: boolean;
   /** Gente en la cancha en el último partido de local. */
   ultimaAsistencia?: number;
   /** Código original del club (no cambia aunque lo renombres). */
@@ -509,6 +549,8 @@ export interface GameState {
   career: Career;
   /** Sponsors que le ofrecen al club del usuario (para elegir). */
   sponsorOfertas: SponsorDeal[];
+  /** Propuestas de sponsors chicos y convenios. `avisado`: hasta cuántos lugares ya se contó en las noticias. */
+  acuerdos?: { ofertas: OfertaAcuerdo[]; vista?: boolean; avisado?: [number, number] };
   /** Pibes que encontró el ojeador y todavía no subiste al plantel. */
   juveniles: string[];
   /** Cartel de la ayuda inicial elegida, hasta que lo cerrás. */

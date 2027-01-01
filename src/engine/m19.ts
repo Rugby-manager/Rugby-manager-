@@ -1,4 +1,5 @@
 // Divisiones juveniles: la M19 del club. Juega sola cada fecha; vos elegís entrenador, cuánta plata ponés y qué pibes suben.
+import { nivelConvenio } from './convenios';
 import { Rng, clamp } from './rng';
 import { ATTR_KEYS, POS_ORDER, W, assignDorsal, generatePlayer, makeAttrs, overall, posText, ratingAs, teamAverage } from './players';
 import { costoDiv, staffEstrellas } from './club';
@@ -47,7 +48,7 @@ export const EDAD_MAX_M19 = 19;
 export const MAX_M19 = 26;
 
 /** La fuerza del entrenador de juveniles (0 a 5 estrellas) más la inversión. */
-const empuje = (g: GameState) => staffEstrellas(g.clubs[g.userClubId], 'juveniles') + INVERSION[g.m19?.inversion ?? 'baja'].nivel * 1.5;
+const empuje = (g: GameState) => staffEstrellas(g.clubs[g.userClubId], 'juveniles') + INVERSION[g.m19?.inversion ?? 'baja'].nivel * 1.5 + nivelConvenio(g.clubs[g.userClubId], 'colegio') * 0.7;
 
 function nuevoPibe(g: GameState, rng: Rng, edad: number): Player {
   const e = empuje(g);

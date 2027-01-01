@@ -11,6 +11,7 @@ import { DIARIO_NOMBRE, RESPUESTAS_PRENSA, conferenciaPendiente, responderPrensa
 import { HOTEL, costoHotel, decidirHotel, hotelPendiente } from '../engine/hotel';
 import { avisoQuincho, hacerTercer, opcionesTercer, tercerPendiente } from '../engine/tercer';
 import { ALIENTO, alientoPendiente, darAliento } from '../engine/aliento';
+import { CONVENIOS, firmarAcuerdo, nombreLugar, textoConvenio } from '../engine/acuerdos';
 import { PAPELON, responderPapelon } from '../engine/prestigio';
 import { SEVEN_NOMBRE, jugarSeven, rechazarSeven, sevenPendiente } from '../engine/seven';
 import { acceptOffer, nombreOfertante, rejectOffer, tentado } from '../engine/offers';
@@ -407,6 +408,30 @@ function eventos(g: GameState): Evento[] {
           ? [{ texto: `Ir al hotel: ${formatMoney(costo)}`, sub: `Energía +${HOTEL.energia}, moral de todos a ${HOTEL.moral} y el equipo rinde más en este partido`, tono: 'si' as const, hacer: () => decidirHotel(g, true) }]
           : []),
         { texto: 'Que duerman en su casa', sub: 'No gastás nada', tono: 'no', hacer: () => decidirHotel(g, false) },
+      ],
+    });
+  }
+  const ac = g.acuerdos;
+  if (ac && !ac.vista && ac.ofertas.length) {
+    // De a una clase por vez: si llegaron las dos, la otra aparece al contestar esta.
+    const conv = !ac.ofertas.some((o) => o.sponsor);
+    const os = ac.ofertas.filter((o) => (conv ? o.convenio : o.sponsor));
+    out.push({
+      key: `acuerdo-${os[0].id}`,
+      banda: conv ? 'Propuesta de convenio' : 'Otro sponsor',
+      color: '#1d8f3d',
+      icono: '🤝',
+      titulo: conv ? (os[0].mejora ? 'Te mejoran un convenio' : 'Quieren hacer un convenio con el club') : `Quieren tu ${nombreLugar(os[0].sponsor!.lugar).toLowerCase()}`,
+      club: yo,
+      texto: os.length > 1 ? 'El equipo llama la atención. Podés firmar con uno.' : 'El equipo llama la atención.',
+      opciones: [
+        ...os.map((o) => ({
+          texto: o.sponsor ? `${o.sponsor.nombre}: ${formatMoney(o.sponsor.fijo)}` : `${CONVENIOS[o.convenio!.tipo].icono} ${o.convenio!.nombre}`,
+          sub: o.sponsor ? (o.sponsor.extra ? `🎁 ${o.sponsor.extra.texto}` : 'Todo en plata, al firmar') : textoConvenio(yo, o),
+          tono: 'si' as const,
+          hacer: () => firmarAcuerdo(g, o.id),
+        })),
+        { texto: 'Pensarlo (Club > Sponsors)', tono: 'neutro', hacer: () => ((ac.vista = true), '') },
       ],
     });
   }

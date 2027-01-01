@@ -1,4 +1,4 @@
-// Armar lo que le ofrecés a un jugador: trabajo, depto, facultad, marca y un viático.
+// Armar lo que le ofrecés a un jugador: trabajo, depto, facultad, marca, obra social y un viático.
 import { useGame } from './App';
 import { INST, build, canBuild, nivelInst } from '../engine/club';
 import { atractivoClub } from '../engine/prestigio';
@@ -55,7 +55,7 @@ export function PropuestaBox({ p, x, onChange }: { p: Player; x: Propuesta; onCh
                     </button>
                   ))}
                 </div>
-                {n > 0 && <div className="small">{detalle(c, p, k, n)}. {costo ? `${formatMoney(costo)} por año.` : 'No cuesta plata.'}</div>}
+                {n > 0 && <div className="small">{detalle(c, p, k, n)}. {costo ? `${formatMoney(costo)} por año.` : k === 'salud' ? 'Gratis, la pone tu sponsor.' : 'No cuesta plata.'}</div>}
               </>
             )}
           </div>
@@ -80,7 +80,7 @@ export function PropuestaBox({ p, x, onChange }: { p: Player; x: Propuesta; onCh
 /** Ampliar el club ahí mismo, sin salir de la propuesta. */
 function AmpliarAca({ k }: { k: BenKey }) {
   const { g, refresh, toast } = useGame();
-  const a = AMPLIA[k];
+  const a = AMPLIA[k]!;
   const info = INST[a];
   const chk = canBuild(g, a);
   const n = nivelInst(g.clubs[g.userClubId], a) + 1;
@@ -114,7 +114,7 @@ export function ContactosClub() {
   const lugares = (k: BenKey) => {
     const u = usados(g, c, k);
     const t = cupos(c, k);
-    return t === Infinity ? `${u} dados · hasta ${formatMoney(costoBen(c, k, nivelMax(c, k)))} por año` : `${u} de ${t} lugares usados`;
+    return t === Infinity ? `${u} ${k === 'salud' ? 'dadas' : 'dados'} · ${costoBen(c, k, nivelMax(c, k)) ? `hasta ${formatMoney(costoBen(c, k, nivelMax(c, k)))} por año` : 'gratis por tu sponsor'}` : `${u} de ${t} lugares usados`;
   };
   return (
     <details className="card contactos">
@@ -131,7 +131,7 @@ export function ContactosClub() {
           </div>
         ))}
       </div>
-      <p className="small muted" style={{ margin: 0 }}>Para tener más lugares y ofrecer cosas mejores, ampliá el club. Tener sponsor suma dos puestos de trabajo.</p>
+      <p className="small muted" style={{ margin: 0 }}>Para tener más lugares y ofrecer cosas mejores, ampliá el club. Tener sponsor suma dos puestos de trabajo. Si un sponsor es una obra social, la de tus jugadores es gratis.</p>
       <button className="btn primary block" style={{ marginTop: 8 }} onClick={() => go('club', 'estadio')}>Ampliar el club</button>
     </details>
   );
