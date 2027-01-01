@@ -171,9 +171,23 @@ function hashStr(s: string) {
   return h;
 }
 
+/**
+ * Empleados con nombre propio, por puesto y estrellas (los elige Luca). Cada uno es el ÚNICO con esas estrellas en su puesto.
+ * Para sumar otro alcanza con agregarlo acá: también vale para partidas guardadas.
+ */
+export const STAFF_CON_NOMBRE: Partial<Record<StaffKey, Record<number, string>>> = {
+  nutricionista: { 5: 'Luca Satti' },
+  kinesiologo: { 5: 'Ignacio Belaunzarán', 4: 'Luca Gravelloni' },
+  medico: { 5: 'Franco Porini' },
+};
+/** Aunque la suerte no los traiga, se ofrecen por lo menos una vez cada tantas fechas (y al empezar la temporada). */
+const CADA_CON_NOMBRE = 3;
+
 /** Nombre del empleado (los que ya estaban en el club también tienen uno). */
 export function nombreStaff(c: Club, k: StaffKey): string {
   const p = c.staffPersonas?.[k];
+  const fijo = p?.idolo ? undefined : STAFF_CON_NOMBRE[k]?.[staffEstrellas(c, k)];
+  if (fijo) return fijo;
   if (p) return p.nombre;
   const rng = new Rng(hashStr(`${c.id}|${k}|staff`));
   return `${rng.pick(NOMBRES)} ${rng.pick(APELLIDOS)}`;
@@ -189,16 +203,23 @@ export interface CandidatoStaff {
 /** Tres candidatos para el puesto. Cambian cada fecha. */
 export function candidatosStaff(g: GameState, k: StaffKey): CandidatoStaff[] {
   const rng = new Rng(hashStr(`${g.userClubId}|${k}|${g.temporada}|${Math.floor(g.round)}`));
-  const actual = g.clubs[g.userClubId].staffPersonas?.[k]?.nombre;
+  const club = g.clubs[g.userClubId];
+  const actual = staffEstrellas(club, k) > 0 ? nombreStaff(club, k) : null;
+  const conNombre = STAFF_CON_NOMBRE[k] ?? {};
+  const leToca = Math.floor(g.round) % CADA_CON_NOMBRE === 1; // la temporada arranca en la fecha 1
   const rangos: [number, number][] = [[1, 2], [2, 4], [3, 5]];
   const usados = new Set<string>(actual ? [actual] : []);
   return rangos.map(([a, b]) => {
     let nombre = '';
     do nombre = `${rng.pick(NOMBRES)} ${rng.pick(APELLIDOS)}`;
     while (usados.has(nombre));
+    let estrellas = rng.int(a, b);
+    if (leToca && conNombre[b] && !usados.has(conNombre[b])) estrellas = b;
+    // Si el que tiene esas estrellas ya está en el club o en la lista, este vale una menos.
+    while (estrellas > 1 && usados.has(conNombre[estrellas])) estrellas--;
+    if (conNombre[estrellas]) nombre = conNombre[estrellas];
     usados.add(nombre);
-    const estrellas = rng.int(a, b);
-    const sueldo = staffSueldo(estrellas, g.clubs[g.userClubId]);
+    const sueldo = staffSueldo(estrellas, club);
     return { nombre, estrellas, sueldo, prima: sueldo * 2 };
   }).sort((x, y) => y.estrellas - x.estrellas);
 }
