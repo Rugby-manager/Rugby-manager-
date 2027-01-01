@@ -2,13 +2,13 @@
 // los jugadores son todos inventados. Con más trayectoria como DT te llaman selecciones mejores.
 // En una selección no se compra ni se vende: se convoca.
 import { Rng, clamp } from './rng';
-import { ATTR_KEYS, POS_ORDER, bestXV, generatePlayer, overall } from './players';
+import { ATTR_KEYS, POS_ORDER, bestXV, generatePlayer, ladoDe, overall } from './players';
 import { simulateMatch } from './match';
 import { addNews } from './game';
 import { logMoney } from './market';
 import { esAnioMundial, fechaAmistoso, fechaRonda, fechasJulio, fechasMundial, fechasNoviembre, fechasRC, fechasSeis, iso } from './calendario';
 import { preseasonPending } from './preseason';
-import type { Club, GameState, Player, Pos, Tactics } from './types';
+import type { Club, GameState, Lado, Player, Pos, Tactics } from './types';
 
 type Region = 'hisp' | 'angl' | 'fran' | 'ital' | 'paci' | 'japo' | 'geor' | 'ruma' | 'port' | 'asia' | 'afri';
 
@@ -97,6 +97,26 @@ function jugadorPais(rng: Rng, id: string, pais: Pais, pos: Pos, nivel: number, 
   p.contrato = 0;
   p.sueldo = 0;
   return p;
+}
+
+/** Los pilares de una selección se reparten: uno izquierdo, uno derecho. */
+function conLado(p: Player, k: number): Player {
+  if (p.pos === 'PIL') p.lado = k % 2 ? 'D' : 'I';
+  return p;
+}
+
+/** Los n mejores de un puesto que no están en la lista. De pilar, mitad de cada lado (contando los que ya están). */
+function mejoresDe(pool: Player[], pos: Pos, n: number, ya: Player[] = []): Player[] {
+  const ps = pool.filter((p) => p.pos === pos).sort((a, b) => overall(b) - overall(a));
+  if (pos !== 'PIL') return ps.slice(0, n);
+  const out: Player[] = [];
+  while (out.length < n && out.length < ps.length) {
+    const cuenta = (l: Lado) => [...ya, ...out].filter((p) => p.pos === 'PIL' && (p.ambos || ladoDe(p) === l)).length;
+    const falta: Lado = cuenta('I') <= cuenta('D') ? 'I' : 'D';
+    const quedan = ps.filter((p) => !out.includes(p));
+    out.push(cuenta('I') === cuenta('D') ? quedan[0] : (quedan.find((p) => p.ambos || ladoDe(p) === falta) ?? quedan[0]));
+  }
+  return out;
 }
 
 // ---------- Estado ----------
@@ -206,7 +226,7 @@ function armarPool(g: GameState, pais: Pais, rng: Rng) {
   for (const pos of POS_ORDER) {
     for (let i = 0; i < base[pos]; i++) {
       const id = `n${(n.nextId++).toString(36)}`;
-      n.pool[id] = jugadorPais(rng, id, pais, pos, pais.fuerza - (i >= CUPO[pos] ? 3 : 0));
+      n.pool[id] = conLado(jugadorPais(rng, id, pais, pos, pais.fuerza - (i >= CUPO[pos] ? 3 : 0)), i);
     }
   }
   n.poolPais = pais.id;
@@ -217,7 +237,7 @@ export function convocarAuto(g: GameState): string[] {
   const pool = poolSeleccion(g).filter((p) => p.lesion === 0);
   const out: string[] = [];
   for (const pos of POS_ORDER) {
-    pool.filter((p) => p.pos === pos).sort((a, b) => overall(b) - overall(a)).slice(0, CUPO[pos]).forEach((p) => out.push(p.id));
+    mejoresDe(pool, pos, CUPO[pos]).forEach((p) => out.push(p.id));
   }
   return out;
 }
@@ -231,7 +251,8 @@ export function completarLista(g: GameState) {
   for (const pos of POS_ORDER) {
     const faltan = CUPO[pos] - n.convocados.filter((id) => jugadorSel(g, id)?.pos === pos).length;
     if (faltan <= 0) continue;
-    pool.filter((p) => p.pos === pos && p.lesion === 0 && !n.convocados.includes(p.id)).sort((a, b) => overall(b) - overall(a)).slice(0, faltan).forEach((p) => n.convocados.push(p.id));
+    const ya = n.convocados.map((id) => jugadorSel(g, id)).filter((p): p is Player => !!p);
+    mejoresDe(pool.filter((p) => p.lesion === 0 && !n.convocados.includes(p.id)), pos, faltan, ya).forEach((p) => n.convocados.push(p.id));
   }
   while (n.convocados.length < 23) {
     const p = pool.filter((x) => x.lesion === 0 && !n.convocados.includes(x.id)).sort((a, b) => overall(b) - overall(a))[0];
@@ -268,7 +289,7 @@ function rivalSquad(pais: Pais, temporada: number): Record<string, Player> {
   let i = 0;
   for (const pos of POS_ORDER) for (let k = 0; k < CUPO[pos]; k++) {
     const id = `r${pais.id}${i++}`;
-    out[id] = jugadorPais(rng, id, pais, pos, pais.fuerza + (k >= CUPO[pos] / 2 ? -2 : 1));
+    out[id] = conLado(jugadorPais(rng, id, pais, pos, pais.fuerza + (k >= CUPO[pos] / 2 ? -2 : 1)), k);
   }
   return out;
 }
@@ -856,6 +877,7 @@ export function nuevaTemporadaSel(g: GameState, rng: Rng) {
         n.convocados = n.convocados.filter((x) => x !== p.id);
         const id = `n${(n.nextId++).toString(36)}`;
         n.pool[id] = jugadorPais(rng, id, pais, p.pos, pais.fuerza - 2, rng.int(20, 23));
+        if (p.pos === 'PIL') n.pool[id].lado = ladoDe(p);
       }
     }
   }

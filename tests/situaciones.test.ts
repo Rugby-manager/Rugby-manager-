@@ -9,7 +9,7 @@ import type { Attrs, Tactics } from '../src/engine/types';
 /** Juega muchos partidos con el local (del usuario) usando esas opciones. `mejora` sube o baja atributos de sus forwards. */
 function correr(t: Partial<Tactics>, o: { mejora?: Partial<Record<keyof Attrs, number>>; rival?: Partial<Tactics>; n?: number } = {}) {
   const g = createGame({ seed: 61, userClubIndex: 0, modo: 'libre' });
-  const [home, away] = Object.values(g.clubs).filter((c) => c.division === 'B');
+  const [home, away] = Object.values(g.clubs).filter((c) => c.division === 'P');
   home.tactica = { ataque: 'equilibrado', pie: 'medio', defensa: 'equilibrada', ...t };
   away.tactica = { ataque: 'equilibrado', pie: 'medio', defensa: 'equilibrada', scrum: 'normal', scrumDef: 'bancar', lineJuego: 'normal', lineDef: 'saltar', ruckDef: 'marcar', maulDef: 'detener', ...o.rival };
   const homeXV = readyXV(home, g.players).xv;
@@ -65,7 +65,7 @@ describe('opciones por situación', () => {
 
   it('en vivo pregunta por zona, y lo que dejaste elegido no lo pregunta', () => {
     const g = createGame({ seed: 5, userClubIndex: 0, modo: 'libre' });
-    const [home, away] = Object.values(g.clubs).filter((c) => c.division === 'B');
+    const [home, away] = Object.values(g.clubs).filter((c) => c.division === 'P');
     const vistas = new Set<string>();
     for (let s = 1; s < 60; s++) {
       home.tactica = { ...home.tactica, penales: { rival22: 'palos' } };
@@ -96,7 +96,7 @@ describe('opciones por situación', () => {
 
   it('en vivo pregunta en los scrums, lines, rucks y mauls, y vale solo para esa jugada', () => {
     const g = createGame({ seed: 5, userClubIndex: 0, modo: 'libre' });
-    const [home, away] = Object.values(g.clubs).filter((c) => c.division === 'B');
+    const [home, away] = Object.values(g.clubs).filter((c) => c.division === 'P');
     const contar = (preguntar: Tactics['preguntar']) => {
       home.tactica = { ...home.tactica, preguntar };
       const tipos = new Map<string, number>();

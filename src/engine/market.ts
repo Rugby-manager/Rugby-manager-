@@ -1,4 +1,5 @@
 import { categoria } from './regional';
+import { equilibrarLado } from './lados';
 import { fechasRestantes } from './club';
 import { Rng, clamp } from './rng';
 import { MIN_BY_POS, POS_ORDER, assignDorsal, generatePlayer, marketValue, overall, completarXV } from './players';
@@ -101,6 +102,7 @@ export function reponer(g: GameState, c: Club, pos: Pos) {
     const id = `p${(g.nextId++).toString(36)}`;
     const p = generatePlayer(rng, id, ps, c.reputacion - 8 + rng.normal(0, 4), rng.int(19, 30));
     p.clubId = c.id;
+    equilibrarLado(c, g.players, p);
     g.players[id] = p;
     c.plantel.push(id);
     assignDorsal(c, g.players, p);

@@ -1,6 +1,8 @@
 import type { Career } from './career';
 
 export type Pos = 'PIL' | 'HOO' | 'SEG' | 'TER' | 'MSC' | 'APE' | 'CEN' | 'WIN' | 'FUL';
+/** Lado del pilar: izquierdo (camiseta 1) o derecho (camiseta 3). */
+export type Lado = 'I' | 'D';
 export type AttrKey =
   // Ataque y manejo de pelota
   | 'velocidad' | 'penetracion' | 'pase' | 'recepcion'
@@ -36,6 +38,10 @@ export interface Player {
   pos: Pos;
   /** Puestos donde también puede jugar casi sin perder rendimiento. */
   pos2: Pos[];
+  /** Solo pilares: de qué lado juega. */
+  lado?: Lado;
+  /** Pilar que juega igual de bien de los dos lados. */
+  ambos?: boolean;
   edad: number;
   attrs: Attrs;
   potencial: number;

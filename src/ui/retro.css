@@ -699,6 +699,7 @@ table.std.noche .badge { min-width: 1.55em; font-size: 0.98rem; }
 .plantel th i { font-size: 0.55rem; font-style: normal; }
 .plantel td { padding-top: 6px; padding-bottom: 6px; }
 .plantel th:not(.l), .plantel td.n { min-width: 34px; }
+.plantel td.ps small { display: block; font-size: 0.68rem; line-height: 1; letter-spacing: 0; }
 .plantel td.ps { font-family: var(--font-display); font-weight: 600; font-size: 1.15rem; letter-spacing: 0.04em; text-align: left; padding-right: 8px; }
 .plantel td.n { font-weight: 600; font-size: 0.95rem; }
 .plantel td.nm small { font-size: 0.75rem; white-space: normal; }
@@ -779,3 +780,5 @@ table.std.noche .badge { min-width: 1.55em; font-size: 0.98rem; }
 .situ-item .seg button { font-size: 1rem; line-height: 1.05; padding: 9px 2px 6px; }
 .situ-op { text-align: left; white-space: normal; }
 .situ-op .sub { display: block; text-transform: none; white-space: normal; line-height: 1.25; }
+.btn.situ-op { font-size: 1.15rem; padding: 7px 10px 6px; line-height: 1.1; }
+.situ-plan { float: right; font-size: 0.9rem; }

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useGame } from './App';
 import { Ovr, Seg, Sheet } from './common';
 import { PlayerSheet } from './Squad';
-import { POS_LABEL, POS_ORDER, overall } from '../engine/players';
+import { POS_LABEL, POS_ORDER, overall, puestoDe } from '../engine/players';
 import { prestigioTexto } from '../engine/career';
 import { deIso, esAnioMundial, fechaCorta, fechaLarga, rondaVentana } from '../engine/calendario';
 import {
@@ -361,7 +361,7 @@ function Lista() {
                   <Ovr v={overall(p)} />
                   <div className="grow">
                     <div className="name">{p.nombre} {p.apellido}</div>
-                    <div className="small muted">{POS_LABEL[p.pos]} · {p.edad} años · {donde(p)}{p.lesion ? ` · 🩹 lesionado` : ''}</div>
+                    <div className="small muted">{puestoDe(p)} · {p.edad} años · {donde(p)}{p.lesion ? ` · 🩹 lesionado` : ''}</div>
                   </div>
                 </button>
               ))}
@@ -370,7 +370,7 @@ function Lista() {
       )}
       {ver && (ver.clubId ? <PlayerSheet g={g} p={ver} onClose={() => setVer(null)} /> : (
         <Sheet title={`${ver.nombre} ${ver.apellido}`} onClose={() => setVer(null)}>
-          <p className="small">{POS_LABEL[ver.pos]} · {ver.edad} años · juega afuera · media {overall(ver)}{ver.caps ? ` · ${ver.caps} partidos con la selección` : ''}.</p>
+          <p className="small">{puestoDe(ver)} · {ver.edad} años · juega afuera · media {overall(ver)}{ver.caps ? ` · ${ver.caps} partidos con la selección` : ''}.</p>
         </Sheet>
       ))}
       {lista.length < MAX_LISTA && (

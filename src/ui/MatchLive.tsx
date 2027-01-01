@@ -92,7 +92,7 @@ export function LiveMatchScreen({ live, fixture, report, onFinish, onDone }: { l
               const plan = planDe(me.tactics, pause.tipo) === o.v;
               return (
                 <button key={o.v} className={`btn block situ-op ${plan ? 'primary' : ''}`} onClick={() => { live.decideSituacion(o.v); rerender(); }}>
-                  {o.l}{plan ? ' · lo que tenías elegido' : ''}
+                  {o.l}{plan && <span className="situ-plan">✓ tu plan</span>}
                   <small className="sub">{o.d}</small>
                 </button>
               );
