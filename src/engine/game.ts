@@ -26,7 +26,7 @@ import { pumasQueVuelven } from './pumas';
 import { actualizarCircuito7, sumarPumas7 } from './circuito7';
 import { describirVida, generarVida, limpiarVida, pasarFechaVida, vencerVida } from './vida';
 import { equilibrarLado, pilaresDe, ponerLados } from './lados';
-import { corregirCasi, corregirEdades, corregirEdadesPampeano, corregirTrayectorias, FECHAS_TOP14, pasarATop14, plantelUrba, ponerXVCasi, sumarPilarSporting } from './top14';
+import { corregirCasi, corregirEdades, corregirEdadesPampeano, corregirTrayectorias, FECHAS_TOP14, pasarATop14, plantelUrba, ponerXVCasi, sumarPilarSporting, asegurarGarciaFierro } from './top14';
 import { sumarRealesV89 } from './pampeano';
 import { bajo as bajoDeDivision, categoria, clubesZona, esRegional, FECHAS_CLASIF, ganadoresClasif, hayRegional, sumarPampeano, subio as subioDeDivision, zonaDe, ZONA_NOMBRE, type Zona, dejarTop14YPampeano, hayByC, inventadosDeMas, sacarInventados } from './regional';
 import { Rng, clamp } from './rng';
@@ -1504,6 +1504,13 @@ export function migrate(g: GameState): GameState {
     // Luca: Josué Ballesteros, el mejor pilar de Sporting, juega de los dos lados.
     if (sumarPilarSporting(g, new Rng((g.rng ^ 0x44444444) >>> 0 || 44), () => newId(g, 'p'))) addNews(g, '💪 Llegó Josué Ballesteros', 'Es el mejor pilar de Sporting y juega de izquierdo y de derecho. Ya está en tu plantel: ponelo en XV.');
     g.version = 44;
+  }
+  if (g.version < 45) {
+    // Luca: Tomás García Fierro, de Sporting, con nivel de Top 14 en segunda y tercera línea.
+    const suClub = g.clubs[asegurarGarciaFierro(g) ?? ''];
+    if (suClub && suClub.id === g.userClubId) addNews(g, '💪 Tomás García Fierro, nivel Top 14', 'Ahora es de los mejores de tu plantel y juega de segunda o de tercera línea.');
+    else if (suClub) suClub.xv = bestXV(suClub, g.players);
+    g.version = 45;
   }
   if (g.version < 46) {
     // Luca: más de un sponsor y convenios con empresas.

@@ -4,7 +4,7 @@ import { createGame, divisionClubs, migrate, playRound, standings, startNextSeas
 import { PLANTELES_PAMPEANO, SUMADOS_V89 } from '../src/engine/pampeano';
 import { clubesZona, FECHAS_CLASIF, hayRegional } from '../src/engine/regional';
 import { makeObjective } from '../src/engine/career';
-import {POS_ORDER, MIN_BY_POS, teamAverage, encajeTipo, overall } from '../src/engine/players';
+import {POS_ORDER, MIN_BY_POS, teamAverage, encajeTipo, overall, ratingAs } from '../src/engine/players';
 import { partidaConByC } from './vieja';
 import type { GameState } from '../src/engine/types';
 
@@ -161,6 +161,27 @@ describe('Regional Pampeano', () => {
         const m = migrate(v);
         revisar(m);
         expect(migrate(copia(m)).clubs[c.id].plantel).toEqual(m.clubs[c.id].plantel);
+      }
+    }
+  });
+
+  it('Tomás García Fierro tiene nivel de Top 14 y juega de segunda y tercera línea, también en las partidas de la versión 44', () => {
+    const el = (x: GameState) => x.clubs[idDe(x, 'P-SPR')].plantel.map((id) => x.players[id]).filter((p) => p.apellido === 'García Fierro');
+    for (const seed of [1, 2, 3, 4, 9]) {
+      const g = createGame({ seed, userClubIndex: 10 });
+      const v = copia(g);
+      const viejo = el(v)[0];
+      viejo.pos2 = [];
+      for (const a of [viejo.attrs, viejo.attrsInicio]) if (a) for (const k of Object.keys(a) as (keyof typeof a)[]) a[k] = Math.max(25, a[k] - 10);
+      v.version = 44;
+      for (const x of [g, migrate(v)]) {
+        expect(el(x)).toHaveLength(1);
+        const p = el(x)[0];
+        expect([p.pos, p.pos2]).toEqual(['SEG', ['TER']]);
+        expect(overall(p)).toBeGreaterThanOrEqual(79);
+        expect(overall(p)).toBeLessThanOrEqual(80);
+        expect(ratingAs(p.attrs, 'TER')).toBeGreaterThanOrEqual(76);
+        expect(x.clubs[p.clubId!].xv).toContain(p.id);
       }
     }
   });
