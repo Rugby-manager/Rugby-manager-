@@ -8,6 +8,7 @@ import { formatMoney, porAnio } from './common';
 import { describirVida, resolverVida } from '../engine/vida';
 import { describirEvento, resolverEvento } from '../engine/vestuario';
 import { DIARIO_NOMBRE, RESPUESTAS_PRENSA, conferenciaPendiente, responderPrensa } from '../engine/diario';
+import { HOTEL, costoHotel, decidirHotel, hotelPendiente } from '../engine/hotel';
 import { avisoQuincho, hacerTercer, opcionesTercer, tercerPendiente } from '../engine/tercer';
 import { ALIENTO, alientoPendiente, darAliento } from '../engine/aliento';
 import { PAPELON, responderPapelon } from '../engine/prestigio';
@@ -18,7 +19,7 @@ import { dejarPuma, pumasEsperando, quedanFechas, quedarsePuma, sueldoPuma, vend
 import { LOGROS } from '../engine/logros';
 import { PROPUESTA_FECHAS, aceptarPropuesta, makeObjective, prestigioTexto, propuestasVigentes, rechazarPropuesta } from '../engine/career';
 import { artDiv } from '../engine/regional';
-import { tablaDe, torneoDe } from '../engine/game';
+import { COMP_NAME, tablaDe, torneoDe } from '../engine/game';
 import { isDerby } from '../engine/extras';
 import { overall, posText, teamAverage } from '../engine/players';
 import { contratosPorVencer, dejarIr, propuestaRenovar, puedeRenovar, renew, STAFF } from '../engine/club';
@@ -380,6 +381,32 @@ function eventos(g: GameState): Evento[] {
       opciones: [
         { texto: 'Pedir disculpas', sub: `Prestigio +${PAPELON.disculpa}, hinchada −${PAPELON.hinchadaDisculpa}`, tono: 'si', hacer: () => responderPapelon(g, true) },
         { texto: 'Bancar a la hinchada', sub: `Hinchada +${PAPELON.hinchadaBancar}, prestigio −${PAPELON.bancar}`, tono: 'no', hacer: () => responderPapelon(g, false) },
+      ],
+    });
+  }
+  const fh = hotelPendiente(g);
+  if (fh) {
+    const rival = g.clubs[fh.home === yo.id ? fh.away : fh.home];
+    const costo = costoHotel(yo);
+    const alcanza = yo.presupuesto >= costo;
+    out.push({
+      key: `hotel-${fh.id}`,
+      banda: 'Partido importante',
+      color: '#b8860b',
+      icono: '🏨',
+      titulo: '¿Concentramos en un hotel 5 estrellas?',
+      club: rival,
+      texto: (
+        <>
+          Se viene <b>{rival.nombre}</b> ({COMP_NAME[fh.comp]}). En el hotel los jugadores descansan mejor y llegan con la moral por las nubes. En la caja hay <b>{formatMoney(yo.presupuesto)}</b>
+          {alcanza ? '.' : ` y el hotel sale ${formatMoney(costo)}: no alcanza.`}
+        </>
+      ),
+      opciones: [
+        ...(alcanza
+          ? [{ texto: `Ir al hotel: ${formatMoney(costo)}`, sub: `Energía +${HOTEL.energia}, moral de todos a ${HOTEL.moral} y el equipo rinde más en este partido`, tono: 'si' as const, hacer: () => decidirHotel(g, true) }]
+          : []),
+        { texto: 'Que duerman en su casa', sub: 'No gastás nada', tono: 'no', hacer: () => decidirHotel(g, false) },
       ],
     });
   }
