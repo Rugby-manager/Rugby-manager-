@@ -1046,3 +1046,29 @@ input.text, textarea.text { border-radius: 13px; padding: 12px 14px; }
 .campo-nombre input.text { font-size: 16px; min-height: 48px; }
 .ficha-dt .fd-nombre { min-width: 0; min-height: 44px; padding: 0; border: 0; background: none; box-shadow: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .fd-nombre b span { font-size: 0.8rem; }
+
+/* Formaciones de los dos equipos antes del partido */
+.hub-dos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
+.hub-dos .btn { padding-inline: 6px; line-height: 1.15; background: rgba(255, 255, 255, 0.13); color: #fff; border: 0; box-shadow: none; }
+.fo { background: var(--surface); color: var(--fg); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; flex-shrink: 0; }
+.fo-hd { display: grid; grid-template-columns: 1fr 1fr; color: #fff; background: linear-gradient(104deg, var(--h) 50%, var(--a) 50.3%); }
+.fo-hd div { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 8px; text-align: center; min-width: 0; }
+.fo-hd svg { filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.7)); }
+.fo-hd b { font-family: var(--font-title); font-style: italic; font-weight: 800; font-size: 1.05rem; line-height: 1.1; }
+.fo h3 { padding: 10px 0 4px; text-align: center; }
+.fo ol { list-style: none; margin: 0; padding: 0 0 6px; }
+.fo-row { display: grid; grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1fr); align-items: center; border-top: 1px solid var(--line); }
+.fo-n { text-align: center; font-weight: 700; font-size: 1.05rem; color: var(--muted); }
+.fo-j { display: flex; align-items: center; gap: 7px; min-width: 0; min-height: 44px; padding: 4px 8px; border: 0; background: none; color: inherit; font: inherit; text-align: right; }
+button.fo-j { cursor: pointer; }
+.fo-j.l1 { flex-direction: row-reverse; text-align: left; }
+span.fo-j { justify-content: center; }
+.fo-nm { flex: 1; min-width: 0; line-height: 1.15; }
+.fo-nm b, .fo-nm small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fo-nm b { font-size: 0.92rem; white-space: normal; text-wrap: balance; }
+.fo-nm small { font-size: 0.75rem; color: var(--muted); }
+.fo-nm i { font-style: normal; color: var(--muted); }
+.fo .cell-num { flex: none; min-width: 2.1em; padding: 1px 4px; border-radius: 7px; text-align: center; font-weight: 700; }
+
+/* El recuadro de foco en los botones solo aparece si se navega con la tecla Tab (main.tsx pone data-teclado) */
+:root:not([data-teclado]) button:focus-visible { outline: none; }
