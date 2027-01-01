@@ -171,9 +171,10 @@ export const STAFF: Record<StaffKey, StaffInfo> = {
   ayudante: { nombre: 'Ayudante de campo', efecto: 'Estudia al rival: el equipo juega un poco mejor y en el entretiempo te da consejos.' },
   ojeador: { nombre: 'Ojeador de juveniles', efecto: 'Recorre los clubes del interior buscando pibes. Cuanto mejor, más juveniles encuentra cada temporada y con más futuro.' },
   juveniles: { nombre: 'Entrenador de juveniles', efecto: 'Dirige la M19: los pibes mejoran más rápido, la M19 gana más partidos y de Infantiles suben chicos mejores.' },
+  fisico: { nombre: 'Preparador físico', efecto: 'El equipo termina más fuerte: rinde más en los últimos 20 minutos. Y los de 30 años para arriba pierden menos velocidad, resistencia y dureza de una temporada a la otra.' },
   pateo: { nombre: 'Entrenador de patadas', efecto: 'Trabaja aparte con tres jugadores que elegís vos y les sube la precisión y la potencia de la patada.' },
 };
-export const STAFF_ORDER: StaffKey[] = ['nutricionista', 'kinesiologo', 'medico', 'ayudante', 'pateo', 'ojeador', 'juveniles'];
+export const STAFF_ORDER: StaffKey[] = ['nutricionista', 'kinesiologo', 'medico', 'fisico', 'ayudante', 'pateo', 'ojeador', 'juveniles'];
 /** Sueldo por fecha según las estrellas (1 a 5). */
 export const SUELDO_ESTRELLAS = [0, 50_000, 90_000, 150_000, 230_000, 380_000];
 // Los niveles viejos (bueno, muy bueno, excelente) equivalen a 2, 4 y 5 estrellas.
@@ -209,6 +210,7 @@ export const STAFF_CON_NOMBRE: Partial<Record<StaffKey, Record<number, string>>>
   ojeador: { 5: 'Tomás Oliveti' },
   juveniles: { 5: 'Hugo Cecive' },
   pateo: { 5: 'Marcos Agustín García' },
+  fisico: { 5: 'Sergio Magnani' },
 };
 /** Aunque la suerte no los traiga, se ofrecen por lo menos una vez cada tantas fechas (y al empezar la temporada). */
 const CADA_CON_NOMBRE = 3;
@@ -275,7 +277,7 @@ export function despedirStaff(g: GameState, k: StaffKey): string {
 
 export function staffInicial(rep: number): Staff {
   const n = rep >= 72 ? 2 : rep >= 62 ? 1 : 0;
-  return { nutricionista: n, kinesiologo: n, medico: rep >= 58 ? Math.max(1, n) : 0, ayudante: n, ojeador: rep >= 66 ? 1 : 0, juveniles: rep >= 70 ? 1 : 0, pateo: 0 };
+  return { nutricionista: n, kinesiologo: n, medico: rep >= 58 ? Math.max(1, n) : 0, ayudante: n, ojeador: rep >= 66 ? 1 : 0, juveniles: rep >= 70 ? 1 : 0, pateo: 0, fisico: 0 };
 }
 
 
@@ -688,6 +690,7 @@ export function initClubBusiness(c: Club) {
   c.staff.ojeador ??= 0;
   c.staff.juveniles ??= 0;
   c.staff.pateo ??= 0;
+  c.staff.fisico ??= 0;
   c.obras ??= [];
   c.sponsor ??= null;
 }

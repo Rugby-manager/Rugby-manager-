@@ -15,6 +15,7 @@ describe('los empleados con nombre propio', () => {
       ojeador: { 5: 'Tomás Oliveti' },
       juveniles: { 5: 'Hugo Cecive' },
       pateo: { 5: 'Marcos Agustín García' },
+      fisico: { 5: 'Sergio Magnani' },
     });
   });
 

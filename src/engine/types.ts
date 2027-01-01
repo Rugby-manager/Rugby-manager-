@@ -124,7 +124,7 @@ export type InstSocial = 'viejos';
 export type InstKey = InstBase | InstContacto | InstSocial;
 /** Las partidas viejas no tienen las de contactos ni la de los viejos: leer siempre con nivelInst(). */
 export type Instalaciones = Record<InstBase, number> & Partial<Record<InstContacto | InstSocial, number>>;
-export type StaffKey = 'nutricionista' | 'kinesiologo' | 'medico' | 'ayudante' | 'ojeador' | 'juveniles' | 'pateo';
+export type StaffKey = 'nutricionista' | 'kinesiologo' | 'medico' | 'ayudante' | 'ojeador' | 'juveniles' | 'pateo' | 'fisico';
 export type Staff = Record<StaffKey, number>;
 
 export interface Obra {

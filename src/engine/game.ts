@@ -44,6 +44,7 @@ import { rematarCamisetas, renovarMarca, venderMerch } from './merch';
 import { asistencia, cobrarTemporada, pasarAAmateur, initClubBusiness, saldarGastos, ofrecerCocina, signSponsor, sponsorOffers, weeklyFinances } from './club';
 import { cobrarCuotasBanco } from './banco';
 import { acuerdosTrasPartido, iniciarAcuerdos, nuevaTemporadaAcuerdos, presentarICH, presentarKampa, vencerGracia } from './acuerdos';
+import { EDAD_CUIDADO, FISICO, cuidadoVeteranos } from './preparador';
 import { EFECTO, ICH, SANO, nivelConvenio, nivelGimnasio, nivelKampa } from './convenios';
 import { afterUserMatch, closeCareerSeason, generarPropuesta, makeObjective, newCareer, startCareerSeason } from './career';
 import type {
@@ -927,7 +928,7 @@ export function startNextSeason(g: GameState): string[] {
     for (const id of [...c.plantel]) {
       const p = g.players[id];
       p.edad++;
-      developPlayer(p, rng);
+      developPlayer(p, rng, cuidadoVeteranos(c));
       p.temporada = { partidos: 0, tries: 0, puntos: 0 };
       p.energia = 100;
       p.lesion = 0;
@@ -1095,7 +1096,7 @@ function addYouth(g: GameState, rng: Rng, c: Club, pos: Pos): Player {
 }
 
 /** Progresión anual: los jóvenes crecen hacia su potencial y los veteranos bajan. */
-export function developPlayer(p: Player, rng: Rng) {
+export function developPlayer(p: Player, rng: Rng, cuidado = 0) {
   const o = ratingAs(p.attrs, p.pos);
   let delta: number;
   if (p.edad <= 23) delta = Math.max(0, (p.potencial - o) * (0.15 + rng.next() * 0.15));
@@ -1107,6 +1108,8 @@ export function developPlayer(p: Player, rng: Rng) {
     let d = delta + rng.normal(0, 1);
     // Los veteranos pierden velocidad y físico primero, pero ganan liderazgo.
     if (delta < 0 && (k === 'velocidad' || k === 'resistencia')) d *= 1.4;
+    // El preparador físico cuida a los más grandes.
+    if (d < 0 && p.edad >= EDAD_CUIDADO && FISICO.includes(k)) d *= 1 - cuidado;
     if (k === 'liderazgo' && p.edad >= 27) d = Math.abs(d) * 0.4 + 0.3;
     // La actitud casi no cambia con la edad.
     if (k === 'actitud') d = rng.normal(0, 1.5);

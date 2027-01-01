@@ -1,3 +1,4 @@
+import { cierre } from './preparador';
 import { EFECTO, SANO, TOPE_CANSANCIO, nivelConvenio, nivelKampa } from './convenios';
 import { Rng, clamp } from './rng';
 import { SHIRT_POS, actitudMult, condition, encaje, CANSANCIO_PILAR, ratingAs, isForward, benchOf, lesionNombre } from './players';
@@ -917,7 +918,7 @@ export class LiveMatch {
     const home = att === H ? (this.input.neutral ? 0 : TUNING.localia) + extra / 2 : -extra / 2;
     // En el último cuarto se nota quién deja todo: la actitud pesa más con el cansancio.
     const garra = (s: LiveSide) => (s.ratings.act - 66) * (this.t >= 60 ? 0.12 : 0.04);
-    const diff = this.attackScore(att) - this.defenseScore(def) + home + att.form - def.form + att.talkForm - def.talkForm + garra(att) - garra(def);
+    const diff = this.attackScore(att) - this.defenseScore(def) + home + att.form - def.form + att.talkForm - def.talkForm + garra(att) - garra(def) + cierre(att.club, this.t) - cierre(def.club, this.t);
     const am = ATAQUE_MOD[att.tactics.ataque];
     const pm = PIE_MOD[att.tactics.pie];
     const dm = DEF_MOD[def.tactics.defensa];
