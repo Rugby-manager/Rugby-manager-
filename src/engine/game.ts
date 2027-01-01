@@ -43,6 +43,7 @@ import { INTL_NOMBRE, INTL_PREMIO, avanzarIntl, elegirRivales, fixturesGrupo } f
 import { rematarCamisetas, renovarMarca, venderMerch } from './merch';
 import { asistencia, cobrarTemporada, pasarAAmateur, initClubBusiness, saldarGastos, ofrecerCocina, signSponsor, sponsorOffers, presentarGrandes, sumarGrandes, weeklyFinances } from './club';
 import { cobrarCuotasBanco } from './banco';
+import { animar } from './psicologo';
 import { EDAD_CUIDADO, FISICO, cuidadoVeteranos } from './preparador';
 import { acuerdosTrasPartido, iniciarAcuerdos, nuevaTemporadaAcuerdos, presentarClinica, presentarICH, presentarKampa, presentarNuevos, vencerGracia } from './acuerdos';
 import { CRIMINAL, EFECTO, ICH, SANO, nivelConvenio, nivelGimnasio, nivelKampa, nivelClinica } from './convenios';
@@ -558,6 +559,7 @@ function weeklyRecovery(g: GameState, played: Fixture[], rng: Rng) {
     // El kinesiólogo acelera la recuperación.
     if (p.lesion > 1 && club && rng.chance(0.18 * (club.staff?.kinesiologo ?? 0))) p.lesion--;
     if (p.lesion > 1 && nivelClinica(club) && rng.chance(EFECTO.clinicaCura[nivelClinica(club)])) p.lesion--;
+    animar(club, p);
     const extra = club ? ENERGIA_ENTRENO[club.entrenamiento.intensidad] + 2.5 * (club.staff?.nutricionista ?? 0) + 1.5 * nivelGimnasio(club) + SANO.energia[nivelKampa(club)] + nivelConvenio(club, 'micros') : 10;
     p.energia = Math.round(clamp(p.energia + (playedIds.has(p.id) ? 20 : 26) + extra, 0, 100));
   }

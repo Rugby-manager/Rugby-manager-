@@ -1,7 +1,7 @@
 import { categoria } from './regional';
 import { EDAD_LEYENDA, MEDIA_LEYENDA, attrsLeyenda, leyendaDe, leyendaPara } from './leyendas';
 import { Rng } from './rng';
-import { INST, efectoEstrellas, STAFF } from './club';
+import { INST, efectoEstrellas, nombreStaff, personaStaff, puestoStaff } from './club';
 import { logMoney } from './market';
 import { SHIRT_POS, encajeTipo, puestoDe, assignDorsal, bestXV, generatePlayer, overall, randomName, ratingAs, wageFor } from './players';
 import type { GameState, InstBase, Pos, StaffKey } from './types';
@@ -14,7 +14,7 @@ export const AYUDAS: { id: AyudaInicial; icono: string; titulo: string; texto: s
   { id: 'plata', icono: '💰', titulo: 'Ayuda financiera', texto: 'Un mecenas pone plata en la caja: 80 millones en el Pampeano B, 100 en el Pampeano A y 120 en el Top 14.' },
   { id: 'estrella', icono: '⭐', titulo: 'Una leyenda del rugby', texto: 'Elegís una figura de la vida real, como Juan Martín Hernández, Habana o McCaw. Llega con 24 años y 90 de media, y firma por 4 años.' },
   { id: 'estadio', icono: '🏟️', titulo: 'Súper estadio', texto: 'Tribunas más grandes, gimnasio y cancha de entrenamiento mejorados y quincho nuevo.' },
-  { id: 'staff', icono: '🧑‍🏫', titulo: 'Cuerpo técnico de lujo', texto: 'Todos los empleados de 4 estrellas: ayudante, kinesiólogo, médico, nutricionista, preparador físico, entrenador de patadas, ojeador y entrenador de juveniles.' },
+  { id: 'staff', icono: '🧑‍🏫', titulo: 'Cuerpo técnico de lujo', texto: 'Todos los empleados de 4 estrellas: ayudante, kinesiólogo, médico, psicólogo o psicóloga, nutricionista, preparador físico, entrenador de patadas, ojeador y entrenador de juveniles.' },
   { id: 'cantera', icono: '🌱', titulo: 'Camada de juveniles', texto: 'Suben 3 pibes de 17 años con muchísimo futuro. Hoy juegan poco, en dos o tres temporadas son figuras.' },
   { id: 'paciencia', icono: '🤝', titulo: 'Respaldo de la comisión', texto: 'La comisión directiva te banca a muerte: arrancás con la confianza al 100% y más prestigio.', soloCarrera: true },
 ];
@@ -74,13 +74,13 @@ export function aplicarAyuda(g: GameState, ayuda: AyudaInicial, rng: Rng, leyend
       return 'El club estrena estadio: tribunas nuevas, gimnasio y cancha de entrenamiento mejorados y quincho.';
     }
     case 'staff': {
-      const ks: StaffKey[] = ['ayudante', 'kinesiologo', 'medico', 'nutricionista', 'fisico', 'pateo', 'ojeador', 'juveniles'];
+      const ks: StaffKey[] = ['ayudante', 'kinesiologo', 'medico', 'psicologo', 'nutricionista', 'fisico', 'pateo', 'ojeador', 'juveniles'];
       for (const k of ks) {
         const n = randomName(rng);
-        c.staffPersonas = { ...(c.staffPersonas ?? {}), [k]: { nombre: `${n.nombre} ${n.apellido}`, estrellas: 4 } };
+        c.staffPersonas = { ...(c.staffPersonas ?? {}), [k]: { nombre: k === 'psicologo' ? personaStaff(k, rng) : `${n.nombre} ${n.apellido}`, estrellas: 4 } };
         c.staff[k] = efectoEstrellas(4);
       }
-      return `Llegó un cuerpo técnico de lujo: ${ks.map((k) => STAFF[k].nombre.toLowerCase()).join(', ')}, todos de 4 estrellas.`;
+      return `Llegó un cuerpo técnico de lujo: ${ks.map((k) => puestoStaff(k, nombreStaff(c, k)).toLowerCase()).join(', ')}, todos de 4 estrellas.`;
     }
     case 'cantera': {
       const posiciones = rng.shuffle<Pos>(['APE', 'CEN', 'TER', 'SEG', 'WIN', 'FUL', 'PIL', 'MSC']).slice(0, 3);

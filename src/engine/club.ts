@@ -7,7 +7,7 @@ import { Rng, clamp } from './rng';
 import { overall } from './players';
 import { BEN_KEYS, CONVENCIDO, costoBenFecha, costoPropuesta, firmarPropuesta, interes, interesMaximo, limpiarBeneficios, revisar, sugerir, type Propuesta } from './propuesta';
 import { logMoney } from './market';
-import { APELLIDOS, NOMBRES } from './names';
+import { APELLIDOS, NOMBRES, NOMBRES_MUJER } from './names';
 import { costoCantera } from './m19';
 import type { Club, Fixture, GameState, InstContacto, InstKey, Instalaciones, Player, SponsorDeal, SponsorExtra, Staff, StaffKey } from './types';
 
@@ -174,9 +174,19 @@ export const STAFF: Record<StaffKey, StaffInfo> = {
   ojeador: { nombre: 'Ojeador de juveniles', efecto: 'Recorre los clubes del interior buscando pibes. Cuanto mejor, más juveniles encuentra cada temporada y con más futuro.' },
   juveniles: { nombre: 'Entrenador de juveniles', efecto: 'Dirige la M19: los pibes mejoran más rápido, la M19 gana más partidos y de Infantiles suben chicos mejores.' },
   fisico: { nombre: 'Preparador físico', efecto: 'El equipo termina más fuerte: rinde más en los últimos 20 minutos. Y los de 30 años para arriba pierden menos velocidad, resistencia y dureza de una temporada a la otra.' },
+  psicologo: { nombre: 'Psicólogo o psicóloga', efecto: 'Cada fecha les sube la moral a los jugadores, y más todavía a los bajoneados, que por eso rinden menos. Con la moral bien también es más fácil que quieran renovar.' },
   pateo: { nombre: 'Entrenador de patadas', efecto: 'Trabaja aparte con tres jugadores que elegís vos y les sube la precisión y la potencia de la patada.' },
 };
-export const STAFF_ORDER: StaffKey[] = ['nutricionista', 'kinesiologo', 'medico', 'fisico', 'ayudante', 'pateo', 'ojeador', 'juveniles'];
+export const STAFF_ORDER: StaffKey[] = ['nutricionista', 'kinesiologo', 'medico', 'psicologo', 'fisico', 'ayudante', 'pateo', 'ojeador', 'juveniles'];
+/** El puesto como se dice para esa persona: "psicóloga" si es mujer. */
+export function puestoStaff(k: StaffKey, nombre: string): string {
+  if (k !== 'psicologo') return STAFF[k].nombre;
+  return NOMBRES_MUJER.some((n) => nombre.startsWith(`${n} `)) ? 'Psicóloga' : 'Psicólogo';
+}
+/** Nombres de pila para un puesto: en psicología hay tantos hombres como mujeres. */
+const nombrePila = (k: StaffKey, rng: Rng) => rng.pick(k === 'psicologo' && rng.chance(0.5) ? NOMBRES_MUJER : NOMBRES);
+/** Una persona cualquiera para el puesto. */
+export const personaStaff = (k: StaffKey, rng: Rng) => `${nombrePila(k, rng)} ${rng.pick(APELLIDOS)}`;
 /** Sueldo por fecha según las estrellas (1 a 5). */
 export const SUELDO_ESTRELLAS = [0, 50_000, 90_000, 150_000, 230_000, 380_000];
 // Los niveles viejos (bueno, muy bueno, excelente) equivalen a 2, 4 y 5 estrellas.
@@ -227,7 +237,7 @@ export function nombreStaff(c: Club, k: StaffKey): string {
   if (fijo) return fijo;
   if (p) return p.nombre;
   const rng = new Rng(hashStr(`${c.id}|${k}|staff`));
-  return `${rng.pick(NOMBRES)} ${rng.pick(APELLIDOS)}`;
+  return personaStaff(k, rng);
 }
 
 export interface CandidatoStaff {
@@ -248,7 +258,7 @@ export function candidatosStaff(g: GameState, k: StaffKey): CandidatoStaff[] {
   const usados = new Set<string>(actual ? [actual] : []);
   return rangos.map(([a, b]) => {
     let nombre = '';
-    do nombre = `${rng.pick(NOMBRES)} ${rng.pick(APELLIDOS)}`;
+    do nombre = personaStaff(k, rng);
     while (usados.has(nombre));
     let estrellas = rng.int(a, b);
     if (leToca && conNombre[b] && !usados.has(conNombre[b])) estrellas = b;
@@ -267,10 +277,10 @@ export function contratarStaff(g: GameState, k: StaffKey, cand: CandidatoStaff):
   const c = g.clubs[g.userClubId];
   if (c.presupuesto < cand.prima + cand.sueldo * fechasRestantes(g)) throw new Error('No alcanza la plata para la prima y su sueldo de lo que queda de la temporada.');
   c.presupuesto -= cand.prima;
-  logMoney(g, `Contratación: ${cand.nombre} (${STAFF[k].nombre.toLowerCase()}, ${cand.estrellas}★)`, -cand.prima);
+  logMoney(g, `Contratación: ${cand.nombre} (${puestoStaff(k, cand.nombre).toLowerCase()}, ${cand.estrellas}★)`, -cand.prima);
   c.staffPersonas = { ...(c.staffPersonas ?? {}), [k]: { nombre: cand.nombre, estrellas: cand.estrellas } };
   c.staff[k] = efectoEstrellas(cand.estrellas);
-  return `Contrataste a ${cand.nombre} como ${STAFF[k].nombre.toLowerCase()} (${cand.estrellas} ${cand.estrellas === 1 ? 'estrella' : 'estrellas'}).`;
+  return `Contrataste a ${cand.nombre} como ${puestoStaff(k, cand.nombre).toLowerCase()} (${cand.estrellas} ${cand.estrellas === 1 ? 'estrella' : 'estrellas'}).`;
 }
 
 export function despedirStaff(g: GameState, k: StaffKey): string {
@@ -283,7 +293,7 @@ export function despedirStaff(g: GameState, k: StaffKey): string {
 
 export function staffInicial(rep: number): Staff {
   const n = rep >= 72 ? 2 : rep >= 62 ? 1 : 0;
-  return { nutricionista: n, kinesiologo: n, medico: rep >= 58 ? Math.max(1, n) : 0, ayudante: n, ojeador: rep >= 66 ? 1 : 0, juveniles: rep >= 70 ? 1 : 0, pateo: 0, fisico: 0 };
+  return { nutricionista: n, kinesiologo: n, medico: rep >= 58 ? Math.max(1, n) : 0, ayudante: n, ojeador: rep >= 66 ? 1 : 0, juveniles: rep >= 70 ? 1 : 0, pateo: 0, fisico: 0, psicologo: 0 };
 }
 
 
@@ -752,6 +762,7 @@ export function initClubBusiness(c: Club) {
   c.staff.juveniles ??= 0;
   c.staff.pateo ??= 0;
   c.staff.fisico ??= 0;
+  c.staff.psicologo ??= 0;
   c.obras ??= [];
   c.sponsor ??= null;
 }
