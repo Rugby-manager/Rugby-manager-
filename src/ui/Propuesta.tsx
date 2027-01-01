@@ -1,6 +1,7 @@
 // Armar lo que le ofrecés a un jugador: trabajo, depto, facultad, marca y un viático.
 import { useGame } from './App';
-import { BEN, BEN_KEYS, CONVENCIDO, VIATICO, contactos, costoBen, cupos, detalle, fuerteDe, gustos, interes, interesMaximo, nivelMax, trabaBen, usados, viaticoDe, type Propuesta } from '../engine/propuesta';
+import { INST, build, canBuild, nivelInst } from '../engine/club';
+import { AMPLIA, BEN, BEN_KEYS, CONVENCIDO, VIATICO, contactos, costoBen, cupos, detalle, fuerteDe, gustos, interes, interesMaximo, nivelMax, trabaBen, usados, viaticoDe, type Propuesta } from '../engine/propuesta';
 import type { BenKey, Player } from '../engine/types';
 import { Stars, formatMoney, porAnio } from './common';
 
@@ -25,6 +26,7 @@ export function PropuestaBox({ p, x, onChange }: { p: Player; x: Propuesta; onCh
         </div>
         <div className="prop-bar"><i style={{ width: `${pct}%` }} /></div>
       </div>
+      {imposible && <div className="small muted">Ampliando el club vas a poder ofrecer más. Está en Club, Ampliación.</div>}
       {orden.map((k) => {
         const n = x.ben[k] ?? 0;
         const ya = mio ? p.beneficios?.[k] ?? 0 : 0;
@@ -38,7 +40,10 @@ export function PropuestaBox({ p, x, onChange }: { p: Player; x: Propuesta; onCh
               <span className={q[k] === 3 ? 'prop-top' : 'muted'}>{GUSTO[q[k]]}</span>
             </div>
             {trabas.every((t) => t) ? (
-              <div className="small muted">{primera}.</div>
+              <>
+                <div className="small muted">{primera}.</div>
+                {primera === 'No quedan lugares' && q[k] > 0 && <AmpliarAca k={k} />}
+              </>
             ) : (
               <>
                 <div className="prop-ops" role="group" aria-label={BEN[k].nombre}>
@@ -70,9 +75,38 @@ export function PropuestaBox({ p, x, onChange }: { p: Player; x: Propuesta; onCh
   );
 }
 
+/** Ampliar el club ahí mismo, sin salir de la propuesta. */
+function AmpliarAca({ k }: { k: BenKey }) {
+  const { g, refresh, toast } = useGame();
+  const a = AMPLIA[k];
+  const info = INST[a];
+  const chk = canBuild(g, a);
+  const n = nivelInst(g.clubs[g.userClubId], a) + 1;
+  if (n > info.max) return null;
+  return (
+    <>
+      <button
+        className="btn block small"
+        disabled={!chk.ok}
+        onClick={() => {
+          try {
+            toast(build(g, a));
+            refresh();
+          } catch (e) {
+            toast((e as Error).message);
+          }
+        }}
+      >
+        Ampliar {info.nombre.toLowerCase()} · {formatMoney(chk.costo)}
+      </button>
+      {!chk.ok && <div className="small muted">{chk.reason}</div>}
+    </>
+  );
+}
+
 /** Los contactos de tu club: hasta dónde podés ofrecer y cuántos lugares te quedan. */
 export function ContactosClub() {
-  const { g } = useGame();
+  const { g, go } = useGame();
   const c = g.clubs[g.userClubId];
   const fuerte = fuerteDe(c);
   const lugares = (k: BenKey) => {
@@ -95,7 +129,8 @@ export function ContactosClub() {
           </div>
         ))}
       </div>
-      <p className="small muted" style={{ margin: 0 }}>Si el club crece, mejoran sus contactos. Tener sponsor suma dos puestos de trabajo.</p>
+      <p className="small muted" style={{ margin: 0 }}>Para tener más lugares y ofrecer cosas mejores, ampliá el club. Tener sponsor suma dos puestos de trabajo.</p>
+      <button className="btn primary block" style={{ marginTop: 8 }} onClick={() => go('club', 'estadio')}>Ampliar el club</button>
     </details>
   );
 }

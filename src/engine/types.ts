@@ -108,8 +108,12 @@ export interface Player {
   personalidad?: import('./personalidad').Personalidad | '';
 }
 
-export type InstKey = 'tribunas' | 'gimnasio' | 'campo' | 'quincho';
-export type Instalaciones = Record<InstKey, number>;
+export type InstBase = 'tribunas' | 'gimnasio' | 'campo' | 'quincho';
+/** Ampliaciones para poder ofrecerles más cosas a los jugadores (una por cada beneficio). */
+export type InstContacto = 'bolsa' | 'casa' | 'convenio' | 'marcas';
+export type InstKey = InstBase | InstContacto;
+/** Las partidas viejas no tienen las de contactos: leer siempre con nivelInst(). */
+export type Instalaciones = Record<InstBase, number> & Partial<Record<InstContacto, number>>;
 export type StaffKey = 'nutricionista' | 'kinesiologo' | 'medico' | 'ayudante' | 'ojeador' | 'juveniles';
 export type Staff = Record<StaffKey, number>;
 

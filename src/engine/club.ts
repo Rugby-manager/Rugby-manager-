@@ -5,7 +5,7 @@ import { BEN_KEYS, CONVENCIDO, costoBenFecha, costoPropuesta, firmarPropuesta, i
 import { logMoney } from './market';
 import { APELLIDOS, NOMBRES } from './names';
 import { costoCantera } from './m19';
-import type { Club, Fixture, GameState, InstKey, Instalaciones, Player, SponsorDeal, SponsorExtra, Staff, StaffKey } from './types';
+import type { Club, Fixture, GameState, InstContacto, InstKey, Instalaciones, Player, SponsorDeal, SponsorExtra, Staff, StaffKey } from './types';
 
 // ---------- Instalaciones ----------
 
@@ -14,7 +14,7 @@ export interface InstInfo {
   max: number;
   /** Cuánto sale subir al nivel n. */
   costo: (n: number) => number;
-  /** Fechas que tarda la obra. */
+  /** Fechas que tarda la obra (0 = es un acuerdo y sirve en el momento). */
   fechas: number;
   /** Mantenimiento por fecha y por nivel. */
   mant: number;
@@ -54,9 +54,46 @@ export const INST: Record<InstKey, InstInfo> = {
     mant: 30_000,
     efecto: 'Asado y bebida después de cada partido de local: deja plata por cada persona que va a la cancha y suma socios.',
   },
+  bolsa: {
+    nombre: 'Bolsa de trabajo',
+    max: 5,
+    costo: (n) => 5_000_000 * n,
+    fechas: 0,
+    mant: 30_000,
+    efecto: 'Una oficina que consigue empleo con empresas amigas. Cada nivel suma 3 puestos de trabajo y una estrella, así podés ofrecer puestos mejores.',
+  },
+  casa: {
+    nombre: 'Casa del club',
+    max: 3,
+    costo: (n) => 6_000_000 * n,
+    fechas: 4,
+    mant: 40_000,
+    efecto: 'Departamentos propios para el plantel. Cada nivel hace que cada depto te cueste un 20% menos y suma una estrella, así podés ofrecer deptos mejores.',
+  },
+  convenio: {
+    nombre: 'Convenio con facultades',
+    max: 3,
+    costo: (n) => 4_000_000 * n,
+    fechas: 0,
+    mant: 20_000,
+    efecto: 'Acuerdos con universidades. Cada nivel hace que cada beca te cueste un 20% menos y suma una estrella, así podés ofrecer becas mejores.',
+  },
+  marcas: {
+    nombre: 'Área de marcas',
+    max: 3,
+    costo: (n) => 4_000_000 * n,
+    fechas: 0,
+    mant: 20_000,
+    efecto: 'Alguien que consigue marcas de ropa para los jugadores. Cada nivel suma 2 lugares y una estrella, así podés ofrecer contratos mejores.',
+  },
 };
 
-export const INST_ORDER: InstKey[] = ['tribunas', 'gimnasio', 'campo', 'quincho'];
+/** El estadio y dónde se entrena: son obras de verdad y todas le sirven a un sponsor. */
+export const INST_ESTADIO: InstKey[] = ['tribunas', 'gimnasio', 'campo', 'quincho'];
+/** Lo que te deja ofrecer más cosas para fichar. */
+export const INST_CONTACTOS: InstContacto[] = ['bolsa', 'casa', 'convenio', 'marcas'];
+export const INST_ORDER: InstKey[] = [...INST_CONTACTOS, ...INST_ESTADIO];
+export const nivelInst = (c: Club, k: InstKey) => c.inst?.[k] ?? 0;
 
 export const capacidad = (c: Club) => 2_000 + 1_500 * (c.inst?.tribunas ?? 0);
 
@@ -68,12 +105,12 @@ export function instInicial(rep: number): Instalaciones {
 
 export function canBuild(g: GameState, k: InstKey): { ok: boolean; reason?: string; costo: number } {
   const c = g.clubs[g.userClubId];
-  const n = c.inst[k] + 1;
+  const n = nivelInst(c, k) + 1;
   const info = INST[k];
   const costo = info.costo(n);
-  if (c.inst[k] >= info.max) return { ok: false, reason: 'Ya está al máximo.', costo };
+  if (n > info.max) return { ok: false, reason: 'Ya está al máximo.', costo };
   if (c.obras.some((o) => o.tipo === k)) return { ok: false, reason: 'Ya hay una obra en marcha.', costo };
-  if (c.obras.length >= 2) return { ok: false, reason: 'Hay dos obras en marcha: esperá que termine una.', costo };
+  if (info.fechas && c.obras.length >= 2) return { ok: false, reason: 'Hay dos obras en marcha: esperá que termine una.', costo };
   if (c.presupuesto < costo) return { ok: false, reason: 'No alcanza la plata.', costo };
   return { ok: true, costo };
 }
@@ -82,10 +119,16 @@ export function build(g: GameState, k: InstKey): string {
   const chk = canBuild(g, k);
   if (!chk.ok) throw new Error(chk.reason);
   const c = g.clubs[g.userClubId];
+  const n = nivelInst(c, k) + 1;
   c.presupuesto -= chk.costo;
+  if (!INST[k].fechas) {
+    c.inst[k] = n;
+    logMoney(g, `Ampliación: ${INST[k].nombre.toLowerCase()} nivel ${n}`, -chk.costo);
+    return `¡Listo! ${INST[k].nombre} nivel ${n}: ya podés ofrecer más.`;
+  }
   c.obras.push({ tipo: k, fechas: INST[k].fechas, total: INST[k].fechas });
-  logMoney(g, `Obra: ${INST[k].nombre} nivel ${c.inst[k] + 1}`, -chk.costo);
-  return `Arrancó la obra: ${INST[k].nombre.toLowerCase()} nivel ${c.inst[k] + 1}. Tarda ${INST[k].fechas} fechas.`;
+  logMoney(g, `Obra: ${INST[k].nombre} nivel ${n}`, -chk.costo);
+  return `Arrancó la obra: ${INST[k].nombre.toLowerCase()} nivel ${n}. Tarda ${INST[k].fechas} fechas.`;
 }
 
 // ---------- Empleados ----------
@@ -252,7 +295,7 @@ export function gastosFecha(g: GameState, c: Club) {
   // Si el sponsor paga los sueldos de los empleados, al club no le cuestan nada.
   // Un ídolo del club que vuelve como empleado cobra un 30% menos.
   const empleados = c.sponsor?.extra?.tipo === 'sueldos' ? 0 : STAFF_ORDER.reduce((s, k) => s + Math.round(staffSueldo(staffEstrellas(c, k), c) * (c.staffPersonas?.[k]?.idolo ? 0.7 : 1)), 0);
-  const mant = Math.round(INST_ORDER.reduce((s, k) => s + INST[k].mant * c.inst[k], 0) * costoDiv(c));
+  const mant = Math.round(INST_ORDER.reduce((s, k) => s + INST[k].mant * nivelInst(c, k), 0) * costoDiv(c));
   const cantera = c.id === g.userClubId ? costoCantera(g) : 0;
   const beneficios = c.plantel.reduce((s, id) => s + costoBenFecha(c, g.players[id]?.beneficios), 0);
   const plantel = gastoPlantel(c);
@@ -382,7 +425,7 @@ export function weeklyFinances(g: GameState, userFixture: Fixture | undefined, r
   // Obras.
   for (const o of c.obras) o.fechas--;
   for (const o of c.obras.filter((x) => x.fechas <= 0)) {
-    c.inst[o.tipo]++;
+    c.inst[o.tipo] = nivelInst(c, o.tipo) + 1;
     addNewsLocal(g, `¡Obra terminada!`, `Se terminó la obra: ${INST[o.tipo].nombre.toLowerCase()} nivel ${c.inst[o.tipo]}.`);
   }
   c.obras = c.obras.filter((x) => x.fechas > 0);
@@ -407,10 +450,10 @@ export function sponsorOffers(rep: number, rng: Rng, club?: Club): SponsorDeal[]
   const r = (x: number) => Math.round(x / 100_000) * 100_000;
   // Además de plata, algunos ofrecen otra cosa: pagan menos al firmar pero suman algo al club.
   const extras: SponsorExtra[] = [];
-  const mejorables = club ? INST_ORDER.filter((k) => club.inst[k] < INST[k].max && !club.obras?.some((o) => o.tipo === k)) : [];
+  const mejorables = club ? INST_ESTADIO.filter((k) => nivelInst(club, k) < INST[k].max && !club.obras?.some((o) => o.tipo === k)) : [];
   if (mejorables.length) {
     const k = rng.pick(mejorables);
-    extras.push({ tipo: 'obra', inst: k, texto: `Te paga la obra de ${INST[k].nombre.toLowerCase()} (nivel ${club!.inst[k] + 1}, vale ${Math.round(INST[k].costo(club!.inst[k] + 1) / 1_000_000)} millones).` });
+    extras.push({ tipo: 'obra', inst: k, texto: `Te paga la obra de ${INST[k].nombre.toLowerCase()} (nivel ${nivelInst(club!, k) + 1}, vale ${Math.round(INST[k].costo(nivelInst(club!, k) + 1) / 1_000_000)} millones).` });
   }
   extras.push({ tipo: 'sueldos', texto: 'Paga los sueldos de todos tus empleados durante la temporada.' });
   const premio = r(base * 1.2);
@@ -435,7 +478,7 @@ export function signSponsor(g: GameState, i: number): string {
   g.sponsorOfertas = [];
   logMoney(g, `Sponsor: ${d.nombre}`, d.fijo);
   const x = d.extra;
-  if (x?.tipo === 'obra' && x.inst && c.inst[x.inst] < INST[x.inst].max && !c.obras.some((o) => o.tipo === x.inst)) {
+  if (x?.tipo === 'obra' && x.inst && nivelInst(c, x.inst) < INST[x.inst].max && !c.obras.some((o) => o.tipo === x.inst)) {
     c.obras.push({ tipo: x.inst, fechas: INST[x.inst].fechas, total: INST[x.inst].fechas });
     return `Firmaste con ${d.nombre}. Arrancó la obra de ${INST[x.inst].nombre.toLowerCase()}, y la paga el sponsor.`;
   }

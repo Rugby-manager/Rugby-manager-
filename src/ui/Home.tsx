@@ -349,7 +349,7 @@ export function HomeScreen() {
           items={[
             { l: 'Caja', ico: <IcoCaja size={36} />, on: () => go('club', 'caja') },
             { l: 'Entradas', ico: <IcoEntrada size={36} />, on: () => go('club', 'entradas') },
-            { l: 'Estadio', ico: <IcoEstadio size={36} />, on: () => go('club', 'estadio') },
+            { l: 'Ampliar club', ico: <IcoEstadio size={36} />, on: () => go('club', 'estadio') },
             { l: 'Sponsor', ico: <IcoContrato size={36} />, on: () => go('club', 'sponsor') },
           ]}
         />

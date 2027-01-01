@@ -89,7 +89,8 @@ function GameShell({ g, saveId, onExit }: { g: GameState; saveId: string; onExit
     };
   }, [g, saveId]);
   useEffect(() => {
-    if (!sub) window.scrollTo(0, 0);
+    // Plantel y XV bajan solos a la parte que se pidió; el resto arranca arriba.
+    if (!sub || tab === 'club' || tab === 'mercado') window.scrollTo(0, 0);
   }, [tab, sub]);
 
   const club = g.clubs[g.userClubId];

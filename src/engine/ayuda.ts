@@ -2,7 +2,7 @@ import { Rng, clamp } from './rng';
 import { INST, efectoEstrellas, STAFF } from './club';
 import { logMoney } from './market';
 import { POS_LABEL, SHIRT_POS, assignDorsal, bestXV, generatePlayer, overall, randomName, ratingAs, wageFor } from './players';
-import type { GameState, InstKey, Pos, StaffKey } from './types';
+import type { GameState, InstBase, Pos, StaffKey } from './types';
 
 /** La ayuda que elegís al empezar una partida nueva. */
 export type AyudaInicial = 'nada' | 'plata' | 'estrella' | 'estadio' | 'staff' | 'cantera' | 'paciencia';
@@ -68,8 +68,8 @@ export function aplicarAyuda(g: GameState, ayuda: AyudaInicial, rng: Rng): strin
       return g.ayudaAviso.texto;
     }
     case 'estadio': {
-      const sube: Record<InstKey, number> = { tribunas: 3, gimnasio: 2, campo: 2, quincho: 1 };
-      for (const k of Object.keys(sube) as InstKey[]) c.inst[k] = Math.min(INST[k].max, (c.inst[k] ?? 0) + sube[k]);
+      const sube: Record<InstBase, number> = { tribunas: 3, gimnasio: 2, campo: 2, quincho: 1 };
+      for (const k of Object.keys(sube) as InstBase[]) c.inst[k] = Math.min(INST[k].max, (c.inst[k] ?? 0) + sube[k]);
       return 'El club estrena estadio: tribunas nuevas, gimnasio y cancha de entrenamiento mejorados y quincho.';
     }
     case 'staff': {

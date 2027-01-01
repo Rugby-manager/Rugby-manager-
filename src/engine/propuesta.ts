@@ -1,9 +1,9 @@
 // Fichar en un club amateur (Luca): la plata es poca, así que a los jugadores se los convence con
 // trabajo, departamento, facultad o una marca que los vista. Cada club tiene sus contactos y cada jugador busca algo distinto.
-import { fechasRestantes, costoDiv } from './club';
+import { fechasRestantes, costoDiv, nivelInst } from './club';
 import { clamp } from './rng';
 import { overall, wageFor } from './players';
-import type { Beneficios, BenKey, Club, GameState, Player } from './types';
+import type { Beneficios, BenKey, Club, GameState, InstContacto, Player } from './types';
 
 export const BEN_KEYS: BenKey[] = ['trabajo', 'depto', 'facultad', 'marca'];
 
@@ -57,23 +57,28 @@ const FUERTE: Record<string, BenKey> = {
 };
 export const fuerteDe = (c: Club): BenKey => FUERTE[c.codigo ?? ''] ?? BEN_KEYS[hash(`${c.codigo ?? c.id}|fuerte`) % 4];
 
-/** De 1 a 5 estrellas: cuanto más grande el club, mejores contactos. */
-export function contactos(c: Club, k: BenKey): number {
+/** Qué ampliación del club mejora cada beneficio. */
+export const AMPLIA: Record<BenKey, InstContacto> = { trabajo: 'bolsa', depto: 'casa', facultad: 'convenio', marca: 'marcas' };
+
+/** Lo que tiene el club por su tamaño, sin ampliaciones. */
+function contactosBase(c: Club, k: BenKey): number {
   const base = c.reputacion >= 74 ? 4 : c.reputacion >= 65 ? 3 : c.reputacion >= 56 ? 2 : 1;
   return Math.min(5, base + (fuerteDe(c) === k ? 1 : 0));
 }
+/** De 1 a 5 estrellas: cuanto más grande el club y más ampliado, mejores contactos. */
+export const contactos = (c: Club, k: BenKey) => Math.min(5, contactosBase(c, k) + nivelInst(c, AMPLIA[k]));
 /** Hasta qué nivel puede ofrecer. */
 export const nivelMax = (c: Club, k: BenKey) => [0, 1, 2, 2, 3, 3][contactos(c, k)];
 /** Cuántos lugares tiene (los deptos y las becas no tienen tope: cuestan plata). El sponsor del club da dos puestos más. */
 export function cupos(c: Club, k: BenKey): number {
-  if (k === 'trabajo') return 3 + contactos(c, k) + (c.sponsor ? 2 : 0);
-  if (k === 'marca') return 1 + contactos(c, k);
+  if (k === 'trabajo') return 3 + contactosBase(c, k) + 3 * nivelInst(c, 'bolsa') + (c.sponsor ? 2 : 0);
+  if (k === 'marca') return 1 + contactosBase(c, k) + 2 * nivelInst(c, 'marcas');
   return Infinity;
 }
 export const usados = (g: GameState, c: Club, k: BenKey, menos?: string) => c.plantel.filter((id) => id !== menos && g.players[id]?.beneficios?.[k]).length;
 
-/** Lo que cuesta por año un beneficio (en las categorías chicas, menos). */
-export const costoBen = (c: Club, k: BenKey, n: number) => (n ? Math.round((BEN[k].costo[n - 1] * costoDiv(c)) / 100_000) * 100_000 : 0);
+/** Lo que cuesta por año un beneficio (en las categorías chicas, menos; con ampliaciones, 20% menos por nivel). */
+export const costoBen = (c: Club, k: BenKey, n: number) => (n ? Math.round((BEN[k].costo[n - 1] * costoDiv(c) * (1 - 0.2 * nivelInst(c, AMPLIA[k]))) / 100_000) * 100_000 : 0);
 /** Lo que cuestan por fecha todos los beneficios de un jugador (el año se reparte en 18 cuotas). */
 export const costoBenFecha = (c: Club, b?: Beneficios) => (b ? BEN_KEYS.reduce((s, k) => s + Math.round(costoBen(c, k, b[k] ?? 0) / 18), 0) : 0);
 
