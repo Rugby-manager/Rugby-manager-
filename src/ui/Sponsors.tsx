@@ -5,7 +5,7 @@ import {
   ABRE_CONVENIO, ABRE_SPONSOR, CONVENIOS, GRACIA_SALUD, LUGARES, estrellasInteres, firmarAcuerdo, interesEmpresas, lugaresConvenio, lugaresSponsor, nombreLugar, rechazarAcuerdos, textoConvenio,
 } from '../engine/acuerdos';
 import { saludGratis } from '../engine/convenios';
-import { BEN, costoSaludPlantel, nivelMax, saludParaTodos } from '../engine/propuesta';
+import { costoSaludPlantel, nivelMax, saludParaTodos } from '../engine/propuesta';
 import type { Convenio } from '../engine/types';
 import { Stars, formatMoney } from './common';
 
@@ -144,7 +144,7 @@ export function Sponsors() {
         <section className="card stack">
           <h3>🩺 Obra social gratis</h3>
           <p className="small" style={{ margin: 0 }}>La paga tu sponsor. La tienen {conSalud} de {c.plantel.length} jugadores, y también se la podés ofrecer a los que quieras fichar.</p>
-          <button className="btn primary block" onClick={() => run(() => saludParaTodos(g, mejor))}>Darles a todos: {BEN.salud.niveles[mejor - 1].toLowerCase()}</button>
+          <button className="btn primary block" onClick={() => run(() => saludParaTodos(g, mejor))}>Dársela a todos</button>
           <p className="small muted" style={{ margin: 0 }}>Cuando el contrato termina, la obra social siempre te ofrece seguir. Si no renovás, la paga el club.</p>
         </section>
       )}

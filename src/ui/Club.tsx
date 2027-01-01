@@ -6,10 +6,12 @@ import {
 } from '../engine/club';
 import { isLeague, userFixture } from '../engine/game';
 import { ANIO, formatMoney, porAnio } from './common';
-import { IcoBanco, IcoCaja, IcoContrato, IcoEntrada, IcoEstadio, IcoPelota, IcoSilbato } from './icons';
+import { IcoBanco, IcoCaja, IcoContrato, IcoEntrada, IcoEstadio, IcoMerch, IcoPelota, IcoSilbato } from './icons';
 import { Juveniles } from './Cantera';
 import { Banco } from './Banco';
 import { Sponsors } from './Sponsors';
+import { MerchTienda } from './Merch';
+import { cuentaMerch } from '../engine/merch';
 import { Sheet, Stars } from './common';
 import { cupos, usados } from '../engine/propuesta';
 import type { Club, InstKey, StaffKey } from '../engine/types';
@@ -17,7 +19,7 @@ import { TERCER_LOCAL } from '../engine/tercer';
 import { estadoHinchada, humor } from '../engine/hinchada';
 import { atractivoClub, estadoPrestigio, factorSponsor, prestigioClub } from '../engine/prestigio';
 
-type Sec = 'caja' | 'banco' | 'entradas' | 'estadio' | 'empleados' | 'sponsor' | 'juveniles';
+type Sec = 'caja' | 'banco' | 'entradas' | 'estadio' | 'empleados' | 'merch' | 'sponsor' | 'juveniles';
 const SECS: { v: Sec; l: string; i: JSX.Element }[] = [
   { v: 'caja', l: 'Caja', i: <IcoCaja size={28} /> },
   { v: 'banco', l: 'Banco', i: <IcoBanco size={28} /> },
@@ -26,6 +28,7 @@ const SECS: { v: Sec; l: string; i: JSX.Element }[] = [
   { v: 'empleados', l: 'Empleados', i: <IcoSilbato size={28} /> },
   { v: 'sponsor', l: 'Sponsors', i: <IcoContrato size={28} /> },
   { v: 'juveniles', l: 'Juveniles', i: <IcoPelota size={28} /> },
+  { v: 'merch', l: 'Merchandising', i: <IcoMerch size={28} /> },
 ];
 
 export function ClubScreen() {
@@ -40,7 +43,7 @@ export function ClubScreen() {
         {SECS.map((s) => (
           <button key={s.v} role="tab" aria-selected={sec === s.v} onClick={() => setSec(s.v)}>
             {s.i}
-            <span>{s.l}</span>
+            <span className={s.l.length > 10 ? 'largo' : undefined}>{s.l}</span>
           </button>
         ))}
       </div>
@@ -50,6 +53,7 @@ export function ClubScreen() {
       {sec === 'estadio' && <Ampliacion />}
       {sec === 'empleados' && <Empleados />}
       {sec === 'sponsor' && <Sponsors />}
+      {sec === 'merch' && <MerchTienda />}
       {sec === 'juveniles' && <Juveniles />}
     </>
   );
@@ -72,6 +76,7 @@ function Caja() {
   const ca = c.cuentaAnual?.temporada === g.temporada ? c.cuentaAnual : null;
   const quedan = fechasRestantes(g);
   const [all, setAll] = useState(false);
+  const tienda = cuentaMerch(g, c);
   return (
     <>
       <section className="card stack">
@@ -112,6 +117,7 @@ function Caja() {
         <ul className="small" style={{ margin: 0, paddingLeft: 18 }}>
           <li>Las entradas de cada partido de local{c.inst.quincho ? ' y el quincho' : ''}.</li>
           {c.sponsor?.porVictoria ? <li>{formatMoney(c.sponsor.porVictoria)} del sponsor por cada partido ganado.</li> : null}
+          <li>Lo que se venda en la tienda del club{tienda ? ` (esta temporada: ${formatMoney(tienda.ventas)} en ventas y ${formatMoney(tienda.ropa)} en mercadería)` : ': pedí mercadería en Merchandising'}.</li>
           <li>Los premios de la Federación si salís campeón o ascendés, y la ayuda de cada temporada.</li>
           <li>Lo que cobres por vender o ceder jugadores.</li>
         </ul>
