@@ -10,6 +10,8 @@ import { chequearRecaidas } from './lesiones';
 import { aplicarAyuda, ponerEnXV, type AyudaInicial } from './ayuda';
 import { eventosVestuario } from './vestuario';
 import { PERIODISTA, notaPeriodista, terminarCastigo } from './periodista';
+import { alientoInput, riesgoAliento } from './aliento';
+import { moverPrestigio, prestigioTrasPartido } from './prestigio';
 import { HINCHADA_INICIAL, hinchadaTrasPartido } from './hinchada';
 import { cerrarPrensa, editarDiario, premiosTemporada } from './diario';
 import { refreshTransferibles, returnLoans } from './loans';
@@ -318,7 +320,9 @@ function cerrarVida(g: GameState) {
 /** Los Pumas 7 se van o vuelven según el día, y te avisa si son tuyos. */
 export function avisarCircuito7(g: GameState) {
   const n = actualizarCircuito7(g);
-  if (n) addNews(g, n.titulo, n.texto);
+  if (!n) return;
+  if (n.viajan) moverPrestigio(g, 1, 'Jugadores en los Pumas 7');
+  addNews(g, n.titulo, n.texto);
 }
 
 /** Prepara el plantel de cada club antes de la fecha (la IA elige su XV). */
@@ -346,7 +350,7 @@ export function startUserMatch(g: GameState): { fixture: Fixture; live: LiveMatc
   const away = g.clubs[f.away];
   const side = home.id === g.userClubId ? 'H' : 'A';
   const live = new LiveMatch(
-    { home, away, homeXV: readyXV(home, g.players).xv, awayXV: readyXV(away, g.players).xv, players: g.players, neutral: f.comp === 'SUPER', amistoso: f.comp === 'AMISTOSO', detailed: true, usuario: g.userClubId, interactive: side, clima: climaDe(f, g.temporada), clasico: isDerby(home, away), arbitro: arbitroInput(f, g.temporada) },
+    { home, away, homeXV: readyXV(home, g.players).xv, awayXV: readyXV(away, g.players).xv, players: g.players, neutral: f.comp === 'SUPER', amistoso: f.comp === 'AMISTOSO', detailed: true, usuario: g.userClubId, interactive: side, clima: climaDe(f, g.temporada), clasico: isDerby(home, away), aliento: alientoInput(g, f), arbitro: arbitroInput(f, g.temporada) },
     new Rng((g.rng ^ 0x5bd1e995) >>> 0 || 1),
   );
   return { fixture: f, live };
@@ -388,7 +392,7 @@ export function playRound(g: GameState, userResult?: MatchResult): RoundReport {
     const res =
       isUser && userResult
         ? userResult
-        : simulateMatch({ home, away, homeXV: hx.xv, awayXV: ax.xv, players: g.players, neutral: f.comp === 'SUPER', detailed: isUser, usuario: g.userClubId, clima: climaDe(f, g.temporada), clasico: isDerby(home, away), arbitro: arbitroInput(f, g.temporada) }, rng);
+        : simulateMatch({ home, away, homeXV: hx.xv, awayXV: ax.xv, players: g.players, neutral: f.comp === 'SUPER', detailed: isUser, usuario: g.userClubId, clima: climaDe(f, g.temporada), clasico: isDerby(home, away), aliento: alientoInput(g, f), arbitro: arbitroInput(f, g.temporada) }, rng);
     if ((f.comp === 'SEMI' || f.comp === 'FINAL' || f.comp === 'PSEMI' || f.comp === 'PFINAL' || f.comp === 'SUPER' || (f.comp === 'INTL' && f.etapa === 3)) && res.ptsH === res.ptsA) {
       res.definicion = res.triesH !== res.triesA
         ? `Empate: pasa ${res.triesH > res.triesA ? home.nombre : away.nombre} por más tries.`
@@ -402,6 +406,11 @@ export function playRound(g: GameState, userResult?: MatchResult): RoundReport {
     if (isUser) for (const l of logrosPartido(g, f)) addNews(g, `🏅 Logro: ${l.titulo}`, `${l.icono} ${l.desc}`);
     if (isUser) afterUserMatch(g, f, rng);
     if (isUser) for (const t of hinchadaTrasPartido(g, f, matchWinner(f))) addNews(g, '📣 Hinchada', t);
+    if (isUser) {
+      // Con su propio azar, para no cambiar el resto.
+      const t = prestigioTrasPartido(g, f, matchWinner(f), riesgoAliento(g, f), new Rng((g.rng ^ 0x9a9e1000) >>> 0 || 21));
+      if (t) addNews(g, '😳 Papelón de la hinchada', t);
+    }
     // La recaudación es para el local (en la promoción y los playoffs, un poco más).
     const playoff = !isLeague(f.comp);
     if (f.comp === 'SUPER') {

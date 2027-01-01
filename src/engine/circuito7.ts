@@ -96,7 +96,7 @@ export function vuelven7(g: GameState): number {
 const MINIMO = 18;
 
 /** Se van o vuelven según el día en que está la partida. Devuelve la noticia para tu club, si hay. */
-export function actualizarCircuito7(g: GameState): { titulo: string; texto: string } | null {
+export function actualizarCircuito7(g: GameState): { titulo: string; texto: string; viajan?: boolean } | null {
   const e = etapaActual(g);
   const sede = e?.sede;
   const mios = (g.clubs[g.userClubId]?.plantel ?? []).map((id) => g.players[id]).filter((p) => p?.pumas7);
@@ -119,7 +119,7 @@ export function actualizarCircuito7(g: GameState): { titulo: string; texto: stri
   const seVan = mios.filter((p) => p.en7 && p.en7 !== antes.get(p.id));
   const volvieron = mios.filter((p) => !p.en7 && antes.get(p.id));
   if (seVan.length)
-    return { titulo: `✈️ Circuito de seven: ${sede}`, texto: `${lista(seVan)} ${seVan.length > 1 ? 'viajan' : 'viaja'} con los Pumas 7. ${vuelta(g)}` };
+    return { viajan: true, titulo: `✈️ Circuito de seven: ${sede}`, texto: `${lista(seVan)} ${seVan.length > 1 ? 'viajan' : 'viaja'} con los Pumas 7. ${vuelta(g)}` };
   if (volvieron.length)
     return { titulo: '🛬 Volvieron los Pumas 7', texto: `${lista(volvieron)} ya ${volvieron.length > 1 ? 'están' : 'está'} de nuevo en el club y ${volvieron.length > 1 ? 'pueden' : 'puede'} jugar.` };
   return null;

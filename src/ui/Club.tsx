@@ -13,6 +13,7 @@ import { Sheet, Stars } from './common';
 import { cupos, usados } from '../engine/propuesta';
 import type { Club, InstKey, StaffKey } from '../engine/types';
 import { estadoHinchada, humor } from '../engine/hinchada';
+import { atractivoClub, estadoPrestigio, factorSponsor, prestigioClub } from '../engine/prestigio';
 
 type Sec = 'caja' | 'banco' | 'entradas' | 'estadio' | 'empleados' | 'sponsor' | 'juveniles';
 const SECS: { v: Sec; l: string; i: JSX.Element }[] = [
@@ -178,6 +179,7 @@ function Entradas() {
         </p>
       </section>
       <HinchadaCard c={c} />
+      <PrestigioCard c={c} />
       <section className="card stack">
         <h3>{local && rival ? `Próximo partido de local: vs ${rival.nombre}` : 'Estimación para un partido de local'}</h3>
         <div className="grid2">
@@ -520,6 +522,46 @@ function StadiumView({ c }: { c: Club }) {
         ))}
       </svg>
       <p className="small muted" style={{ margin: 0 }}>Cada mejora se ve acá: más gradas y gente, gimnasio, luces y césped en la cancha, el quincho, la casa del club y la oficina.</p>
+    </section>
+  );
+}
+
+const conSigno = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
+
+function PrestigioCard({ c }: { c: Club }) {
+  const p = Math.round(prestigioClub(c));
+  const e = estadoPrestigio(p);
+  return (
+    <section className="card stack">
+      <h3>Prestigio del club</h3>
+      <div className="row" style={{ gap: 10 }}>
+        <span style={{ fontSize: 30 }}>{e.icono}</span>
+        <div style={{ flex: 1 }}>
+          <b>{e.label} ({p} de 100)</b>
+          <div className="fillbar" style={{ width: '100%' }} aria-label={`Prestigio del club ${p} de 100`}>
+            <span style={{ width: `${Math.max(3, p)}%`, background: p < 25 ? 'var(--loss)' : p < 42 ? 'var(--draw)' : 'var(--win)' }} />
+          </div>
+        </div>
+      </div>
+      <p className="small" style={{ margin: 0 }}>{e.texto}</p>
+      <div className="grid2">
+        <Stat l="Ganas de venir" v={`${conSigno(atractivoClub(c))} al fichar`} />
+        <Stat l="Próximo sponsor" v={`${conSigno(Math.round((factorSponsor(c) - 1) * 100))}% de plata`} />
+      </div>
+      {c.prestigioMotivos?.length ? (
+        <div className="stack" style={{ gap: 2 }}>
+          <div className="label">Lo último</div>
+          {c.prestigioMotivos.map((m, i) => (
+            <div key={i} className="row small">
+              <span className="grow">{m.motivo}</span>
+              <b className="num">{conSigno(m.d)}</b>
+            </div>
+          ))}
+        </div>
+      ) : null}
+      <p className="small muted" style={{ margin: 0 }}>
+        Sube con un buen tercer tiempo y con jugadores en la Selección o en los Pumas 7. Baja si tu hinchada se porta mal o si dejás plantado al rival. También suma o resta algunos socios. Con el tiempo vuelve de a poco a 50. No es tu prestigio como DT: ese va con vos si cambiás de club, y este queda acá.
+      </p>
     </section>
   );
 }

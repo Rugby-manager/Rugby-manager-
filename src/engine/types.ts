@@ -240,6 +240,10 @@ export interface Club {
   disuelto?: boolean;
   /** Humor de la hinchada, 0 a 100 (solo el club del usuario). */
   hinchada?: number;
+  /** Prestigio del club, 0 a 100 (sin esto, 50). Leer con prestigioClub(). */
+  prestigio?: number;
+  /** Por qué subió o bajó el prestigio (lo más nuevo primero). */
+  prestigioMotivos?: { d: number; motivo: string }[];
 }
 
 export interface RecordEntry {
@@ -513,6 +517,10 @@ export interface GameState {
   postemporada?: { temporada: number; plan: import('./postemporada').PlanPost };
   /** Último tercer tiempo resuelto. */
   tercerTiempo?: { fixtureId: string };
+  /** Lo que le diste a la hinchada para el clásico (0 = nada). */
+  aliento?: { fixtureId: string; nivel: 0 | 1 | 2 };
+  /** La hinchada se portó mal en el último partido y falta decidir qué hace el club. */
+  papelon?: { fixtureId: string; titulo: string; texto: string };
   /** Logros del DT. */
   logros?: { id: string; temporada: number; round: number; nuevo?: boolean }[];
   /** Números del DT en partidos oficiales. */
