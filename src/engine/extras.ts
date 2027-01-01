@@ -4,11 +4,12 @@ import { overall } from './players';
 
 // ---------- Clásicos ----------
 
-/** Cada club tiene su rival de toda la vida (todos inventados). */
+/** Cada club tiene su rival de toda la vida (los del Top 14, los de verdad). */
 const DERBIES: [string, string][] = [
   ['ÑAN', 'SAU'], ['CRN', 'MOL'], ['OMB', 'ALG'], ['CDS', 'MED'], ['CAL', 'PQU'],
   ['ARH', 'LAG'], ['QUE', 'CHA'], ['ESP', 'JUN'], ['CER', 'PMO'], ['PAH', 'BRR'],
   ['TOT', 'TAL'], ['VIZ', 'BAÑ'], ['CRE', 'CUB'], ['CAÑ', 'JAR'], ['MIS', 'PEN'],
+  ['U-CASI', 'U-SIC'], ['U-LPR', 'U-TIL'], ['U-SLU', 'U-TIL'], ['U-ALU', 'U-BAC'], ['U-NEW', 'U-HIN'], ['U-CUBA', 'U-RBV'], ['U-BCR', 'U-ROS'], ['U-SCI', 'U-SLU'],
 ];
 const cod = (c: Club) => c.codigo ?? c.corto;
 
@@ -40,8 +41,8 @@ export const CLIMA_DESC: Record<Clima, string> = {
 export function climaDe(f: Fixture, temporada: number): Clima {
   let h = temporada * 31;
   for (const ch of f.id) h = (h * 33 + ch.charCodeAt(0)) >>> 0;
-  // Marzo es más lindo; en invierno llueve y hace frío.
-  const invierno = f.round >= 9;
+  // El verano es más lindo; en invierno llueve y hace frío.
+  const invierno = f.round >= 12;
   const w = invierno ? [18, 26, 24, 14, 18] : [36, 26, 18, 14, 6];
   let r = h % w.reduce((a, b) => a + b, 0);
   const opts: Clima[] = ['sol', 'nublado', 'lluvia', 'viento', 'frio'];
@@ -99,7 +100,7 @@ export function convocatoria(g: GameState): string[] {
 }
 
 const RIVALES = ['los Albatros del Sur', 'los Cóndores del Pacífico', 'los Lobos del Norte', 'los Robles de Ultramar', 'los Toros del Altiplano', 'los Halcones Blancos'];
-export const PREMIO_SELECCION = 1_000_000;
+export const PREMIO_SELECCION = 400_000;
 
 /** Ventana de la Selección: convoca a los mejores, juegan un test y vuelven cansados (y contentos). */
 export function callUp(g: GameState, rng: Rng): { mios: string[]; texto: string } {

@@ -104,7 +104,7 @@ export function LiveLineup({ live, userSide, onChange }: { live: LiveMatch; user
                 <span className="lu-nm">
                   <b>{p.apellido}</b>
                   <small>
-                    {CORTO[p.pos]}
+                    {live.noLlego(p) ? 'Llega en el 2.º tiempo' : CORTO[p.pos]}
                     {energyBar(p.id)}
                   </small>
                 </span>
@@ -136,7 +136,7 @@ export function LiveLineup({ live, userSide, onChange }: { live: LiveMatch; user
             </>
           )}
           <p className="lu-help small">
-            El número de la derecha es cuánto rinde ahora (con el cansancio). {sel !== null ? '▲ rinde más / ▼ rinde menos que el que sale.' : '▲ / ▼ comparado con el titular de su puesto.'}
+            El número de la derecha es cuánto rinde ahora: arranca igual que en El XV y baja a medida que se cansa. {sel !== null ? '▲ rinde más / ▼ rinde menos que el que sale.' : '▲ / ▼ comparado con el titular de su puesto.'}
           </p>
         </div>
       </div>

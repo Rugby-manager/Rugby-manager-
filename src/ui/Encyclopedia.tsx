@@ -1,3 +1,4 @@
+import { rondaVentana } from '../engine/calendario';
 import { useState } from 'react';
 import { useGame } from './App';
 import { DIV_NAME } from '../engine/game';
@@ -84,7 +85,7 @@ function Campeones() {
       {h.map((r) => (
         <section key={r.temporada} className="card stack">
           <h3>Temporada {r.temporada}</h3>
-          <ChampRow label="Campeón de Primera A" club={c(r.campeonA)} />
+          <ChampRow label="Campeón del Top 14" club={c(r.campeonA)} />
           <ChampRow label="Subcampeón" club={c(r.subcampeonA)} />
           <ChampRow label="Campeón de Primera B" club={c(r.campeonB)} />
           {r.campeonC && <ChampRow label="Campeón de Primera C" club={c(r.campeonC)} />}
@@ -99,7 +100,7 @@ function Campeones() {
             </div>
           )}
           <div className="small">
-            A Primera A: suben {r.asciende.map((id) => g.clubs[id].nombre).join(' y ')}; bajan {r.desciende.map((id) => g.clubs[id].nombre).join(' y ')}.
+            Al Top 14: suben {r.asciende.map((id) => g.clubs[id].nombre).join(' y ')}; bajan {r.desciende.map((id) => g.clubs[id].nombre).join(' y ')}.
           </div>
           {r.ascC && (
             <div className="small">
@@ -108,7 +109,7 @@ function Campeones() {
           )}
           {r.maxTrymanA && (
             <div className="small muted">
-              Máximo tryman de Primera A: {r.maxTrymanA.nombre} ({g.clubs[r.maxTrymanA.clubId]?.corto}), {r.maxTrymanA.tries} tries
+              Máximo tryman del Top 14: {r.maxTrymanA.nombre} ({g.clubs[r.maxTrymanA.clubId]?.corto}), {r.maxTrymanA.tries} tries
             </div>
           )}
         </section>
@@ -200,7 +201,7 @@ function ClubSheet({ id, onClose }: { id: string; onClose: () => void }) {
         </div>
         <div className="label">Palmarés (desde que dirigís)</div>
         <div className="small">
-          Primera A: {t.a} · Primera B: {t.b} · Primera C: {t.c} · {COPA_NOMBRE}: {t.copa} · Ascensos: {t.asc}
+          Top 14: {t.a} · Primera B: {t.b} · Primera C: {t.c} · {COPA_NOMBRE}: {t.copa} · Ascensos: {t.asc}
         </div>
         {temporadas.some((x) => x.en) && <div className="small muted">{temporadas.filter((x) => x.en).map((x) => `${x.en} en ${x.r.temporada}`).join(' · ')}</div>}
       </div>
@@ -336,7 +337,7 @@ function Seleccion() {
         <p className="small muted" style={{ margin: 0 }}>
           {s?.temporada === g.temporada
             ? `Convocados de Argentina esta temporada. ${s.rival}: ${s.resultado}.`
-            : 'Así sería la lista si convocaran hoy. La convocatoria es para la ventana de julio (después de la fecha 16): los citados vuelven cansados pero con la moral alta, y tu club cobra una compensación por cada uno. Si dirigís a Argentina, la lista la armás vos en Selección.'}
+            : `Así sería la lista si convocaran hoy. La convocatoria es para la ventana de julio (después de la fecha ${rondaVentana(g.fechas)}): los citados vuelven cansados pero con la moral alta, y tu club cobra una compensación por cada uno. Si dirigís a Argentina, la lista la armás vos en Selección.`}
         </p>
       </section>
       <section className="card">

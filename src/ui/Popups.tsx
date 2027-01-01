@@ -1,18 +1,23 @@
 // Ventanas emergentes para los momentos importantes, más el escudo de cada club y la carita del DT.
 import { useState, type ReactNode } from 'react';
 import type { Club, GameState } from '../engine/types';
+import { ELIGE_FIGURA } from '../engine/names';
 import { useGame } from './App';
 import { formatMoney, porAnio } from './common';
+import { describirVida, resolverVida } from '../engine/vida';
 import { describirEvento, resolverEvento } from '../engine/vestuario';
-import { RESPUESTAS_PRENSA, conferenciaPendiente, responderPrensa } from '../engine/diario';
+import { DIARIO_NOMBRE, RESPUESTAS_PRENSA, conferenciaPendiente, responderPrensa } from '../engine/diario';
 import { hacerTercer, opcionesTercer, tercerPendiente } from '../engine/tercer';
 import { SEVEN_NOMBRE, jugarSeven, rechazarSeven, sevenPendiente } from '../engine/seven';
-import { acceptOffer, nombreOfertante, rejectOffer } from '../engine/offers';
+import { acceptOffer, nombreOfertante, rejectOffer, tentado } from '../engine/offers';
+import { textoBen, viaticoDe } from '../engine/propuesta';
+import { dejarPuma, pumasEsperando, quedanFechas, quedarsePuma, sueldoPuma, venderPuma, ventaPuma } from '../engine/pumas';
 import { LOGROS } from '../engine/logros';
-import { prestigioTexto } from '../engine/career';
+import { PROPUESTA_FECHAS, aceptarPropuesta, makeObjective, prestigioTexto, propuestasVigentes, rechazarPropuesta } from '../engine/career';
+import { DIV_NAME, standings } from '../engine/game';
 import { isDerby } from '../engine/extras';
-import { overall, posText } from '../engine/players';
-import { contratosPorVencer, dejarIr, renew, renewalDemand, STAFF } from '../engine/club';
+import { overall, posText, teamAverage } from '../engine/players';
+import { contratosPorVencer, dejarIr, propuestaRenovar, puedeRenovar, renew, STAFF } from '../engine/club';
 import { ESTILO_DIR, apoyar, directivaDe, hayCampana } from '../engine/elecciones';
 import { PUESTOS_IDOLO, contratarIdolo, homenajeIdolo, idolosPendientes, sueldoIdolo } from '../engine/idolos';
 
@@ -163,6 +168,84 @@ function eventos(g: GameState): Evento[] {
       opciones: [{ texto: '¡Vamos!', tono: 'si', hacer: () => ((l.nuevo = false), '') }],
     });
   }
+  // Otro club te quiere como entrenador.
+  for (const o of propuestasVigentes(g).filter((x) => !x.vista)) {
+    const club = g.clubs[o.clubId];
+    const estrella = yo.plantel.map((id) => g.players[id]).find((p) => p?.estrella);
+    const quedan = o.fecha + PROPUESTA_FECHAS - Math.ceil(g.round) + 1;
+    if (o.confirmar) {
+      out.push({
+        key: `dt-${o.clubId}-${o.fecha}-si`,
+        banda: 'Te vas a otro club',
+        color: '#1d8f3d',
+        icono: '🤝',
+        titulo: `¿Seguro que dejás ${yo.nombre}?`,
+        club,
+        texto: (
+          <>
+            Pasás a dirigir a <b>{club.nombre}</b> desde la próxima fecha, con su plantel y su caja. Lo que armaste en {yo.nombre} se queda ahí
+            {estrella ? <>, también tu figura, <b>{estrella.nombre} {estrella.apellido}</b></> : ''}.
+          </>
+        ),
+        opciones: [
+          { texto: `Sí, me voy a ${club.nombre}`, tono: 'si', hacer: () => aceptarPropuesta(g, o.clubId) },
+          { texto: 'No, volver', tono: 'neutro', hacer: () => ((o.confirmar = false), '') },
+        ],
+      });
+      continue;
+    }
+    const puesto = standings(g, club.division).findIndex((r) => r.clubId === club.id) + 1;
+    out.push({
+      key: `dt-${o.clubId}-${o.fecha}`,
+      banda: 'Oferta para vos',
+      color: '#1d8f3d',
+      icono: '🤝',
+      titulo: `${club.nombre} te quiere como entrenador`,
+      club,
+      texto: (
+        <>
+          {isDerby(yo, club) && <><b>¡Es tu clásico rival!</b> </>}
+          Va {puesto}.º en {club.division === 'A' ? 'el ' : 'la '}{DIV_NAME[club.division]}. Su mejor XV vale <b>{Math.round(teamAverage(club, g.players))}</b> (el tuyo, {Math.round(teamAverage(yo, g.players))}).
+          <br />
+          Te piden: <b>{makeObjective(g, club).texto.toLowerCase()}</b>.
+          <br />
+          {quedan === 1 ? 'Es la última fecha para contestar.' : `Tenés ${quedan} fechas para contestar.`}
+        </>
+      ),
+      opciones: [
+        { texto: 'Aceptar', tono: 'si', hacer: () => ((o.confirmar = true), '') },
+        { texto: 'Rechazar', sub: 'La comisión directiva lo valora', tono: 'no', hacer: () => rechazarPropuesta(g, o.clubId) },
+        { texto: 'Pensarlo (queda en Inicio)', tono: 'neutro', hacer: () => ((o.vista = true), '') },
+      ],
+    });
+  }
+  // Un Puma volvió a tu club.
+  for (const x of pumasEsperando(g)) {
+    const j = x.jugador;
+    const quedan = quedanFechas(g, x);
+    out.push({
+      key: `puma-${j.id}`,
+      banda: 'Vuelve un Puma',
+      color: '#3f8fc4',
+      icono: '🇦🇷',
+      titulo: `¡${j.apellido} volvió a ${yo.nombre}!`,
+      club: yo,
+      texto: (
+        <>
+          {j.nombre} {j.apellido} dejó de jugar afuera y volvió a su club. Lo tenés disponible.
+          <br />
+          {posText(j)}, {j.edad} años, <b>{overall(j)} de media</b>.
+          <br />
+          {quedan === 1 ? 'Es la última fecha para contestarle.' : `Te espera ${quedan} fechas.`}
+        </>
+      ),
+      opciones: [
+        { texto: 'Me lo quedo', sub: `Sin pagar pase. Viático de ${porAnio(sueldoPuma(g, j))}`, tono: 'si', hacer: () => quedarsePuma(g, j.id) },
+        { texto: `Venderlo por ${formatMoney(ventaPuma(j))}`, sub: 'Se va a otro club', tono: 'neutro', hacer: () => venderPuma(g, j.id) },
+        { texto: 'Dejarlo libre', sub: 'Lo puede fichar cualquiera', tono: 'no', hacer: () => dejarPuma(g, j.id) },
+      ],
+    });
+  }
   // Ofertas por tus jugadores.
   for (const o of (g.ofertas ?? []).filter((x) => !x.vista)) {
     const p = g.players[o.playerId];
@@ -179,12 +262,12 @@ function eventos(g: GameState): Evento[] {
         texto: (
           <>
             {club?.nombre} quiere llevarse a {p.nombre} {p.apellido} ({overall(p)} de media, {p.edad} años) a préstamo{' '}
-            <b>{o.prestamo >= 2 ? 'por dos temporadas' : 'hasta fin de temporada'}</b>. Te pagan <b>{formatMoney(o.monto)}</b>, ellos le pagan el sueldo y allá suma minutos.
+            <b>{o.prestamo >= 2 ? 'por dos temporadas' : 'hasta fin de temporada'}</b>. Te pagan <b>{formatMoney(o.monto)}</b>, ellos le pagan el viático y allá suma minutos.
           </>
         ),
         opciones: [
           { texto: 'Aceptar el préstamo', tono: 'si', hacer: () => acceptOffer(g, o.id) },
-          { texto: 'Rechazar', tono: 'no', hacer: () => rejectOffer(g, o.id) },
+          { texto: 'Rechazar', sub: tentado(g, o) ? 'Se bajonea (−12 de moral)' : undefined, tono: 'no', hacer: () => rejectOffer(g, o.id) },
           { texto: 'Pensarlo (Mercado > Ofertas)', tono: 'neutro', hacer: () => ((o.vista = true), '') },
         ],
       });
@@ -200,22 +283,30 @@ function eventos(g: GameState): Evento[] {
       texto: (
         <>
           {nombreOfertante(g, o)} ofrece <b>{formatMoney(o.monto)}</b> por {p.nombre} {p.apellido} ({overall(p)} de media, {p.edad} años).
+          {o.ofrece && g.clubs[o.clubId] && (
+            <>
+              <br />
+              A él le ofrecen: {textoBen(g.clubs[o.clubId], p, o.ofrece).join(' · ')}. <b>{tentado(g, o) ? 'Está tentado.' : 'No lo tienta.'}</b>
+            </>
+          )}
         </>
       ),
       opciones: [
         { texto: 'Aceptar', tono: 'si', hacer: () => acceptOffer(g, o.id) },
-        { texto: 'Rechazar', tono: 'no', hacer: () => rejectOffer(g, o.id) },
+        { texto: 'Rechazar', sub: tentado(g, o) ? 'Se bajonea (−12 de moral)' : undefined, tono: 'no', hacer: () => rejectOffer(g, o.id) },
         { texto: 'Pensarlo (Mercado > Ofertas)', tono: 'neutro', hacer: () => ((o.vista = true), '') },
       ],
     });
   }
   // Contratos que se terminan.
   for (const p of contratosPorVencer(g)) {
-    const pide = renewalDemand(p, g);
+    const x = propuestaRenovar(g, p);
+    const puede = puedeRenovar(g, p);
+    const pide = textoBen(yo, p, x.ben);
     const anios = p.edad >= 32 ? [1] : [2, 1];
     out.push({
       key: `contrato-${p.id}-${g.temporada}`,
-      banda: 'Se termina un contrato',
+      banda: 'Se termina su compromiso',
       color: '#ee8a12',
       icono: '📄',
       titulo: `${p.nombre} ${p.apellido}`,
@@ -224,12 +315,17 @@ function eventos(g: GameState): Evento[] {
         <>
           {posText(p)}, {p.edad} años, {overall(p)} de media. Le queda <b>la última temporada</b>: si no le renovás, se va libre cuando termine el torneo.
           <br />
-          Para seguir pide <b>{porAnio(pide)}</b>
-          {pide > p.sueldo ? ` (hoy cobra ${porAnio(p.sueldo)})` : ''}.
+          {puede ? (
+            <>
+              Para seguir pide: {pide.length > 0 && <><b>{pide.join(' · ')}</b> y </>}un viático de <b>{porAnio(viaticoDe(g, p, x.viatico))}</b>.
+            </>
+          ) : (
+            <>Con lo que hoy puede ofrecer tu club, no quiere seguir. Si le sube la moral puede cambiar de idea: miralo en su ficha.</>
+          )}
         </>
       ),
       opciones: [
-        ...anios.map((n) => ({
+        ...(puede ? anios : []).map((n) => ({
           texto: `Renovar ${n} ${n === 1 ? 'temporada' : 'temporadas'}`,
           tono: (n === anios[0] ? 'si' : 'neutro') as Opcion['tono'],
           hacer: () => renew(g, p.id, n),
@@ -242,13 +338,26 @@ function eventos(g: GameState): Evento[] {
     const d = describirEvento(g, g.vestuario);
     out.push({
       key: `vest-${g.vestuario.id}`,
-      banda: 'Vestuario',
+      banda: g.vestuario.tipo === 'periodista' ? 'Salió en el diario' : 'Vestuario',
       color: '#7b3fb5',
-      icono: '🗣',
+      icono: g.vestuario.tipo === 'periodista' ? '📰' : '🗣',
       titulo: d.titulo,
       club: yo,
       texto: d.texto,
       opciones: d.opciones.map((op, i) => ({ texto: op.texto, sub: op.efecto, hacer: () => resolverEvento(g, i) })),
+    });
+  }
+  if (g.vida?.evento) {
+    const d = describirVida(g, g.vida.evento);
+    out.push({
+      key: g.vida.evento.id,
+      banda: d.banda,
+      color: '#0f7c8c',
+      icono: d.icono,
+      titulo: d.titulo,
+      club: yo,
+      texto: d.texto,
+      opciones: d.opciones.map((op, i) => ({ texto: op.texto, sub: op.efecto, tono: i === 0 ? 'si' : undefined, hacer: () => resolverVida(g, i) })),
     });
   }
   const fp = conferenciaPendiente(g);
@@ -261,7 +370,7 @@ function eventos(g: GameState): Evento[] {
       icono: '🎤',
       titulo: `Antes de jugar con ${rival.nombre}`,
       club: rival,
-      texto: '"¿Qué le dice a la gente?"',
+      texto: `${ELIGE_FIGURA}, el periodista de ${DIARIO_NOMBRE}, te pregunta: "¿Qué le dice a la gente?"`,
       opciones: RESPUESTAS_PRENSA.map((r, i) => ({ texto: `"${r.texto}"`, sub: r.efecto, hacer: () => responderPrensa(g, i) })),
     });
   }

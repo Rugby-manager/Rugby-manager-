@@ -40,7 +40,7 @@ export function Jersey({ colors, color3, patron, number, size = 40, title }: { c
   );
 }
 
-/** Los sueldos se guardan por fecha, pero se muestran por año (18 fechas). */
+/** Los sueldos se guardan por fecha, pero se muestran por año (18 cuotas, ver FECHAS_TEMPORADA). */
 export const ANIO = 18;
 export const porAnio = (porFecha: number) => `${formatMoney(porFecha * ANIO)} por año`;
 

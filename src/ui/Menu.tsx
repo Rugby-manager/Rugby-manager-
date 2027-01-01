@@ -27,7 +27,7 @@ export function MenuSheet({ onClose, onExit }: { onClose: () => void; onExit: ()
   const { g, saveNow, toast } = useGame();
   const [backupText, setBackupText] = useState<string | null>(null);
   const club = g.clubs[g.userClubId];
-  const filename = `rugby-manager-${club.corto.toLowerCase()}-${g.temporada}-fecha${Math.min(g.round, 20)}.json`;
+  const filename = `rugby-manager-${club.corto.toLowerCase()}-${g.temporada}-fecha${Math.min(g.round, (g.fechas ?? 18) + 2)}.json`;
 
   const exportBackup = async () => {
     const data = makeBackup(g);

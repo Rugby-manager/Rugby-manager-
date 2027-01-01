@@ -33,9 +33,9 @@ const GIRAS: { destino: string; rivales: string[] }[] = [
 ];
 /** Lo que te pagan por ir y por cada victoria, según tu categoría. */
 export const PAGO_GIRA: Record<string, { cachet: number; victoria: number }> = {
-  A: { cachet: 6_000_000, victoria: 1_500_000 },
-  B: { cachet: 4_000_000, victoria: 1_000_000 },
-  C: { cachet: 3_000_000, victoria: 800_000 },
+  A: { cachet: 2_500_000, victoria: 600_000 },
+  B: { cachet: 1_600_000, victoria: 400_000 },
+  C: { cachet: 1_200_000, victoria: 300_000 },
 };
 
 /** Adónde va la gira de esta temporada. */

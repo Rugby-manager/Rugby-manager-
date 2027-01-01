@@ -1,13 +1,15 @@
 import { APP_VERSION } from '../version';
+import logo from './logo.svg?inline';
 import { useEffect, useMemo, useState } from 'react';
-import { CLUB_SEEDS as SEEDS_AB, CLUB_SEEDS_C } from '../engine/names';
-const CLUB_SEEDS = [...SEEDS_AB, ...CLUB_SEEDS_C];
+import { CLUB_SEEDS as SEEDS_AB, CLUB_SEEDS_C, CLUB_SEEDS_URBA } from '../engine/names';
+const CLUB_SEEDS = [...SEEDS_AB, ...CLUB_SEEDS_C, ...CLUB_SEEDS_URBA];
 import { createGame, DIV_NAME } from '../engine/game';
 import { firstOffers } from '../engine/career';
-import type { GameState } from '../engine/types';
+import type { DivId, GameState } from '../engine/types';
 import { AYUDAS, type AyudaInicial } from '../engine/ayuda';
 import { deleteGame, listSaves, loadGame, newSaveId, parseBackup, saveGame, storageOk, type SaveMeta } from '../store/saves';
-import { CloudBadge, Jersey } from './common';
+import { teamAverage } from '../engine/players';
+import { CloudBadge, Jersey, Ovr } from './common';
 
 export function StartScreen({ onOpen }: { onOpen: (g: GameState, id: string) => void }) {
   const [saves, setSaves] = useState<SaveMeta[] | null>(null);
@@ -25,8 +27,8 @@ export function StartScreen({ onOpen }: { onOpen: (g: GameState, id: string) => 
         <StadiumArt />
         <div className="hero-inner">
           <span className="hero-tag">TEMPORADA 2027</span>
-          <h1>
-            Rugby <em>Manager</em>
+          <h1 className="hero-logo">
+            <img src={logo} alt="Rugby Manager LS" width={640} height={300} />
           </h1>
           <p>Armá el plantel, elegí el XV y llevá a tu club a lo más alto del rugby.</p>
         </div>
@@ -64,8 +66,8 @@ export function StartScreen({ onOpen }: { onOpen: (g: GameState, id: string) => 
                       <div className="sc-main">
                         <b>{s.clubNombre}</b>
                         <div className="sc-chips">
-                          {div && div !== 'X' && <span className={`sc-div d${div}`}>Primera {div}</span>}
-                          <span className="sc-chip">T{s.temporada} · Fecha {Math.min(s.round, 20)}</span>
+                          {div && div !== 'X' && <span className={`sc-div d${div}`}>{DIV_NAME[div as DivId]}</span>}
+                          <span className="sc-chip">T{s.temporada} · Fecha {s.round}</span>
                           {s.modo === 'carrera' && <span className="sc-chip">Carrera</span>}
                         </div>
                         <small>
@@ -118,7 +120,7 @@ export function StartScreen({ onOpen }: { onOpen: (g: GameState, id: string) => 
                 <li>
                   <b>1</b>
                   <span>
-                    <strong>Elegí tu club</strong> de Primera A, B o C, o arrancá de abajo en modo carrera.
+                    <strong>Elegí tu club</strong> del Top 14, la Primera B o la C, o arrancá de abajo en modo carrera.
                   </span>
                 </li>
                 <li>
@@ -136,7 +138,7 @@ export function StartScreen({ onOpen }: { onOpen: (g: GameState, id: string) => 
               </ol>
             </section>
             <footer className="start-foot">
-              <span>RUGBY MANAGER</span> · versión {APP_VERSION}
+              <span>RUGBY MANAGER LS</span> · versión {APP_VERSION}
             </footer>
           </>
         )}
@@ -157,7 +159,20 @@ function NewGame({ onCancel, onOpen }: { onCancel: () => void; onOpen: (g: GameS
   const [seed] = useState(() => Math.floor(Math.random() * 2 ** 31));
   const preview = useMemo(() => createGame({ seed, modo: 'carrera' }), [seed]);
   const offers = useMemo(() => firstOffers(preview).map((id) => Number(id.slice(1))), [preview]);
-  const choices = modo === 'carrera' ? offers : CLUB_SEEDS.map((_, i) => i);
+  // Los planteles salen de la misma semilla que la partida, así que el puntaje es el que va a tener el club.
+  const medias = useMemo(() => CLUB_SEEDS.map((_, i) => Math.round(teamAverage(preview.clubs[`c${i}`], preview.players))), [preview]);
+  const porMedia = (ids: number[]) => [...ids].sort((a, b) => medias[b] - medias[a]);
+  const boton = (i: number) => {
+    const c = CLUB_SEEDS[i];
+    return (
+      <button key={c.corto} aria-pressed={club === i} onClick={() => setClub(i)}>
+        <Jersey colors={c.colores} color3={c.color3} patron={c.patron} size={44} />
+        <Ovr v={medias[i]} />
+        <b>{c.nombre}</b>
+        <span className="small muted">{c.ciudad}</span>
+      </button>
+    );
+  };
 
   return (
     <section className="stack">
@@ -172,41 +187,24 @@ function NewGame({ onCancel, onOpen }: { onCancel: () => void; onOpen: (g: GameS
         </button>
         <button aria-pressed={modo === 'libre'} onClick={() => { setModo('libre'); setClub(null); }}>
           <b>Elegí tu club</b>
-          <span>Dirigís al club que quieras, de Primera A, B o C. No te echan nunca.</span>
+          <span>Dirigís al club que quieras, del Top 14, la Primera B o la C. No te echan nunca, y otros clubes te pueden querer como entrenador.</span>
         </button>
       </div>
       {modo === 'carrera' ? (
         <div className="card stack">
           <h3>Te ofrecen trabajo</h3>
-          <p className="small muted">Nadie te conoce todavía. Estos tres clubes de Primera C te quieren como entrenador.</p>
+          <p className="small muted">Nadie te conoce todavía. Estos tres clubes de Primera C te quieren como entrenador. El número es el puntaje de su mejor XV.</p>
           <div className="clubpick">
-            {choices.map((i) => {
-              const c = CLUB_SEEDS[i];
-              return (
-                <button key={c.corto} aria-pressed={club === i} onClick={() => setClub(i)}>
-                  <Jersey colors={c.colores} color3={c.color3} patron={c.patron} size={44} />
-                  <b>{c.nombre}</b>
-                  <span className="small muted">{c.ciudad}</span>
-                </button>
-              );
-            })}
+            {porMedia(offers).map(boton)}
           </div>
         </div>
       ) : (
         (['A', 'B', 'C'] as const).map((d) => (
           <div className="card stack" key={d}>
             <h3>{DIV_NAME[d]}</h3>
-            <p className="small muted">{d === 'A' ? 'Los clubes más fuertes. Pelean el título.' : d === 'B' ? 'Clubes medianos. El objetivo es ascender a la A.' : 'Los más chicos, de pueblo. Para arrancar de abajo.'}</p>
+            <p className="small muted">{d === 'A' ? 'Los clubes y jugadores de la URBA. Pelean el título.' : d === 'B' ? 'Clubes medianos. El objetivo es ascender al Top 14.' : 'Los más chicos, de pueblo. Para arrancar de abajo.'} El número es el puntaje de su mejor XV.</p>
             <div className="clubpick">
-              {CLUB_SEEDS.map((c, i) =>
-                c.division !== d ? null : (
-                  <button key={c.corto} aria-pressed={club === i} onClick={() => setClub(i)}>
-                    <Jersey colors={c.colores} color3={c.color3} patron={c.patron} size={44} />
-                    <b>{c.nombre}</b>
-                    <span className="small muted">{c.ciudad}</span>
-                  </button>
-                ),
-              )}
+              {porMedia(CLUB_SEEDS.map((_, i) => i).filter((i) => CLUB_SEEDS[i].division === d)).map(boton)}
             </div>
           </div>
         ))

@@ -18,6 +18,11 @@ export type Attrs = Record<AttrKey, number>;
 /** 'X' = club extranjero (solo juega la Copa Cruz del Sur). */
 export type DivId = 'A' | 'B' | 'C' | 'X';
 
+/** Lo que el club le da a un jugador además (o en vez) de plata. */
+export type BenKey = 'trabajo' | 'depto' | 'facultad' | 'marca';
+/** Nivel de cada cosa: 1 a 3 (0 o nada = no se lo da). */
+export type Beneficios = Partial<Record<BenKey, number>>;
+
 export interface PlayerStats {
   partidos: number;
   tries: number;
@@ -50,10 +55,28 @@ export interface Player {
   entreno: PlanEntreno | null;
   /** La súper estrella de la ayuda inicial (se marca con ⭐). */
   estrella?: boolean;
+  /** La joya de la M19: el pibe que cada tanto sale mucho mejor que el resto (se marca con 💎). */
+  joya?: boolean;
   /** Jugador con nombre fijo puesto por Luca (nombre y apellido). */
   amigo?: string;
-  /** Sueldo por fecha. */
+  /** Es de los Pumas 7: se va cuando hay circuito de seven. */
+  pumas7?: boolean;
+  /** Volvió de jugar afuera con los Pumas a su club de origen. */
+  puma?: boolean;
+  /** Está de viaje con los Pumas 7: en qué etapa (no puede jugar en el club). */
+  en7?: string;
+  /** Avisó que no está (casamiento, viaje, un final…): por qué y cuántas fechas de fin de semana falta. */
+  ausente?: { motivo: string; fechas: number };
+  /** En la próxima fecha recién puede entrar en el segundo tiempo: rinde un final o durmió la mona. */
+  llegaTarde?: 'final' | 'resaca';
+  /** Finales que aprobó con vos y en qué temporada se recibió. */
+  estudio?: { finales: number; recibido?: number };
+  /** Ya se casó (no se casa dos veces). */
+  casado?: boolean;
+  /** Viático por fecha. */
   sueldo: number;
+  /** Trabajo, depto, facultad o marca que le consiguió tu club. */
+  beneficios?: Beneficios;
   /** Partidos con la Selección. */
   caps?: number;
   /** Está en la lista de transferibles de su club. */
@@ -71,6 +94,8 @@ export interface Player {
   conClub?: { clubId: string; partidos: number; tries: number; temporadas: number };
   /** Fecha de la última charla individual con el DT. */
   ultimaCharla?: number;
+  /** Cuántas veces le perdonaste hablar de más con el periodista. */
+  perdones?: number;
   /** Temporada en que ya decidiste dejarlo ir (no te vuelve a avisar del contrato). */
   avisoContrato?: number;
   /** Volvió apurado de una lesión: puede recaer en los próximos partidos. */
@@ -83,8 +108,12 @@ export interface Player {
   personalidad?: import('./personalidad').Personalidad | '';
 }
 
-export type InstKey = 'tribunas' | 'gimnasio' | 'campo' | 'quincho';
-export type Instalaciones = Record<InstKey, number>;
+export type InstBase = 'tribunas' | 'gimnasio' | 'campo' | 'quincho';
+/** Ampliaciones para poder ofrecerles más cosas a los jugadores (una por cada beneficio). */
+export type InstContacto = 'bolsa' | 'casa' | 'convenio' | 'marcas';
+export type InstKey = InstBase | InstContacto;
+/** Las partidas viejas no tienen las de contactos: leer siempre con nivelInst(). */
+export type Instalaciones = Record<InstBase, number> & Partial<Record<InstContacto, number>>;
 export type StaffKey = 'nutricionista' | 'kinesiologo' | 'medico' | 'ayudante' | 'ojeador' | 'juveniles';
 export type Staff = Record<StaffKey, number>;
 
@@ -144,7 +173,9 @@ export interface Club {
   /** Gasto fijo por fecha que ya está pagado para esta temporada (sueldos, empleados, mantenimiento). */
   pagadoFecha?: number;
   /** Cuentas de la temporada, cobradas y pagadas de una al arrancar. */
-  cuentaAnual?: { temporada: number; fechas: number; socios: number; tv: number; sueldos: number; empleados: number; mant: number };
+  cuentaAnual?: { temporada: number; fechas: number; socios: number; tv: number; sueldos: number; empleados: number; mant: number; banco?: number; plantel?: number; beneficios?: number; porFecha?: { sueldos: number; empleados: number; mant: number; plantel: number; beneficios: number } };
+  /** Préstamo del banco: lo que pidió, en cuántas temporadas lo devuelve y las cuotas que faltan. */
+  credito?: { monto: number; plazo: number; cuota: number; quedan: number; desde: number };
   colores: [string, string];
   /** Tercer color (los aros alternan el segundo y este). */
   color3?: string;
@@ -156,6 +187,8 @@ export interface Club {
   xv: (string | null)[];
   /** Banco elegido por el DT (8 lugares: 16 a 23). null = lo completa el ayudante. Sin esto, lo arma solo. */
   banco?: (string | null)[];
+  /** Castigado por hablar con el periodista: no puede ser titular en el próximo partido (y quién ocupa su lugar). */
+  alBanco?: { id: string; slot: number; reemplazo: string | null };
   tactica: Tactics;
   presupuesto: number;
   entrenamiento: Training;
@@ -330,7 +363,7 @@ export interface SeasonRecord {
   campeonIntl?: string;
   subcampeonA: string;
   campeonB: string;
-  /** Movimientos entre Primera A y B. */
+  /** Movimientos entre el Top 14 y la Primera B. */
   asciende: string[];
   desciende: string[];
   campeonC?: string;
@@ -348,9 +381,12 @@ export interface SeasonRecord {
 
 export interface VestuarioEvento {
   id: string;
-  tipo: 'minutos' | 'irse' | 'pelea' | 'aumento';
+  tipo: 'minutos' | 'irse' | 'pelea' | 'aumento' | 'periodista';
   players: string[];
   round: number;
+  /** Nota del periodista: qué contó y antes de qué partido. */
+  tema?: number;
+  contra?: string;
 }
 
 export interface Edicion {
@@ -373,7 +409,9 @@ export interface GameState {
   version: number;
   rng: number;
   temporada: number;
-  round: number; // próxima fecha a jugar (1..20)
+  round: number; // próxima fecha a jugar (fechas de la liga + 2 de playoffs)
+  /** Fechas de la liga: 26 desde que la Primera es el Top 14 de la URBA; las temporadas viejas tienen 18. */
+  fechas?: number;
   phase: Phase;
   userClubId: string;
   manager: string;
@@ -386,6 +424,10 @@ export interface GameState {
   diario?: Edicion[];
   /** Algo que pasó en el vestuario y espera tu respuesta. */
   vestuario?: VestuarioEvento | null;
+  /** Cuándo salió la última nota del periodista. */
+  ultimaNota?: { temporada: number; round: number };
+  /** Casamientos, viajes, finales y recibidas del plantel. */
+  vida?: import('./vida').Vida;
   /** Minutos que le prometiste a alguien (tiene que jugar antes de la fecha "hasta"). */
   promesas?: { playerId: string; hasta: number; partidos: number }[];
   /** Conferencia de prensa antes de un partido grande. */
@@ -414,6 +456,8 @@ export interface GameState {
   seleccion?: Convocatoria;
   /** Tu trabajo como DT de una selección, las ventanas y los Mundiales. */
   nacional?: import('./seleccion').Nacional;
+  /** Los Pumas que juegan afuera y los que vuelven a su club. */
+  pumas?: import('./pumas').PumasEstado;
   /** Ofertas de otros clubes por tus jugadores. */
   ofertas?: Oferta[];
   /** Si hay pretemporada con amistosos al empezar cada temporada. */
@@ -466,6 +510,8 @@ export interface Oferta {
   max: number;
   /** Fecha en que llegó. */
   fecha: number;
+  /** Lo que le ofrecen al jugador para que se vaya con ellos. */
+  ofrece?: Beneficios;
   /** Ya le pediste más una vez. */
   contra: boolean;
   /** Club de afuera (Europa): no está en la liga. */

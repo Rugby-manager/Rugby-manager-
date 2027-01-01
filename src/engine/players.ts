@@ -155,9 +155,17 @@ export function posText(p: Pick<Player, 'pos' | 'pos2'>): string {
   return p.pos2?.length ? `${POS_LABEL[p.pos]} (también ${p.pos2.map((x) => POS_LABEL[x].toLowerCase()).join(' y ')})` : POS_LABEL[p.pos];
 }
 
-/** Cuánto de su nivel rinde hoy (1 = todo): baja con el cansancio y la moral baja, nunca sube de su nivel. */
-export function condition(p: Player): number {
-  return (0.8 + 0.2 * (p.energia / 100)) * (0.94 + 0.06 * (p.moral / 100));
+/** Con esta energía o más está fresco y rinde todo lo que vale. */
+export const ENERGIA_FRESCO = 90;
+/** Con esta moral o más ("Normal") rinde todo lo que vale. */
+export const MORAL_BIEN = 50;
+const porEnergia = (e: number) => 0.8 + 0.2 * Math.min(1, e / ENERGIA_FRESCO);
+const porMoral = (m: number) => 0.92 + 0.08 * Math.min(1, m / MORAL_BIEN);
+
+/** Cuánto de su nivel rinde (1 = todo): baja con el cansancio y la moral baja, nunca sube de su nivel.
+ *  Es la misma cuenta en la pantalla del XV y en el partido (ahí con la energía del momento). */
+export function condition(p: Player, energia = p.energia): number {
+  return porEnergia(energia) * porMoral(p.moral);
 }
 
 /** Rendimiento real del jugador en una camiseta (ya con energía, moral y puesto). */
@@ -166,20 +174,48 @@ export function slotRating(p: Player, shirtIdx: number): number {
   return ratingAs(p.attrs, slot) * familiarity(p, slot) * condition(p);
 }
 
+/** Por qué rinde distinto de su media en una camiseta: cuántos puntos mueve cada cosa (suman justo la diferencia). */
+export function desglose(p: Player, shirtIdx: number) {
+  const slot = SHIRT_POS[shirtIdx];
+  const enPuesto = ratingAs(p.attrs, slot) * familiarity(p, slot);
+  const conEnergia = enPuesto * porEnergia(p.energia);
+  const media = overall(p);
+  const hoy = Math.round(slotRating(p, shirtIdx));
+  return {
+    media,
+    hoy,
+    puesto: Math.round(enPuesto) - media,
+    cansancio: Math.round(conEnergia) - Math.round(enPuesto),
+    moral: hoy - Math.round(conEnergia),
+  };
+}
+
+/** Las bajas en palabras: "−3 por cansancio, −1 por moral baja". Vacío si rinde lo que vale. */
+export function motivosTexto(p: Player, shirtIdx: number): string {
+  const d = desglose(p, shirtIdx);
+  const n = (x: number) => (x > 0 ? `+${x}` : `−${-x}`);
+  return [
+    d.puesto && `${n(d.puesto)} por jugar de ${POS_LABEL[SHIRT_POS[shirtIdx]].toLowerCase()}`,
+    d.cansancio && `${n(d.cansancio)} por cansancio`,
+    d.moral && `${n(d.moral)} por moral baja`,
+  ].filter(Boolean).join(', ');
+}
+
 /** Valor en el mercado. Una media 70 vale unos $400 mil; una 80, cerca de $1 millón. */
 export function marketValue(p: Player): number {
   const o = overall(p);
   const ageF = p.edad <= 23 ? 1.25 : p.edad <= 29 ? 1 : p.edad <= 32 ? 0.7 : 0.4;
   const potF = 1 + Math.max(0, p.potencial - o) / 60;
-  return Math.max(1_000_000, Math.round((Math.pow(Math.max(o - 40, 1), 2.4) * 11_200 * ageF * potF) / 100_000) * 100_000);
+  // Rugby amateur (Luca): los pases valen la cuarta parte que antes.
+  return Math.max(300_000, Math.round((Math.pow(Math.max(o - 40, 1), 2.4) * 2_800 * ageF * potF) / 100_000) * 100_000);
 }
 
-/** Sueldo por fecha que pide un jugador (según lo que vale y la edad). */
+/** Viático normal por fecha de un jugador (según su nivel y la edad): la cuarta parte de los sueldos de antes. */
 export function wageFor(p: Player): number {
   const o = ratingAs(p.attrs, p.pos);
   // Los veteranos cobran por lo que fueron; los pibes, menos.
   const ageF = p.edad <= 21 ? 0.6 : p.edad <= 24 ? 0.85 : p.edad >= 31 ? 1.1 : 1;
-  return Math.max(25_000, Math.round((Math.pow(Math.max(o - 40, 1), 2.2) * 165 * ageF) / 1000) * 1000);
+  return Math.max(6_000, Math.round((Math.pow(Math.max(o - 40, 1), 2.2) * 41 * ageF) / 1000) * 1000);
 }
 
 export function randomName(rng: Rng): { nombre: string; apellido: string } {
@@ -289,9 +325,6 @@ export const SQUAD_TEMPLATE: Record<Pos, number> = {
   PIL: 5, HOO: 3, SEG: 4, TER: 5, MSC: 3, APE: 2, CEN: 3, WIN: 3, FUL: 2,
 };
 
-/** Lo mínimo por puesto que te tiene que quedar al vender o ceder (Luca: con 2 alcanza). */
-export const MIN_VENTA = 2;
-
 export const MIN_BY_POS: Record<Pos, number> = {
   PIL: 4, HOO: 2, SEG: 3, TER: 4, MSC: 2, APE: 2, CEN: 3, WIN: 3, FUL: 2,
 };
@@ -299,15 +332,22 @@ export const MIN_BY_POS: Record<Pos, number> = {
 const PICK_ORDER = [8, 9, 1, 14, 0, 2, 3, 4, 7, 5, 6, 11, 12, 10, 13];
 
 export function isAvailable(p: Player | undefined): p is Player {
-  return !!p && p.lesion === 0;
+  return !!p && p.lesion === 0 && !p.en7 && !p.ausente;
+}
+
+/** Puede arrancar en el XV (el que rinde un final llega recién para el segundo tiempo). */
+export function puedeSerTitular(p: Player | undefined): p is Player {
+  return isAvailable(p) && !p.llegaTarde;
 }
 
 /** Arma el mejor XV disponible (rápido y "suficientemente bueno"). */
-export function bestXV(club: Club, players: Record<string, Player>, fixed: (string | null)[] = []): (string | null)[] {
+export function bestXV(club: Club, players: Record<string, Player>, fixed: (string | null)[] = [], disponible: (p: Player | undefined) => p is Player = puedeSerTitular): (string | null)[] {
+  // El castigado no puede ser titular (para medir el nivel del club, que usa otro criterio, no cuenta).
+  const puede = (p: Player | undefined): p is Player => disponible(p) && !(disponible === puedeSerTitular && club.alBanco?.id === p.id);
   const xv: (string | null)[] = Array(15).fill(null);
   const used = new Set<string>();
   fixed.forEach((id, i) => {
-    if (id && isAvailable(players[id]) && !used.has(id)) {
+    if (id && puede(players[id]) && !used.has(id)) {
       xv[i] = id;
       used.add(id);
     }
@@ -319,7 +359,7 @@ export function bestXV(club: Club, players: Record<string, Player>, fixed: (stri
     for (const id of club.plantel) {
       if (used.has(id)) continue;
       const p = players[id];
-      if (!isAvailable(p)) continue;
+      if (!puede(p)) continue;
       // Preferimos jugadores del puesto aunque otro rinda un poquito más.
       const r = slotRating(p, i) + (p.pos === SHIRT_POS[i] ? 3 : p.pos2?.includes(SHIRT_POS[i]) ? 1.5 : 0);
       if (r > bestR) {
@@ -335,14 +375,15 @@ export function bestXV(club: Club, players: Record<string, Player>, fixed: (stri
 
 /** Devuelve el XV listo para jugar: reemplaza lesionados o huecos. */
 export function readyXV(club: Club, players: Record<string, Player>): { xv: (string | null)[]; cambios: number } {
-  const keep = club.xv.map((id) => (id && isAvailable(players[id]) ? id : null));
+  const keep = club.xv.map((id) => (id && puedeSerTitular(players[id]) && club.alBanco?.id !== id ? id : null));
   const cambios = keep.filter((x) => x === null).length;
   const filled = cambios ? bestXV(club, players, keep) : keep;
   return { xv: filled, cambios };
 }
 
 export function teamAverage(club: Club, players: Record<string, Player>): number {
-  const xv = bestXV(club, players);
+  // El nivel del club no cambia porque los Pumas 7 estén unos días de viaje.
+  const xv = bestXV(club, players, [], (p): p is Player => !!p && p.lesion === 0);
   const vals = xv.filter(Boolean).map((id) => overall(players[id!]));
   return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : 0;
 }
@@ -360,7 +401,8 @@ export interface LugarBanco {
 /** El banco que va a jugar: respeta lo que eligió el DT (club.banco) y el ayudante
  *  completa los lugares vacíos o los de quienes no pueden jugar (lesionados, se fueron, están en el XV). */
 export function bancoEfectivo(club: Club, players: Record<string, Player>, xv: (string | null)[]): LugarBanco[] {
-  const used = new Set(xv.filter(Boolean) as string[]);
+  // El que llega tarde no arranca: aunque siga anotado en tu XV, hoy va al banco.
+  const used = new Set(xv.filter((id): id is string => !!id && !players[id]?.llegaTarde));
   const out: LugarBanco[] = BENCH_SHIRT.map(() => ({ id: null, auto: true }));
   (club.banco ?? []).slice(0, BENCH_SHIRT.length).forEach((id, k) => {
     if (id && !used.has(id) && club.plantel.includes(id) && isAvailable(players[id])) {
@@ -368,6 +410,17 @@ export function bancoEfectivo(club: Club, players: Record<string, Player>, xv: (
       used.add(id);
     }
   });
+  // El que llega para el segundo tiempo tiene su lugar en el banco, aunque no lo hayas puesto.
+  for (const id of club.plantel) {
+    const p = players[id];
+    if (!p?.llegaTarde || !isAvailable(p) || used.has(id)) continue;
+    const libre = (i: number, k: number) => !players[out[k].id ?? '']?.llegaTarde && (p.pos === SHIRT_POS[i] || p.pos2?.includes(SHIRT_POS[i]));
+    let k = BENCH_SHIRT.findIndex(libre);
+    if (k < 0) k = BENCH_SHIRT.length - 1;
+    if (out[k].id) used.delete(out[k].id!);
+    out[k] = { id, auto: true };
+    used.add(id);
+  }
   BENCH_SHIRT.forEach((i, k) => {
     if (out[k].id) return;
     let best: string | null = null;

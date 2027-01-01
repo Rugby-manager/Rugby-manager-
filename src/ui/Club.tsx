@@ -1,22 +1,25 @@
 import { useState } from 'react';
 import { useGame } from './App';
 import {
-  INST, INST_ORDER, STAFF, STAFF_ORDER, asistencia, build, canBuild, candidatosStaff, capacidad, contratarStaff, cuotaSocio,
-  costoDiv, despedirStaff, fechasRestantes, staffSueldo, gastosFecha, nombreStaff, precioReferencia, signSponsor, staffEstrellas,
+  INST, INST_CONTACTOS, INST_ESTADIO, nivelInst, STAFF, STAFF_ORDER, asistencia, build, canBuild, candidatosStaff, capacidad, contratarStaff, cuotaSocio,
+  costoDiv, despedirStaff, fechasRestantes, fechasPorJugar, staffSueldo, gastosFecha, nombreStaff, precioReferencia, signSponsor, staffEstrellas,
 } from '../engine/club';
 import { userFixture } from '../engine/game';
 import { ANIO, formatMoney, porAnio } from './common';
-import { IcoCaja, IcoContrato, IcoEntrada, IcoEstadio, IcoPelota, IcoSilbato } from './icons';
+import { IcoBanco, IcoCaja, IcoContrato, IcoEntrada, IcoEstadio, IcoPelota, IcoSilbato } from './icons';
 import { Juveniles } from './Cantera';
+import { Banco } from './Banco';
 import { Sheet, Stars } from './common';
-import type { Club, StaffKey } from '../engine/types';
+import { cupos, usados } from '../engine/propuesta';
+import type { Club, InstKey, StaffKey } from '../engine/types';
 import { estadoHinchada, humor } from '../engine/hinchada';
 
-type Sec = 'caja' | 'entradas' | 'estadio' | 'empleados' | 'sponsor' | 'juveniles';
+type Sec = 'caja' | 'banco' | 'entradas' | 'estadio' | 'empleados' | 'sponsor' | 'juveniles';
 const SECS: { v: Sec; l: string; i: JSX.Element }[] = [
   { v: 'caja', l: 'Caja', i: <IcoCaja size={28} /> },
+  { v: 'banco', l: 'Banco', i: <IcoBanco size={28} /> },
   { v: 'entradas', l: 'Entradas', i: <IcoEntrada size={28} /> },
-  { v: 'estadio', l: 'Estadio', i: <IcoEstadio size={28} /> },
+  { v: 'estadio', l: 'Ampliación', i: <IcoEstadio size={28} /> },
   { v: 'empleados', l: 'Empleados', i: <IcoSilbato size={28} /> },
   { v: 'sponsor', l: 'Sponsor', i: <IcoContrato size={28} /> },
   { v: 'juveniles', l: 'Juveniles', i: <IcoPelota size={28} /> },
@@ -39,8 +42,9 @@ export function ClubScreen() {
         ))}
       </div>
       {sec === 'caja' && <Caja />}
+      {sec === 'banco' && <Banco />}
       {sec === 'entradas' && <Entradas />}
-      {sec === 'estadio' && <Estadio />}
+      {sec === 'estadio' && <Ampliacion />}
       {sec === 'empleados' && <Empleados />}
       {sec === 'sponsor' && <Sponsor />}
       {sec === 'juveniles' && <Juveniles />}
@@ -74,26 +78,32 @@ function Caja() {
         </div>
         {c.presupuesto >= 0 ? (
           <div className="small" style={{ margin: 0 }}>
-            ✅ Los sueldos y gastos de toda la temporada <b>ya están pagados</b>. Esta plata es tuya: para fichajes, obras o empleados. No te van a descontar nada por fecha.
+            ✅ Los viáticos y gastos de toda la temporada <b>ya están pagados</b>. Esta plata es tuya: para fichajes, obras o empleados. No te van a descontar nada por fecha.
           </div>
         ) : (
-          <div className="notice">La caja está en rojo. No podés fichar, y la comisión directiva pierde confianza cada fecha. Vendé jugadores o bajá empleados.</div>
+          <div className="notice">La caja está en rojo. No podés fichar, y la comisión directiva pierde confianza cada fecha. Vendé jugadores, bajá empleados o pedí un préstamo en Banco.</div>
         )}
         {ca && (
           <>
             <h3>Presupuesto de la temporada {ca.temporada}</h3>
-            <p className="small muted" style={{ margin: 0 }}>Se cobró y se pagó todo junto al arrancar ({ca.fechas} fechas).</p>
+            <p className="small muted" style={{ margin: 0 }}>Se cobró y se pagó todo junto al arrancar.</p>
             <table className="money">
               <tbody>
                 <tr><td>Cuotas de los socios</td><td><Money v={ca.socios} sign /></td></tr>
                 <tr><td>Derechos de TV</td><td><Money v={ca.tv} sign /></td></tr>
-                <tr><td>Sueldos del plantel</td><td><Money v={-ca.sueldos} sign /></td></tr>
+                {ca.plantel ? <tr><td>Viajes, seguro médico, ropa y comida del plantel</td><td><Money v={-ca.plantel} sign /></td></tr> : null}
+                <tr><td>Viáticos del plantel</td><td><Money v={-ca.sueldos} sign /></td></tr>
+                {ca.beneficios ? <tr><td>Departamentos y becas</td><td><Money v={-ca.beneficios} sign /></td></tr> : null}
                 <tr><td>Sueldos de empleados</td><td><Money v={-ca.empleados} sign /></td></tr>
                 <tr><td>Mantenimiento{gas.cantera ? " y cantera M19" : ""}</td><td><Money v={-ca.mant} sign /></td></tr>
-                <tr className="tot"><td>Saldo del año</td><td><Money v={ca.socios + ca.tv - ca.sueldos - ca.empleados - ca.mant} sign /></td></tr>
+                {ca.banco ? <tr><td>Cuota del préstamo del banco</td><td><Money v={-ca.banco} sign /></td></tr> : null}
+                <tr className="tot"><td>Saldo del año</td><td><Money v={ca.socios + ca.tv - ca.sueldos - ca.empleados - ca.mant - (ca.plantel ?? 0) - (ca.beneficios ?? 0) - (ca.banco ?? 0)} sign /></td></tr>
               </tbody>
             </table>
           </>
+        )}
+        {c.credito && (
+          <div className="notice">Le debés al banco. Al empezar la temporada {g.temporada + 1} pagás una cuota de {formatMoney(c.credito.cuota)}: guardá esa plata.</div>
         )}
         <h3>Lo que todavía puede entrar</h3>
         <ul className="small" style={{ margin: 0, paddingLeft: 18 }}>
@@ -104,7 +114,7 @@ function Caja() {
         </ul>
         {quedan > 0 && (
           <p className="small muted" style={{ margin: 0 }}>
-            Si fichás ahora, pagás el pase más su sueldo de las {quedan} fechas que quedan, todo de una. Si vendés, te devuelven el sueldo de esas fechas. Hoy gastás {porAnio(gas.total)} en total.
+            Si fichás ahora, pagás el pase más el viático, el depto o la facultad de las {fechasPorJugar(g)} fechas que quedan, todo de una. Si se va, te devuelven lo de esas fechas. Hoy gastás {porAnio(gas.total)} en total.
           </p>
         )}
       </section>
@@ -117,7 +127,7 @@ function Caja() {
               <div className="grow">
                 <div className="name">{m.concepto}</div>
                 <div className="small muted">
-                  Temporada {m.temporada} · {m.round > 20 ? 'Pretemporada' : `Fecha ${m.round}`}
+                  Temporada {m.temporada} · {m.round > (g.fechas ?? 18) + 2 ? 'Pretemporada' : `Fecha ${m.round}`}
                 </div>
               </div>
               <Money v={m.monto} sign />
@@ -175,13 +185,14 @@ function Entradas() {
           <Stat l="Capacidad" v={`${est.capacidad.toLocaleString('es-AR')} lugares`} />
           <Stat l="Socios (gratis)" v={est.socios.toLocaleString('es-AR')} />
           <Stat l="Pagan entrada" v={est.publico.toLocaleString('es-AR')} />
-          <Stat l="Recaudación" v={formatMoney(est.recaudacion)} />
+          <Stat l="Queda para el club" v={formatMoney(est.recaudacion)} />
           <Stat l="Quincho" v={c.inst.quincho ? formatMoney(est.quincho) : 'No tenés'} />
         </div>
         <div className="fillbar" aria-label={`Estadio al ${Math.round((est.total / est.capacidad) * 100)}%`}>
           <span style={{ width: `${Math.min(100, (est.total / est.capacidad) * 100)}%` }} />
         </div>
-        {est.lleno && <div className="notice">¡Lleno! Podés subir el precio o ampliar las tribunas en Estadio.</div>}
+        {est.lleno && <div className="notice">¡Lleno! Podés subir el precio o ampliar las tribunas en Ampliación.</div>}
+        <p className="small muted" style={{ margin: 0 }}>La mitad de cada entrada paga la seguridad, la ambulancia y los árbitros del partido.</p>
         {c.ultimaAsistencia ? <p className="small muted" style={{ margin: 0 }}>En el último partido de local fueron {c.ultimaAsistencia.toLocaleString('es-AR')} personas.</p> : null}
       </section>
       <section className="card stack">
@@ -205,64 +216,75 @@ function Stat({ l, v }: { l: string; v: string }) {
   );
 }
 
-function Estadio() {
-  const { g, refresh, toast } = useGame();
+function Ampliacion() {
+  const { g } = useGame();
   const c = g.clubs[g.userClubId];
+  const libres = (k: 'trabajo' | 'marca') => `${Math.max(0, cupos(c, k) - usados(g, c, k))} de ${cupos(c, k)}`;
   return (
     <>
-      <section className="card stack">
-        <div className="bigmoney">
-          <span className="label">Capacidad del estadio</span>
-          <span className="lcdbig num">{capacidad(c).toLocaleString('es-AR')}</span>
-        </div>
-        <p className="small muted" style={{ margin: 0 }}>Caja: {formatMoney(c.presupuesto)}. Podés tener hasta dos obras a la vez.</p>
-      </section>
       <StadiumView c={c} />
-      {INST_ORDER.map((k) => {
-        const info = INST[k];
-        const lvl = c.inst[k];
-        const obra = c.obras.find((o) => o.tipo === k);
-        const chk = canBuild(g, k);
-        return (
-          <section key={k} className="card stack">
-            <div className="row">
-              <h3 style={{ flex: 1 }}>{info.nombre}</h3>
-              <span className="lvl" aria-label={`Nivel ${lvl} de ${info.max}`}>
-                {Array.from({ length: info.max }, (_, i) => (
-                  <i key={i} className={i < lvl ? 'on' : ''} />
-                ))}
-              </span>
-            </div>
-            <p className="small" style={{ margin: 0 }}>{info.efecto}</p>
-            <div className="small muted">Nivel {lvl} de {info.max}{lvl ? ` · Mantenimiento ${porAnio(Math.round(info.mant * lvl * costoDiv(c)))}` : ''}</div>
-            {obra ? (
-              <div>
-                <div className="small">En obra: nivel {lvl + 1}. Faltan {obra.fechas} {obra.fechas === 1 ? 'fecha' : 'fechas'}.</div>
-                <div className="fillbar"><span style={{ width: `${((obra.total - obra.fechas) / obra.total) * 100}%` }} /></div>
-              </div>
-            ) : lvl < info.max ? (
-              <button
-                className="btn primary block"
-                disabled={!chk.ok}
-                onClick={() => {
-                  try {
-                    toast(build(g, k));
-                    refresh();
-                  } catch (e) {
-                    toast((e as Error).message);
-                  }
-                }}
-              >
-                Mejorar a nivel {lvl + 1} · {formatMoney(chk.costo)} · {info.fechas} fechas
-              </button>
-            ) : (
-              <div className="small muted">Está al máximo.</div>
-            )}
-            {!obra && lvl < info.max && !chk.ok && <div className="small" style={{ color: 'var(--loss)' }}>{chk.reason}</div>}
-          </section>
-        );
-      })}
+      <section className="card stack">
+        <h3>Para fichar más</h3>
+        <div className="grid2">
+          <Stat l="Trabajos libres" v={libres('trabajo')} />
+          <Stat l="Marcas libres" v={libres('marca')} />
+        </div>
+        <p className="small muted" style={{ margin: 0 }}>Caja: {formatMoney(c.presupuesto)}. Ampliá el club para darles más cosas a los jugadores y poder sumar más.</p>
+      </section>
+      {INST_CONTACTOS.map((k) => <Mejora key={k} k={k} />)}
+      <section className="card stack">
+        <h3>Estadio y entrenamiento</h3>
+        <p className="small muted" style={{ margin: 0 }}>Entran {capacidad(c).toLocaleString('es-AR')} personas. Podés tener hasta dos obras a la vez.</p>
+      </section>
+      {INST_ESTADIO.map((k) => <Mejora key={k} k={k} />)}
     </>
+  );
+}
+
+function Mejora({ k }: { k: InstKey }) {
+  const { g, refresh, toast } = useGame();
+  const c = g.clubs[g.userClubId];
+  const info = INST[k];
+  const lvl = nivelInst(c, k);
+  const obra = c.obras.find((o) => o.tipo === k);
+  const chk = canBuild(g, k);
+  return (
+    <section className="card stack">
+      <div className="row">
+        <h3 style={{ flex: 1 }}>{info.nombre}</h3>
+        <span className="lvl" aria-label={`Nivel ${lvl} de ${info.max}`}>
+          {Array.from({ length: info.max }, (_, i) => (
+            <i key={i} className={i < lvl ? 'on' : ''} />
+          ))}
+        </span>
+      </div>
+      <p className="small" style={{ margin: 0 }}>{info.efecto}</p>
+      <div className="small muted">Nivel {lvl} de {info.max}{lvl ? ` · Mantenimiento ${porAnio(Math.round(info.mant * lvl * costoDiv(c)))}` : ''}</div>
+      {obra ? (
+        <div>
+          <div className="small">En obra: nivel {lvl + 1}. Faltan {obra.fechas} {obra.fechas === 1 ? 'fecha' : 'fechas'}.</div>
+          <div className="fillbar"><span style={{ width: `${((obra.total - obra.fechas) / obra.total) * 100}%` }} /></div>
+        </div>
+      ) : lvl < info.max ? (
+        <button
+          className="btn primary block"
+          disabled={!chk.ok}
+          onClick={() => {
+            try {
+              toast(build(g, k));
+              refresh();
+            } catch (e) {
+              toast((e as Error).message);
+            }
+          }}
+        >
+          Mejorar a nivel {lvl + 1} · {formatMoney(chk.costo)}{info.fechas ? ` · ${info.fechas} fechas` : ' · Al instante'}
+        </button>
+      ) : (
+        <div className="small muted">Está al máximo.</div>
+      )}
+      {!obra && lvl < info.max && !chk.ok && <div className="small" style={{ color: 'var(--loss)' }}>{chk.reason}</div>}
+    </section>
   );
 }
 
@@ -330,7 +352,7 @@ function Empleados() {
                     <br />
                     <span className="muted">
                       Pagás ahora: {formatMoney(cand.prima + cand.sueldo * fechasRestantes(g))}
-                      {fechasRestantes(g) > 0 ? ` (prima ${formatMoney(cand.prima)} + sueldo de ${fechasRestantes(g)} fechas)` : ''}
+                      {fechasRestantes(g) > 0 ? ` (prima ${formatMoney(cand.prima)} + sueldo de ${fechasPorJugar(g)} fechas)` : ''}
                     </span>
                   </div>
                 </div>
@@ -406,6 +428,8 @@ function StadiumView({ c }: { c: Club }) {
   const gym = c.inst.gimnasio;
   const campo = c.inst.campo;
   const q = c.inst.quincho;
+  const casa = nivelInst(c, 'casa');
+  const ofi = nivelInst(c, 'bolsa') + nivelInst(c, 'convenio') + nivelInst(c, 'marcas');
   const obra = new Set(c.obras.map((o) => o.tipo));
   const [c1, c2] = c.colores;
   // Tribuna de enfrente: una fila de gradas por nivel (hasta 8).
@@ -418,7 +442,7 @@ function StadiumView({ c }: { c: Club }) {
   return (
     <section className="card stack">
       <h3>Tu club</h3>
-      <svg viewBox="0 0 320 210" className="stadium" role="img" aria-label={`Estadio con ${t} ampliaciones de tribuna, gimnasio nivel ${gym}, campo nivel ${campo} y quincho nivel ${q}`}>
+      <svg viewBox="0 0 320 210" className="stadium" role="img" aria-label={`Estadio con ${t} ampliaciones de tribuna, gimnasio nivel ${gym}, campo nivel ${campo}, quincho nivel ${q} y casa del club nivel ${casa}`}>
         <rect x="0" y="0" width="320" height="210" fill="#8ec5ff" />
         <rect x="0" y="120" width="320" height="90" fill="#5c9e3a" />
         {/* tribuna de enfrente */}
@@ -470,6 +494,23 @@ function StadiumView({ c }: { c: Club }) {
             <text x={292} y={200} textAnchor="middle" fontSize="8" fill="#000">QUINCHO</text>
           </g>
         )}
+        {/* casa del club: un piso por nivel */}
+        {casa > 0 && (
+          <g>
+            <rect x={6} y={158 - casa * 10} width={34} height={casa * 10} fill="#e8b48a" stroke="#000" strokeWidth={0.8} />
+            <polygon points={`3,${158 - casa * 10} 43,${158 - casa * 10} 23,${149 - casa * 10}`} fill="#a33d2a" stroke="#000" strokeWidth={0.6} />
+            {Array.from({ length: casa * 3 }, (_, i) => <rect key={i} x={10 + (i % 3) * 10} y={151 - Math.floor(i / 3) * 10} width={5} height={5} fill="#fff7b0" stroke="#000" strokeWidth={0.4} />)}
+            <text x={23} y={166} textAnchor="middle" fontSize="7" fill="#000">CASA</text>
+          </g>
+        )}
+        {/* oficinas: trabajo, facultad y marcas */}
+        {ofi > 0 && (
+          <g>
+            <rect x={280} y={142 - Math.min(ofi, 8) * 2} width={34} height={10 + Math.min(ofi, 8) * 2} fill="#cfe3f5" stroke="#000" strokeWidth={0.8} />
+            <rect x={280} y={138 - Math.min(ofi, 8) * 2} width={34} height={5} fill={c1} stroke="#000" strokeWidth={0.6} />
+            <text x={297} y={150} textAnchor="middle" fontSize="7" fill="#000">OFICINA</text>
+          </g>
+        )}
         {/* obras en marcha */}
         {[...obra].map((k, i) => (
           <g key={k} transform={`translate(${130 + i * 40}, 8)`}>
@@ -478,7 +519,7 @@ function StadiumView({ c }: { c: Club }) {
           </g>
         ))}
       </svg>
-      <p className="small muted" style={{ margin: 0 }}>Cada mejora se ve acá: más gradas y gente, gimnasio, luces y césped en la cancha, y el quincho.</p>
+      <p className="small muted" style={{ margin: 0 }}>Cada mejora se ve acá: más gradas y gente, gimnasio, luces y césped en la cancha, el quincho, la casa del club y la oficina.</p>
     </section>
   );
 }

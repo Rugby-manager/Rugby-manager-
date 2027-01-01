@@ -1,4 +1,4 @@
-// Copa Cruz del Sur: el campeón de la Primera A juega la temporada siguiente contra 3 clubes
+// Copa Cruz del Sur: el campeón del Top 14 juega la temporada siguiente contra 3 clubes
 // de otros países (todos inventados). Grupo de 4 a una rueda y final entre los dos primeros.
 import { Rng } from './rng';
 import type { ClubSeed } from './names';
@@ -10,7 +10,7 @@ export const INTL_ROUNDS = [2.5, 6.5, 10.5, 14.5];
 export const INTL_ETAPA = ['Grupo, fecha 1', 'Grupo, fecha 2', 'Grupo, fecha 3', 'Final'];
 export const INTL_CHIP = ['CS 1', 'CS 2', 'CS 3', 'CS Final'];
 /** Premios para tu club: por jugarla, por cada partido ganado y por salir campeón. */
-export const INTL_PREMIO = { jugar: 5_000_000, victoria: 2_000_000, campeon: 15_000_000 };
+export const INTL_PREMIO = { jugar: 2_000_000, victoria: 800_000, campeon: 6_000_000 };
 
 /** Clubes de afuera (inventados). Cada temporada vienen 3. */
 export const EXTRANJEROS: (ClubSeed & { pais: string })[] = [

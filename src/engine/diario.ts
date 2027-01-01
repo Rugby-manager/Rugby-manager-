@@ -7,6 +7,8 @@ import { overall } from './players';
 import type { Edicion, Fixture, GameState, Player } from './types';
 
 export const DIARIO_NOMBRE = 'El Ovalado';
+/** El encargado del diario (pedido de Luca). El periodista sigue siendo Almejun. */
+export const DIARIO_DIRECTOR = 'Santiago Roccetti';
 
 const pick = <T,>(arr: T[], seed: number) => arr[Math.abs(seed) % arr.length];
 

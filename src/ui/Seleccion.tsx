@@ -1,10 +1,11 @@
+import { ELIGE_FIGURA } from '../engine/names';
 import { useState } from 'react';
 import { useGame } from './App';
 import { Ovr, Seg, Sheet } from './common';
 import { PlayerSheet } from './Squad';
 import { POS_LABEL, POS_ORDER, overall } from '../engine/players';
 import { prestigioTexto } from '../engine/career';
-import { deIso, esAnioMundial, fechaCorta, fechaLarga } from '../engine/calendario';
+import { deIso, esAnioMundial, fechaCorta, fechaLarga, rondaVentana } from '../engine/calendario';
 import {
   COMP_SEL, MAX_LISTA, PAISES, aceptarSeleccion, completarLista, convocarAuto, faseAlcanzada, focoDe, jugadorSel, jugarSiguiente, nacional, nombrePais,
   objetivoMundial, paisDe, tablaTorneo, poolSeleccion, prestigioPedido, proximoSel, rechazarOfertasSel, renunciarSeleccion, simularResto, tablaGrupo, tablaNC, toggleConvocado,
@@ -199,7 +200,7 @@ function Partidos({ ultimo, onJugar }: { ultimo: PartidoSel | null; onJugar: (p:
           <h3>Último partido</h3>
           <Marcador p={ultimo} id={foco} />
           {ultimo.tries && ultimo.tries.length > 0 && <p className="small">🏉 Tries: {ultimo.tries.map((t) => `${t.nombre}${t.n > 1 ? ` (${t.n})` : ''}`).join(', ')}</p>}
-          {ultimo.mvp && <p className="small">⭐ Figura: {jugadorSel(g, ultimo.mvp)?.nombre} {jugadorSel(g, ultimo.mvp)?.apellido}</p>}
+          {ultimo.mvp && <p className="small">⭐ Figura: {jugadorSel(g, ultimo.mvp)?.nombre} {jugadorSel(g, ultimo.mvp)?.apellido} (elegida por {ELIGE_FIGURA})</p>}
         </section>
       )}
       {v && prox && pendiente && (
@@ -246,7 +247,7 @@ function Partidos({ ultimo, onJugar }: { ultimo: PartidoSel | null; onJugar: (p:
       )}
       {vs.length === 0 && (
         <section className="card">
-          <p className="small">Todavía no hay partidos de selecciones esta temporada. La ventana de julio arranca después de la fecha 16 de la liga: se para el torneo 3 semanas.</p>
+          <p className="small">Todavía no hay partidos de selecciones esta temporada. La ventana de julio arranca después de la fecha {rondaVentana(g.fechas)} de la liga: se para el torneo 3 semanas.</p>
         </section>
       )}
       {vs.map((w) => {

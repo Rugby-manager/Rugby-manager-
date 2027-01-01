@@ -1,7 +1,7 @@
 import { rehacerAmigo, sumarAmigos } from './amigos';
 import { aplicarPostemporada } from './postemporada';
 import { efectosPersonalidad, asignarPersonalidad } from './personalidad';
-import { initM19, jugarFechaM19, nuevaTemporadaM19, pibesM19 } from './m19';
+import { MAX_M19, initM19, jugarFechaM19, nuevaJoya, nuevaTemporadaM19, pibesM19, textoJoya } from './m19';
 import { campanaElectoral, directivaDe } from './elecciones';
 import { anotarIdolo, limpiarIdolos } from './idolos';
 import { ESTILO, arbitroDe } from './arbitros';
@@ -9,6 +9,7 @@ import { logrosPartido, logrosTemporada } from './logros';
 import { chequearRecaidas } from './lesiones';
 import { aplicarAyuda, ponerEnXV, type AyudaInicial } from './ayuda';
 import { eventosVestuario } from './vestuario';
+import { PERIODISTA, notaPeriodista, terminarCastigo } from './periodista';
 import { HINCHADA_INICIAL, hinchadaTrasPartido } from './hinchada';
 import { cerrarPrensa, editarDiario, premiosTemporada } from './diario';
 import { refreshTransferibles, returnLoans } from './loans';
@@ -17,9 +18,13 @@ import { generateOffers, nombreOfertante, OFERTA_FECHAS } from './offers';
 const formatPesos = (v: number) => `$${Math.round(v).toLocaleString('es-AR')}`;
 import { checkRecords, climaDe, convocatoria, isDerby, seasonRecords } from './extras';
 import { avanzarHasta, fechaClub, finDeTemporadaSel, inicioTemporadaSel, nuevaTemporadaSel, ventanaJulio } from './seleccion';
-import { RONDA_VENTANA } from './calendario';
+import { rondaVentana } from './calendario';
+import { pumasQueVuelven } from './pumas';
+import { actualizarCircuito7, sumarPumas7 } from './circuito7';
+import { describirVida, generarVida, limpiarVida, pasarFechaVida, vencerVida } from './vida';
+import { corregirEdades, corregirTrayectorias, FECHAS_TOP14, pasarATop14, plantelUrba } from './top14';
 import { Rng, clamp } from './rng';
-import { CLUB_SEEDS, CLUB_SEEDS_C, type ClubSeed } from './names';
+import { CLUB_SEEDS, CLUB_SEEDS_C, CLUB_SEEDS_URBA, type ClubSeed } from './names';
 import { LiveMatch, simulateMatch } from './match';
 import {
   ATTR_KEYS, convertirAttrs, MIN_BY_POS, POS_ORDER, SQUAD_TEMPLATE, assignDorsal, bestXV, generatePlayer, overall, ratingAs, readyXV, rollSecondary, wageFor,
@@ -29,15 +34,18 @@ import { presupuestoInicial, refreshFreeAgents, sponsor, taquilla, logMoney } fr
 import { ENERGIA_ENTRENO, planNuevo, trainAll } from './training';
 import { COPA_NOMBRE, CUP_ETAPA, advanceCup, drawCup, scoutYouth } from './cup';
 import { INTL_NOMBRE, INTL_PREMIO, avanzarIntl, elegirRivales, fixturesGrupo } from './internacional';
-import { asistencia, cobrarTemporada, initClubBusiness, saldarGastos, signSponsor, sponsorOffers, weeklyFinances } from './club';
-import { afterUserMatch, closeCareerSeason, newCareer, startCareerSeason } from './career';
+import { asistencia, cobrarTemporada, pasarAAmateur, initClubBusiness, saldarGastos, signSponsor, sponsorOffers, weeklyFinances } from './club';
+import { cobrarCuotasBanco } from './banco';
+import { afterUserMatch, closeCareerSeason, generarPropuesta, makeObjective, newCareer, startCareerSeason } from './career';
 import type {
   Club, Comp, DivId, Fixture, GameState, MatchResult, Player, Pos, SeasonRecord, StandingRow, Tactics,
 } from './types';
 
-export const SAVE_VERSION = 29;
-export const REGULAR_ROUNDS = 18;
-export const LAST_ROUND = 20;
+export const SAVE_VERSION = 36;
+/** Cuántas fechas tiene la liga esta temporada (26 con el Top 14; las temporadas viejas, 18). */
+export const fechasLiga = (g: Pick<GameState, 'fechas'>) => g.fechas ?? 18;
+/** La última ronda del año: la final y la vuelta de los repechajes. */
+export const ultimaRonda = (g: Pick<GameState, 'fechas'>) => fechasLiga(g) + 2;
 export const FIRST_SEASON = 2027;
 
 export const DEFAULT_TACTICS: Tactics = { ataque: 'equilibrado', pie: 'medio', defensa: 'equilibrada' };
@@ -63,6 +71,7 @@ export function createGame(opts: { seed?: number; userClubIndex?: number; manage
     rng: 0,
     temporada: FIRST_SEASON,
     round: 1,
+    fechas: FECHAS_TOP14,
     phase: 'regular',
     userClubId: '',
     manager: opts.manager?.trim() || 'Manager',
@@ -81,12 +90,13 @@ export function createGame(opts: { seed?: number; userClubIndex?: number; manage
     juveniles: [],
   };
   const reps: Record<DivId, number[]> = {
-    A: rng.shuffle([77, 75, 74, 73, 72, 71, 70, 69, 68, 66]),
-    B: rng.shuffle([67, 66, 65, 64, 63, 62, 61, 60, 59, 57]),
-    C: rng.shuffle([57, 56, 55, 54, 53, 52, 51, 50, 49, 47]),
+    A: [],
+    B: rng.shuffle([67, 66, 66, 65, 64, 63, 63, 62, 61, 60, 60, 59, 58, 57]),
+    C: rng.shuffle([57, 56, 56, 55, 55, 54, 53, 53, 52, 52, 51, 50, 50, 49, 48, 47]),
     X: [],
   };
-  [...CLUB_SEEDS, ...CLUB_SEEDS_C].forEach((seedClub, i) => addClub(g, rng, `c${i}`, seedClub, reps[seedClub.division].pop()!));
+  // Los del Top 14 van al final: el id de cada club es su lugar en la lista y no puede cambiar.
+  [...CLUB_SEEDS, ...CLUB_SEEDS_C, ...CLUB_SEEDS_URBA].forEach((seedClub, i) => addClub(g, rng, `c${i}`, seedClub, seedClub.rep ?? reps[seedClub.division].pop()!));
   sumarAmigos(g);
   for (const c of Object.values(g.clubs)) c.xv = bestXV(c, g.players);
   const userIdx = clamp(opts.userClubIndex ?? 0, 0, Object.keys(g.clubs).length - 1);
@@ -106,11 +116,13 @@ export function createGame(opts: { seed?: number; userClubIndex?: number; manage
   g.amistosos = !!opts.amistosos;
   if (g.amistosos) makePreseason(g, rng);
   inicioTemporadaSel(g, rng);
+  sumarPumas7(g);
+  avisarCircuito7(g);
   cobrarTemporada(g);
   {
     // Para arrancar, la comisión directiva se asegura de que haya algo de plata para gastar.
     const u = g.clubs[g.userClubId];
-    const piso = { A: 45_000_000, B: 30_000_000, C: 20_000_000 }[u.division as 'A' | 'B' | 'C'] ?? 20_000_000;
+    const piso = { A: 25_000_000, B: 18_000_000, C: 12_000_000 }[u.division as 'A' | 'B' | 'C'] ?? 12_000_000;
     if (u.presupuesto < piso) {
       logMoney(g, 'Aporte de la comisión directiva para arrancar', piso - u.presupuesto);
       u.presupuesto = piso;
@@ -125,10 +137,14 @@ export function createGame(opts: { seed?: number; userClubIndex?: number; manage
   return g;
 }
 
-function addClub(g: GameState, rng: Rng, id: string, seedClub: ClubSeed, rep: number): Club {
+/** Cuántos le faltan a un club en un puesto para el plantel ideal. */
+const falta = (c: Club, pos: Pos, g: GameState) => SQUAD_TEMPLATE[pos] - c.plantel.filter((id) => g.players[id].pos === pos).length;
+
+export function addClub(g: GameState, rng: Rng, id: string, seedClub: ClubSeed, rep: number): Club {
+  const { rep: _rep, ...datos } = seedClub;
   const club: Club = {
     id,
-    ...seedClub,
+    ...datos,
     codigo: seedClub.codigo ?? seedClub.corto,
     reputacion: rep,
     plantel: [],
@@ -139,12 +155,19 @@ function addClub(g: GameState, rng: Rng, id: string, seedClub: ClubSeed, rep: nu
   } as unknown as Club;
   initClubBusiness(club);
   g.clubs[id] = club;
+  // Los clubes de la URBA traen sus jugadores reales; los lugares que faltan se completan con inventados.
+  const reales = plantelUrba(g, rng, club, () => newId(g, 'p'));
   for (const pos of POS_ORDER) {
-    for (let k = 0; k < SQUAD_TEMPLATE[pos]; k++) {
+    const lleno = reales ? MIN_BY_POS[pos] : SQUAD_TEMPLATE[pos];
+    for (let k = reales?.[pos] ?? 0; k < lleno; k++) {
       // Los primeros de cada puesto son titulares (más buenos).
       const starterBoost = k < Math.ceil(SQUAD_TEMPLATE[pos] / 2) ? 3 : -3;
       addPlayer(g, rng, club, pos, rep + starterBoost + rng.normal(0, 4.5));
     }
+  }
+  while (club.plantel.length < 28) {
+    const pos = POS_ORDER.reduce((a, b) => (falta(club, b, g) > falta(club, a, g) ? b : a));
+    addPlayer(g, rng, club, pos, rep - 3 + rng.normal(0, 4.5));
   }
   club.xv = bestXV(club, g.players);
   return club;
@@ -164,13 +187,13 @@ export function addNews(g: GameState, titulo: string, texto: string) {
   g.news = g.news.slice(0, 40);
 }
 
-export const DIV_NAME: Record<DivId, string> = { A: 'Primera A', B: 'Primera B', C: 'Primera C', X: 'Internacional' };
+export const DIV_NAME: Record<DivId, string> = { A: 'Top 14', B: 'Primera B', C: 'Primera C', X: 'Internacional' };
 export const DIVS: DivId[] = ['A', 'B', 'C'];
 export const isLeague = (c: Comp) => c === 'A' || c === 'B' || c === 'C';
 /** La Primera C se juega esta temporada (en partidas viejas arranca la temporada siguiente). */
 export const hasC = (g: GameState) => g.fixtures.some((f) => f.comp === 'C');
 export const COMP_NAME: Record<Comp, string> = {
-  A: 'Primera A', B: 'Primera B', C: 'Primera C', SEMI: 'Semifinal', FINAL: 'Final', PROMO1: 'Repechaje A-B (ida)', PROMO2: 'Repechaje A-B (vuelta)',
+  A: 'Top 14', B: 'Primera B', C: 'Primera C', SEMI: 'Semifinal', FINAL: 'Final', PROMO1: 'Repechaje Top 14-B (ida)', PROMO2: 'Repechaje Top 14-B (vuelta)',
   AMISTOSO: 'Amistoso', PROMOC1: 'Repechaje B-C (ida)', PROMOC2: 'Repechaje B-C (vuelta)', COPA: 'Copa del Ñandubay', INTL: 'Copa Cruz del Sur',
 };
 
@@ -196,12 +219,13 @@ function roundRobin(ids: string[], rng: Rng): [string, string][][] {
   return [...rounds, ...rounds.map((rs) => rs.map(([a, b]) => [b, a] as [string, string]))];
 }
 
-function makeLeagueFixtures(g: GameState, rng: Rng): Fixture[] {
+export function makeLeagueFixtures(g: GameState, rng: Rng): Fixture[] {
   const out: Fixture[] = [];
   for (const d of DIVS) {
     const ids = divisionClubs(g, d).map((c) => c.id);
     if (ids.length < 2) continue;
-    roundRobin(ids, rng).forEach((pairs, r) => {
+    // Con 16 clubes (Primera C) no entran todas las revanchas: se juegan las primeras 26 fechas.
+    roundRobin(ids, rng).slice(0, fechasLiga(g)).forEach((pairs, r) => {
       for (const [home, away] of pairs) out.push({ id: newId(g, 'f'), round: r + 1, comp: d as Comp, home, away });
     });
   }
@@ -255,6 +279,20 @@ export function userFixture(g: GameState, round = g.round) {
   return roundFixtures(g, round).find((f) => f.home === g.userClubId || f.away === g.userClubId);
 }
 
+/** Si jugás sin contestarle al que avisó que no viene, se va nomás. */
+function cerrarVida(g: GameState) {
+  if (preseasonPending(g) || !g.vida?.evento) return;
+  const d = describirVida(g, g.vida.evento);
+  const t = vencerVida(g);
+  if (t) addNews(g, `${d.icono} ${d.banda}`, `No contestaste. ${t}`);
+}
+
+/** Los Pumas 7 se van o vuelven según el día, y te avisa si son tuyos. */
+export function avisarCircuito7(g: GameState) {
+  const n = actualizarCircuito7(g);
+  if (n) addNews(g, n.titulo, n.texto);
+}
+
 /** Prepara el plantel de cada club antes de la fecha (la IA elige su XV). */
 function prepareLineups(g: GameState) {
   for (const c of Object.values(g.clubs)) {
@@ -274,6 +312,7 @@ export function startUserMatch(g: GameState): { fixture: Fixture; live: LiveMatc
   if (g.phase === 'fin' || g.career?.despedido) return null;
   const f = userFixture(g);
   if (!f || f.result) return null;
+  cerrarVida(g);
   prepareLineups(g);
   const home = g.clubs[f.home];
   const away = g.clubs[f.away];
@@ -304,6 +343,7 @@ export function playRound(g: GameState, userResult?: MatchResult): RoundReport {
     addNews(g, 'La directiva eligió sponsor', `Como no elegiste, la comisión directiva firmó con ${nombre}.`);
   }
   saldarGastos(g);
+  cerrarVida(g);
   prepareLineups(g);
   const fixtures = roundFixtures(g);
   let autoCambios = 0;
@@ -347,7 +387,7 @@ export function playRound(g: GameState, userResult?: MatchResult): RoundReport {
   trainAll(g, rng);
   if (Number.isInteger(g.round) && g.round % 3 === 0) refreshTransferibles(g, rng);
   // Ventana de julio: se para la liga y juegan las selecciones.
-  if (Math.floor(g.round) === RONDA_VENTANA && !g.fixtures.some((f) => f.round > g.round && f.round < RONDA_VENTANA + 1)) ventanaJulio(g, rng, () => convocatoria(g));
+  if (Math.floor(g.round) === rondaVentana(fechasLiga(g)) && !g.fixtures.some((f) => f.round > g.round && f.round < Math.floor(g.round) + 1)) ventanaJulio(g, rng, () => convocatoria(g));
   for (const o of generateOffers(g, rng)) {
     const p = g.players[o.playerId];
     addNews(g, o.exterior ? '🌍 ¡Lo quieren de Europa!' : '💰 Oferta por un jugador', `${nombreOfertante(g, o)} ofrece ${formatPesos(o.monto)} por ${p.nombre} ${p.apellido}. Tenés ${OFERTA_FECHAS} fechas para responder (en Mercado > Ofertas).`);
@@ -368,11 +408,23 @@ export function playRound(g: GameState, userResult?: MatchResult): RoundReport {
     const t19 = jugarFechaM19(g, r19);
     if (t19) addNews(g, '🌱 M19', t19);
   }
+  // Otro club te puede querer como entrenador (con su propio azar, para no cambiar el resto).
+  generarPropuesta(g, new Rng((rng.s ^ 0x0d70d700) >>> 0 || 7));
   const campana = campanaElectoral(g);
   if (campana) addNews(g, '🗳 Elecciones en el club', campana);
   const report: RoundReport = { round: g.round, fixtures, userFixture: fixtures.find((f) => f.home === user.id || f.away === user.id), autoCambios };
   weeklyRecovery(g, fixtures, rng);
+  // Casamientos, viajes y finales (con su propio azar, para no cambiar el resto).
+  const rv = new Rng((rng.s ^ 0x0ca5a000) >>> 0 || 5);
+  if (Number.isInteger(g.round)) for (const t of pasarFechaVida(g, rv)) addNews(g, '📚 Rindió el final', t);
   advanceCalendar(g, rng);
+  // Los Pumas que vuelven a su club (con su propio azar, para no cambiar el resto).
+  for (const n of pumasQueVuelven(g, new Rng((rng.s ^ 0x0a7e0a7e) >>> 0 || 15))) addNews(g, n.titulo, n.texto);
+  avisarCircuito7(g);
+  // El periodista: con el próximo partido ya definido (con su propio azar, para no cambiar el resto).
+  if (uf) terminarCastigo(g);
+  if (uf && notaPeriodista(g, new Rng((rng.s ^ 0x0a1e3e00) >>> 0 || 11))) addNews(g, `📰 ${PERIODISTA}`, 'Un jugador tuyo habló de más con el periodista. Decidí qué hacer con él.');
+  if (userFixture(g)) generarVida(g, rv, fechasLiga(g));
   g.rng = rng.s;
   return report;
 }
@@ -454,40 +506,41 @@ function advanceCalendar(g: GameState, rng: Rng) {
     return;
   }
   g.round = g.fixtures.some((f) => f.round === finished + 0.5) ? finished + 0.5 : finished + 1;
-  if (finished === REGULAR_ROUNDS) {
+  const F = fechasLiga(g);
+  if (finished === F) {
     g.phase = 'playoffs';
     const tA = standings(g, 'A');
     const tB = standings(g, 'B');
     const [a1, a2, a3, a4] = tA.map((r) => r.clubId);
     g.fixtures.push(
-      { id: newId(g, 'f'), round: 19, comp: 'SEMI', home: a1, away: a4 },
-      { id: newId(g, 'f'), round: 19, comp: 'SEMI', home: a2, away: a3 },
+      { id: newId(g, 'f'), round: F + 1, comp: 'SEMI', home: a1, away: a4 },
+      { id: newId(g, 'f'), round: F + 1, comp: 'SEMI', home: a2, away: a3 },
       // Repechajes: ida en la cancha del de Primera B, vuelta en la del de Primera A.
-      { id: newId(g, 'f'), round: 19, comp: 'PROMO1', serie: 0, home: tB[2].clubId, away: tA[7].clubId },
-      { id: newId(g, 'f'), round: 19, comp: 'PROMO1', serie: 1, home: tB[3].clubId, away: tA[6].clubId },
+      { id: newId(g, 'f'), round: F + 1, comp: 'PROMO1', serie: 0, home: tB[2].clubId, away: tA[tA.length - 3].clubId },
+      { id: newId(g, 'f'), round: F + 1, comp: 'PROMO1', serie: 1, home: tB[3].clubId, away: tA[tA.length - 4].clubId },
     );
     let extraC = '';
     if (hasC(g)) {
       const tC = standings(g, 'C');
       g.fixtures.push(
-        { id: newId(g, 'f'), round: 19, comp: 'PROMOC1', serie: 0, home: tC[2].clubId, away: tB[7].clubId },
-        { id: newId(g, 'f'), round: 19, comp: 'PROMOC1', serie: 1, home: tC[3].clubId, away: tB[6].clubId },
+        { id: newId(g, 'f'), round: F + 1, comp: 'PROMOC1', serie: 0, home: tC[2].clubId, away: tB[tB.length - 3].clubId },
+        { id: newId(g, 'f'), round: F + 1, comp: 'PROMOC1', serie: 1, home: tC[3].clubId, away: tB[tB.length - 4].clubId },
       );
       extraC = ` En Primera C suben directo ${g.clubs[tC[0].clubId].nombre} y ${g.clubs[tC[1].clubId].nombre}.`;
     }
     const pos = standings(g, user.division).findIndex((r) => r.clubId === user.id) + 1;
-    addNews(g, 'Terminó la fase regular', `${g.clubs[a1].nombre} terminó primero en Primera A. De la B suben directo ${g.clubs[tB[0].clubId].nombre} (campeón) y ${g.clubs[tB[1].clubId].nombre}; los dos últimos de cada categoría bajan y del 7.º al 4.º juegan repechaje.${extraC} Tu equipo terminó ${pos}.º en ${DIV_NAME[user.division]}.`);
-  } else if (finished === 19) {
+    addNews(g, 'Terminó la fase regular', `${g.clubs[a1].nombre} terminó primero en el Top 14. De la B suben directo ${g.clubs[tB[0].clubId].nombre} (campeón) y ${g.clubs[tB[1].clubId].nombre}; los dos últimos de cada categoría bajan y los dos de más arriba juegan repechaje contra el 3.º y el 4.º de abajo.${extraC} Tu equipo terminó ${pos}.º en ${DIV_NAME[user.division]}.`);
+  } else if (finished === F + 1) {
     const semis = g.fixtures.filter((f) => f.comp === 'SEMI');
     const tA = standings(g, 'A');
     const seed = (id: string) => tA.findIndex((r) => r.clubId === id);
     const [w1, w2] = semis.map(matchWinner) as string[];
     const [home, away] = seed(w1) < seed(w2) ? [w1, w2] : [w2, w1];
-    g.fixtures.push({ id: newId(g, 'f'), round: 20, comp: 'FINAL', home, away });
+    g.fixtures.push({ id: newId(g, 'f'), round: F + 2, comp: 'FINAL', home, away });
     for (const p1 of g.fixtures.filter((f) => f.comp === 'PROMO1' || f.comp === 'PROMOC1')) {
-      g.fixtures.push({ id: newId(g, 'f'), round: 20, comp: p1.comp === 'PROMO1' ? 'PROMO2' : 'PROMOC2', serie: p1.serie, home: p1.away, away: p1.home });
+      g.fixtures.push({ id: newId(g, 'f'), round: F + 2, comp: p1.comp === 'PROMO1' ? 'PROMO2' : 'PROMOC2', serie: p1.serie, home: p1.away, away: p1.home });
     }
-  } else if (finished === LAST_ROUND) {
+  } else if (finished === F + 2) {
     g.phase = 'fin';
     closeSeason(g, rng);
   }
@@ -521,7 +574,7 @@ function cerrarFechaIntl(g: GameState, finished: number) {
   }
 }
 
-/** El campeón de la Primera A juega la Copa Cruz del Sur con 3 clubes de afuera. */
+/** El campeón del Top 14 juega la Copa Cruz del Sur con 3 clubes de afuera. */
 function drawIntl(g: GameState, rng: Rng) {
   const campeon = g.history[g.history.length - 1]?.campeonA;
   if (!campeon || !g.clubs[campeon]) return;
@@ -558,15 +611,15 @@ export function promoSeries(g: GameState, cual: 'A' | 'C' = 'A') {
 
 /** Premios en plata por el campeonato y los ascensos (para todos los clubes). */
 export const PREMIOS_LIGA = {
-  campeonA: 80_000_000,
-  subcampeonA: 30_000_000,
-  campeonB: 40_000_000,
-  campeonC: 25_000_000,
-  ascensoDirecto: 20_000_000,
-  ascensoRepechaje: 12_000_000,
+  campeonA: 32_000_000,
+  subcampeonA: 12_000_000,
+  campeonB: 16_000_000,
+  campeonC: 10_000_000,
+  ascensoDirecto: 8_000_000,
+  ascensoRepechaje: 5_000_000,
 };
 /** Ayuda de la federación a cada club al empezar la temporada, según la categoría. */
-export const AYUDA_TEMPORADA: Record<'A' | 'B' | 'C', number> = { A: 20_000_000, B: 16_000_000, C: 14_000_000 };
+export const AYUDA_TEMPORADA: Record<'A' | 'B' | 'C', number> = { A: 8_000_000, B: 6_500_000, C: 5_500_000 };
 
 const millones = (n: number) => `$${(n / 1_000_000).toLocaleString('es-AR')} millones`;
 
@@ -582,10 +635,10 @@ function pagarPremiosTemporada(g: GameState, rec: SeasonRecord) {
     const porRepechaje = !!rec.repechajes && !directos.has(id);
     dar(id, porRepechaje ? PREMIOS_LIGA.ascensoRepechaje : PREMIOS_LIGA.ascensoDirecto, porRepechaje ? 'premio por ascender en el repechaje' : 'premio por el ascenso');
   }
-  dar(rec.subcampeonA, PREMIOS_LIGA.subcampeonA, 'premio por el subcampeonato de Primera A');
+  dar(rec.subcampeonA, PREMIOS_LIGA.subcampeonA, 'premio por el subcampeonato del Top 14');
   dar(rec.campeonC, PREMIOS_LIGA.campeonC, 'premio por salir campeón de Primera C');
   dar(rec.campeonB, PREMIOS_LIGA.campeonB, 'premio por salir campeón de Primera B');
-  dar(rec.campeonA, PREMIOS_LIGA.campeonA, 'premio por salir campeón de Primera A');
+  dar(rec.campeonA, PREMIOS_LIGA.campeonA, 'premio por salir campeón del Top 14');
   const user = g.clubs[g.userClubId];
   const sx = user.sponsor?.extra;
   const titulo = [rec.campeonA, rec.campeonB, rec.campeonC].includes(user.id) || rec.asciende.includes(user.id) || !!rec.ascC?.includes(user.id);
@@ -614,7 +667,7 @@ function pagarAyudaTemporada(g: GameState) {
   }
 }
 
-/** Serie de repechaje: 'A' entre Primera A y B, 'C' entre Primera B y C. */
+/** Serie de repechaje: 'A' entre el Top 14 y la B, 'C' entre Primera B y C. */
 export function promoAggregate(g: GameState, cual: 'A' | 'C' = 'A', serie = 0) {
   const p1 = g.fixtures.find((f) => f.comp === (cual === 'A' ? 'PROMO1' : 'PROMOC1') && (f.serie ?? 0) === serie);
   const p2 = g.fixtures.find((f) => f.comp === (cual === 'A' ? 'PROMO2' : 'PROMOC2') && (f.serie ?? 0) === serie);
@@ -640,13 +693,14 @@ export function promoAggregate(g: GameState, cual: 'A' | 'C' = 'A', serie = 0) {
       motivo = ' (por más tries en la serie)';
     } else {
       winner = aTeam;
-      motivo = ` (empate total: se queda el de ${cual === 'A' ? 'Primera A' : 'Primera B'})`;
+      motivo = ` (empate total: se queda el ${cual === 'A' ? 'del Top 14' : 'de Primera B'})`;
     }
   }
   return { aTeam, bTeam, ptsA, ptsB, triesA, triesB, winner, motivo };
 }
 
 function closeSeason(g: GameState, rng: Rng) {
+  limpiarVida(g);
   const tA = standings(g, 'A');
   const tB = standings(g, 'B');
   const final = g.fixtures.find((f) => f.comp === 'FINAL')!;
@@ -657,7 +711,7 @@ function closeSeason(g: GameState, rng: Rng) {
   const promos = promoSeries(g, 'A');
   const promo = promos[0];
   const asciende = dos ? [tB[0].clubId, tB[1].clubId] : [tB[0].clubId];
-  const desciende = dos ? [tA[9].clubId, tA[8].clubId] : [tA[9].clubId];
+  const desciende = dos ? [tA[tA.length - 1].clubId, tA[tA.length - 2].clubId] : [tA[tA.length - 1].clubId];
   const glob = (p: NonNullable<ReturnType<typeof promoAggregate>>) => `${g.clubs[p.aTeam].corto} ${p.ptsA} - ${p.ptsB} ${g.clubs[p.bTeam].corto}`;
   const repechajes: NonNullable<SeasonRecord['repechajes']> = [];
   for (const p of promos) {
@@ -677,7 +731,7 @@ function closeSeason(g: GameState, rng: Rng) {
     const dosC = g.fixtures.some((f) => f.comp === 'PROMOC1' && f.serie != null);
     campeonC = tC[0].clubId;
     ascC = dosC ? [tC[0].clubId, tC[1].clubId] : [tC[0].clubId];
-    descB = dosC ? [tB[9].clubId, tB[8].clubId] : [tB[9].clubId];
+    descB = dosC ? [tB[tB.length - 1].clubId, tB[tB.length - 2].clubId] : [tB[tB.length - 1].clubId];
     for (const pc of pcs) {
       if (pc.winner === pc.bTeam) {
         ascC.push(pc.bTeam);
@@ -731,8 +785,8 @@ function closeSeason(g: GameState, rng: Rng) {
   addNews(
     g,
     `¡${g.clubs[campeon].nombre} campeón!`,
-    `${g.clubs[campeon].nombre} le ganó la final a ${g.clubs[sub].nombre} y es campeón de Primera A ${g.temporada}. ` +
-      `Ascienden a Primera A: ${asciende.map((id) => g.clubs[id].nombre).join(' y ')}. Descienden: ${desciende.map((id) => g.clubs[id].nombre).join(' y ')}.` +
+    `${g.clubs[campeon].nombre} le ganó la final a ${g.clubs[sub].nombre} y es campeón del Top 14 ${g.temporada}. ` +
+      `Ascienden al Top 14: ${asciende.map((id) => g.clubs[id].nombre).join(' y ')}. Descienden: ${desciende.map((id) => g.clubs[id].nombre).join(' y ')}.` +
       (ascC ? ` De la C a la B suben ${ascC.map((id) => g.clubs[id].nombre).join(' y ')}; bajan ${descB!.map((id) => g.clubs[id].nombre).join(' y ')}.` : ''),
   );
 }
@@ -793,7 +847,7 @@ export function startNextSeason(g: GameState): string[] {
       const prom = teamAverage(c, g.players);
       for (const id of [...c.plantel]) {
         const p = g.players[id];
-        if (!p.prestamo && !p.amigo && overall(p) >= 84 && p.edad >= 23 && p.edad <= 31 && rng.chance(prom > 82 ? 0.4 : 0.15)) {
+        if (!p.prestamo && !p.amigo && !p.pumas7 && !p.puma && overall(p) >= 84 && p.edad >= 23 && p.edad <= 31 && rng.chance(prom > 82 ? 0.4 : 0.15)) {
           c.plantel = c.plantel.filter((x) => x !== id);
           c.xv = c.xv.map((x) => (x === id ? null : x));
           europa.push(`${p.nombre} ${p.apellido} (${c.corto})`);
@@ -868,6 +922,8 @@ export function startNextSeason(g: GameState): string[] {
   user.socios = Math.round(user.socios * sociosF);
   user.sponsor = null;
   g.sponsorOfertas = sponsorOffers(user.reputacion, rng, user);
+  // Partidas de antes del Top 14: los clubes de la URBA entran al arrancar la temporada.
+  const cambioTop14 = g.fechas == null ? pasarATop14(g, rng) : '';
   refreshFreeAgents(g, rng);
   refreshTransferibles(g, rng);
   nuevaTemporadaSel(g, rng);
@@ -881,11 +937,12 @@ export function startNextSeason(g: GameState): string[] {
   drawCup(g, rng);
   drawIntl(g, rng);
   scoutYouth(g, rng);
+  let joya: Player | undefined;
   {
     // La M19: crecen un año, se van los de 20 y suben chicos de Infantiles.
     const r19 = new Rng((rng.s ^ 0x20202020) >>> 0 || 20);
     for (const p of pibesM19(g)) developPlayer(p, r19);
-    const t19 = nuevaTemporadaM19(g, r19);
+    const t19 = nuevaTemporadaM19(g, r19, (p) => (joya = p));
     if (t19) informes.push(t19);
   }
   startCareerSeason(g);
@@ -893,8 +950,12 @@ export function startNextSeason(g: GameState): string[] {
   const post = aplicarPostemporada(g, rng);
   if (post) addNews(g, '💪 Postemporada', post);
   cobrarTemporada(g);
+  cobrarCuotasBanco(g);
   g.rng = rng.s;
   addNews(g, `Arranca la temporada ${g.temporada}`, `${user.nombre} juega en ${DIV_NAME[user.division]}. ${informes.join(' ')}`);
+  if (cambioTop14) addNews(g, '🏉 Llega el Top 14 de la URBA', cambioTop14);
+  if (joya) addNews(g, '💎 Apareció una joya en la M19', textoJoya(joya));
+  avisarCircuito7(g);
   if (europa.length) addNews(g, 'Se van a Europa', `Clubes de afuera se llevaron a ${europa.join(', ')}.`);
   return informes;
 }
@@ -1165,6 +1226,86 @@ export function migrate(g: GameState): GameState {
     for (const c of Object.values(g.clubs)) if (c.id !== g.userClubId) c.xv = bestXV(c, g.players);
     g.version = 29;
   }
+  if (g.version < 30) {
+    // Luca: la primera división es el Top 14 de la URBA. Si la temporada no empezó, entra ya; si no, en la próxima.
+    const sinEmpezar = g.phase === 'regular' && g.round === 1 && !g.fixtures.some((f) => f.result) && !(g.pretemporada?.partidos.some((f) => f.result)) && !g.nacional?.ventanas.some((v) => v.temporada === g.temporada && v.partidos.some((p) => p.ph != null));
+    if (g.fechas == null && sinEmpezar) {
+      const rng = new Rng(g.rng || 3030);
+      const texto = pasarATop14(g, rng);
+      const intl = g.fixtures.filter((f) => f.comp === 'INTL');
+      g.fixtures = [...makeLeagueFixtures(g, rng), ...intl];
+      drawCup(g, rng);
+      delete (g as Partial<GameState>).pretemporada;
+      if (g.amistosos) makePreseason(g, rng);
+      if (g.m19) {
+        g.m19.tabla = [];
+        initM19(g);
+      }
+      if (g.career && !g.career.despedido) g.career.objetivo = makeObjective(g, g.clubs[g.userClubId]);
+      g.rng = rng.s;
+      addNews(g, '🏉 Llega el Top 14 de la URBA', texto);
+    } else if (g.fechas == null) {
+      addNews(g, '🏉 Se viene el Top 14 de la URBA', 'Desde la próxima temporada, la primera división es el Top 14 con los clubes y jugadores de la URBA. Esta temporada termina como arrancó.');
+    }
+    g.version = 30;
+  }
+  if (g.version < 31) {
+    // Luca: edades reales de los jugadores de la URBA y Buenos Aires toda azul.
+    corregirEdades(g);
+    const s = CLUB_SEEDS_URBA.find((x) => x.codigo === 'U-BCR')!;
+    for (const c of Object.values(g.clubs)) if (c.codigo === s.codigo) Object.assign(c, { colores: s.colores, patron: s.patron });
+    g.version = 31;
+  }
+  if (g.version < 32) {
+    // Luca: más edades de la URBA (publicadas, por año de nacimiento o deducidas del debut).
+    corregirEdades(g);
+    g.version = 32;
+  }
+  if (g.version < 33) {
+    // Luca: puntajes según la trayectoria, los otros puestos en los que juegan y más edades.
+    // Las de antes de la 30 ya recibieron a los de la URBA con los puntajes nuevos.
+    if (orig >= 30) corregirTrayectorias(g);
+    corregirEdades(g);
+    g.version = 33;
+  }
+  if (g.version < 34) {
+    // Luca: los Pumas 7 están libres y se van cuando hay circuito de seven.
+    sumarPumas7(g);
+    addNews(g, '🇦🇷 Llegan los Pumas 7', 'Moneta, González, Mare y compañía están en Mercado > Libres. Los podés contratar, pero cuando hay circuito de seven se van y después vuelven.');
+    avisarCircuito7(g);
+    g.version = 34;
+  }
+  if (g.version < 35) {
+    // Luca: que cada tanto suba un juvenil bueno. Las partidas en juego arrancan con uno.
+    const m = g.m19;
+    if (m && !m.plantel.some((id) => g.players[id]?.joya)) {
+      const p = nuevaJoya(g, new Rng((g.rng ^ 0x35353535) >>> 0 || 35));
+      // Si la M19 está llena, le deja el lugar el más flojo.
+      if (m.plantel.length >= MAX_M19) {
+        const peor = pibesM19(g).pop()!;
+        m.plantel = m.plantel.filter((id) => id !== peor.id);
+        delete g.players[peor.id];
+      }
+      m.plantel.push(p.id);
+      addNews(g, '💎 Apareció una joya en la M19', textoJoya(p));
+    }
+    g.version = 35;
+  }
+  if (g.version < 36) {
+    // Luca: rugby amateur, con poca plata. Los pases y viáticos bajan a la cuarta parte y se ficha con trabajo, depto, facultad o marca.
+    for (const p of [...Object.values(g.players), ...(g.pumas?.esperan ?? []).map((x) => x.jugador)]) {
+      // En las muy viejas el sueldo ya se calculó recién, con los montos nuevos.
+      if (orig >= 7) p.sueldo = Math.round((p.sueldo ?? 0) / 4000) * 1000;
+      if (p.compra) p.compra.precio = Math.round(p.compra.precio / 400_000) * 100_000;
+    }
+    for (const o of g.ofertas ?? []) {
+      o.monto = Math.max(100_000, Math.round(o.monto / 400_000) * 100_000);
+      o.max = Math.max(o.monto, Math.round(o.max / 400_000) * 100_000);
+    }
+    pasarAAmateur(g);
+    addNews(g, '🤝 El rugby vuelve a ser amateur', 'Los pases y los viáticos bajan a la cuarta parte. Para fichar ahora ofrecés trabajo, departamento, facultad o una marca de ropa: cada jugador busca algo distinto. La plata que tenías en la caja sigue siendo tuya.');
+    g.version = 36;
+  }
   // Presupuesto anual: las partidas viejas arman el presupuesto de lo que queda de la temporada.
   saldarGastos(g);
   g.clubs[g.userClubId].hinchada ??= HINCHADA_INICIAL;
@@ -1221,6 +1362,7 @@ function playFriendly(g: GameState, userResult?: MatchResult): RoundReport {
   for (const id of g.clubs[me].plantel) g.players[id].moral = clamp(g.players[id].moral + delta, 20, 100);
   trainAll(g, rng);
   weeklyRecovery(g, [f], rng);
+  terminarCastigo(g);
   if (p.partidos.every((x) => x.result)) {
     p.terminada = true;
     const user = g.clubs[me];
@@ -1237,6 +1379,7 @@ function playFriendly(g: GameState, userResult?: MatchResult): RoundReport {
       `Ganaste ${ganados}, empataste ${3 - ganados - perdidos} y perdiste ${perdidos} en el ${prop.nombre}. Cobraste el premio. Ahora sí: ¡arranca la liga!`,
     );
   }
+  avisarCircuito7(g);
   g.rng = rng.s;
   return { round: g.round, fixtures: [f], userFixture: f, autoCambios: f.home === me ? hx.cambios : ax.cambios };
 }

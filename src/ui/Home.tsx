@@ -1,7 +1,11 @@
+import { pumasEsperando } from '../engine/pumas';
+import { ELIGE_FIGURA } from '../engine/names';
 import { ofertasVigentes } from '../engine/offers';
+import { describirVida, iconoVida, textoVida } from '../engine/vida';
 import { describirEvento, resolverEvento } from '../engine/vestuario';
-import { DIARIO_NOMBRE, RESPUESTAS_PRENSA, conferenciaPendiente, responderPrensa } from '../engine/diario';
+import { DIARIO_DIRECTOR, DIARIO_NOMBRE, RESPUESTAS_PRENSA, conferenciaPendiente, responderPrensa } from '../engine/diario';
 import { preseasonPending, skipPreseason } from '../engine/preseason';
+import { etapaActual, vuelta } from '../engine/circuito7';
 import { hacerTercer, opcionesTercer, tercerPendiente } from '../engine/tercer';
 import { PLANES_POST, destinoGira, elegirPostemporada } from '../engine/postemporada';
 import { DecisionM19 } from './Cantera';
@@ -9,19 +13,20 @@ import { ESTILO_DIR, directivaDe, pedidoExtra } from '../engine/elecciones';
 import { analizarRival, aplicarConsejos } from '../engine/analisis';
 import { SEVEN_NOMBRE, SEVEN_PREMIO, jugarSeven, plantelSeven, rechazarSeven, sevenPendiente } from '../engine/seven';
 import { ESTILO, arbitroDe } from '../engine/arbitros';
+import { avisosLocalia } from '../engine/viajes';
 import { CLIMA_DESC, CLIMA_ICON, CLIMA_LABEL, climaDe, isDerby } from '../engine/extras';
 import { useState, type ReactNode } from 'react';
 import { roundName } from '../engine/cup';
 import { IcoLibro, IcoPelota, IcoPesas, IcoCaja, IcoCamisetas, IcoContrato, IcoCopa, IcoDiario, IcoEntrada, IcoEstadio, IcoFormacion, IcoMarcador, IcoRival, IcoSilbato, IcoTabla, IcoTactica, IcoCalendario, IcoBandera } from './icons';
 import { useGame } from './App';
 import { FichaDT, PopupEventos } from './Popups';
-import { choosePreseason, COMP_NAME, DIV_NAME, matchWinner, playRound, promoSeries, standings, startNextSeason, startUserMatch, userFixture, type RoundReport } from '../engine/game';
+import { avisarCircuito7, choosePreseason, COMP_NAME, DIV_NAME, matchWinner, playRound, promoSeries, standings, startNextSeason, startUserMatch, userFixture, type RoundReport } from '../engine/game';
 import { bestXV, overall, posText, readyXV, slotRating } from '../engine/players';
 import { ClubJersey, Ovr, Sheet, Stars, formatMoney } from './common';
 import { staffEstrellas } from '../engine/club';
 import { INTENSIDAD_LABEL } from '../engine/training';
 import { LiveMatchScreen, MatchLive } from './MatchLive';
-import { makeObjective, prestigioTexto, switchClub } from '../engine/career';
+import { makeObjective, prestigioTexto, propuestasVigentes, switchClub } from '../engine/career';
 import type { Club, Fixture, GameState, Player } from '../engine/types';
 import { estadoHinchada, humor, precioCaro } from '../engine/hinchada';
 import { nombrePais, paisDe, proximoSel, ventanaActual, ventanaPendiente } from '../engine/seleccion';
@@ -33,6 +38,7 @@ export function HomeScreen() {
   const [report, setReport] = useState<RoundReport | null>(null);
   const [rivalOpen, setRivalOpen] = useState(false);
   const [careerOpen, setCareerOpen] = useState(false);
+  const [popN, setPopN] = useState(0);
   const [quick, setQuick] = useState(false);
   const [live, setLive] = useState<ReturnType<typeof startUserMatch>>(null);
   const club = g.clubs[g.userClubId];
@@ -105,7 +111,7 @@ export function HomeScreen() {
 
   const rival = fx ? g.clubs[fx.home === club.id ? fx.away : fx.home] : null;
   const pre = preseasonPending(g) ? g.pretemporada! : null;
-  const phase = pre ? `Pretemporada · Amistoso ${pre.partidos.filter((f) => f.result).length + 1} de 3` : roundName(g.round);
+  const phase = pre ? `Pretemporada · Amistoso ${pre.partidos.filter((f) => f.result).length + 1} de 3` : roundName(g.round, g.fechas);
   const aviso = g.ayudaAviso && (
     <section className="ayuda-aviso">
       <div className="aa-hd">🎁 Tu ayuda para arrancar</div>
@@ -141,7 +147,7 @@ export function HomeScreen() {
   return (
     <>
       <FichaDT />
-      <PopupEventos />
+      <PopupEventos key={popN} />
       {aviso}
       <SevenCard />
       <TercerTiempo />
@@ -150,14 +156,52 @@ export function HomeScreen() {
           📝 Tenés {g.sponsorOfertas.length} ofertas de sponsors para esta temporada. Tocá acá para elegir una.
         </button>
       )}
+      {propuestasVigentes(g).map((o) => (
+        <button
+          key={`dt-${o.clubId}`}
+          className="notice block-notice"
+          onClick={() => {
+            // Vuelve a abrir la ventana, aunque la hayas dejado para después.
+            o.vista = false;
+            setPopN(popN + 1);
+            refresh();
+          }}
+        >
+          🤝 {g.clubs[o.clubId].nombre} te quiere como entrenador. Tocá acá para contestar.
+        </button>
+      ))}
+      {pumasEsperando(g).map((x) => (
+        <button key={`puma-${x.jugador.id}`} className="notice block-notice" onClick={() => setPopN(popN + 1)}>
+          🇦🇷 {x.jugador.nombre} {x.jugador.apellido} volvió al club y espera tu respuesta. Tocá acá para contestarle.
+        </button>
+      ))}
       {ofertasVigentes(g).length > 0 && (
         <button className="notice block-notice" onClick={() => go('mercado', 'ofertas')}>
-          💰 {ofertasVigentes(g).length === 1 ? 'Te llegó una oferta' : `Te llegaron ${ofertasVigentes(g).length} ofertas`} por tus jugadores. Tocá acá para responder.
+          ✉️ {ofertasVigentes(g).length === 1 ? 'Te llegó una oferta' : `Te llegaron ${ofertasVigentes(g).length} ofertas`} por tus jugadores. Tocá acá para responder.
         </button>
       )}
       {club.plantel.some((id) => g.players[id].lesion > 0) && (
         <button className="notice block-notice" onClick={() => go('plantel', 'lesionados')}>
           🩹 Lesionados: {club.plantel.map((id) => g.players[id]).filter((p) => p.lesion > 0).map((p) => `${p.apellido} (${p.lesion} ${p.lesion === 1 ? 'fecha' : 'fechas'})`).join(', ')}.
+        </button>
+      )}
+      {club.plantel.some((id) => g.players[id].en7) && (
+        <button className="notice block-notice" onClick={() => go('plantel')}>
+          ✈️ Con los Pumas 7 en {etapaActual(g)?.sede}: {club.plantel.map((id) => g.players[id]).filter((p) => p.en7).map((p) => p.apellido).join(', ')}. {vuelta(g)}
+        </button>
+      )}
+      {g.vida?.evento && (
+        <button className="notice block-notice" onClick={() => setPopN(popN + 1)}>
+          {describirVida(g, g.vida.evento).icono} {describirVida(g, g.vida.evento).titulo}. Tocá acá para contestar.
+        </button>
+      )}
+      {club.plantel.some((id) => iconoVida(g.players[id])) && (
+        <button className="notice block-notice" onClick={() => go('equipo')}>
+          {club.plantel.map((id) => g.players[id]).filter((p) => iconoVida(p)).map((p) => (
+            <span key={p.id} style={{ display: 'block' }}>
+              {iconoVida(p)} <b>{p.apellido}</b>: {textoVida(p).replace(/^./, (c) => c.toLowerCase())}.
+            </span>
+          ))}
         </button>
       )}
       {club.presupuesto < 0 && (
@@ -171,7 +215,7 @@ export function HomeScreen() {
       {g.vestuario && <VestuarioCard />}
       {(g.promesas ?? []).map((pr) => (
         <button key={pr.playerId} className="notice block-notice" onClick={() => go('equipo')}>
-          🤝 Le prometiste minutos a {g.players[pr.playerId]?.apellido}: tiene que jugar antes de la {roundName(pr.hasta)}.
+          🤝 Le prometiste minutos a {g.players[pr.playerId]?.apellido}: tiene que jugar antes de la {roundName(pr.hasta, g.fechas)}.
         </button>
       ))}
       <div className="hub-date">
@@ -210,6 +254,9 @@ export function HomeScreen() {
             <TeamBlock g={g} id={fx.away} />
           </div>
         ) : null}
+        {fx && rival && avisosLocalia(g.clubs[fx.home], g.clubs[fx.away], club.id).map((t) => (
+          <div className="small" key={t} style={{ textAlign: 'center', marginTop: 6 }}>🚌 {t}</div>
+        ))}
         {fx && rival && (
           <button className="btn small block" style={{ marginTop: 8 }} onClick={() => setRivalOpen(true)}>
             🔎 {staffEstrellas(club, 'ayudante') ? 'Informe del ayudante sobre el rival' : 'Ver al rival'}
@@ -250,7 +297,7 @@ export function HomeScreen() {
 
       {xvState.cambios > 0 && (
         <div className="notice">
-          Tenés {xvState.cambios} {xvState.cambios === 1 ? 'lugar' : 'lugares'} del XV sin jugador o con un lesionado. Si jugás así, el ayudante completa el equipo automáticamente.{' '}
+          Tenés {xvState.cambios} {xvState.cambios === 1 ? 'lugar' : 'lugares'} del XV sin jugador o con alguien que no puede arrancar. Si jugás así, el ayudante completa el equipo automáticamente.{' '}
           <button className="btn small" onClick={() => go('equipo')}>
             Ver el XV
           </button>
@@ -302,7 +349,7 @@ export function HomeScreen() {
           items={[
             { l: 'Caja', ico: <IcoCaja size={36} />, on: () => go('club', 'caja') },
             { l: 'Entradas', ico: <IcoEntrada size={36} />, on: () => go('club', 'entradas') },
-            { l: 'Estadio', ico: <IcoEstadio size={36} />, on: () => go('club', 'estadio') },
+            { l: 'Ampliar club', ico: <IcoEstadio size={36} />, on: () => go('club', 'estadio') },
             { l: 'Sponsor', ico: <IcoContrato size={36} />, on: () => go('club', 'sponsor') },
           ]}
         />
@@ -328,9 +375,9 @@ export function HomeScreen() {
   );
 }
 
-/** Fecha de cada jornada: la temporada arranca el primer sábado de marzo. */
-export function seasonDate(year: number, round: number) {
-  return fechaLarga(fechaRonda(year, round));
+/** Fecha de cada jornada: según cuántas fechas tenga la liga. */
+export function seasonDate(year: number, round: number, fechas?: number) {
+  return fechaLarga(fechaRonda(year, round, fechas));
 }
 
 /** En el fin de temporada: ofertas de selecciones y la ventana de noviembre o el Mundial. */
@@ -512,7 +559,7 @@ function PromoNote({ g }: { g: GameState }) {
     <div className="notice">
       {series.map(({ k, a }) => (
         <div key={k + a.aTeam}>
-          Repechaje {k === 'A' ? 'A-B' : 'B-C'} a dos partidos: {g.clubs[a!.aTeam].nombre} ({k === 'A' ? 'Primera A' : 'Primera B'}) contra {g.clubs[a!.bTeam].nombre} ({k === 'A' ? 'Primera B' : 'Primera C'}). Global: {g.clubs[a!.aTeam].corto} {a!.ptsA} - {a!.ptsB} {g.clubs[a!.bTeam].corto}.
+          Repechaje {k === 'A' ? 'Top 14-B' : 'B-C'} a dos partidos: {g.clubs[a!.aTeam].nombre} ({k === 'A' ? 'Top 14' : 'Primera B'}) contra {g.clubs[a!.bTeam].nombre} ({k === 'A' ? 'Primera B' : 'Primera C'}). Global: {g.clubs[a!.aTeam].corto} {a!.ptsA} - {a!.ptsB} {g.clubs[a!.bTeam].corto}.
         </div>
       ))}
     </div>
@@ -586,7 +633,7 @@ function SeasonEnd() {
         <p>
           {club.nombre} terminó <b>{rec.posicionUsuario.puesto}.º</b> en {DIV_NAME[rec.posicionUsuario.division]}.{' '}
           {champ && '¡Salieron campeones! '}
-          {up && `¡Ascendieron a ${fueA === 'B' ? 'Primera A' : 'Primera B'}! `}
+          {up && `¡Ascendieron ${fueA === 'B' ? 'al Top 14' : 'a Primera B'}! `}
           {down && `Descendieron a ${fueA === 'A' ? 'Primera B' : 'Primera C'}. `}
         </p>
       </div>
@@ -597,16 +644,16 @@ function SeasonEnd() {
         </p>
         {rec.repechajes?.map((p) => (
           <p key={p.primera} className="small">
-            <b>Repechaje {p.cual === 'A' ? 'A-B' : 'B-C'}:</b> {p.global} en el global. {p.ganador === p.primera ? `${n(p.primera)} se queda en ${p.cual === 'A' ? 'Primera A' : 'Primera B'}.` : `${n(p.ascenso)} asciende y ${n(p.primera)} desciende.`}
+            <b>Repechaje {p.cual === 'A' ? 'Top 14-B' : 'B-C'}:</b> {p.global} en el global. {p.ganador === p.primera ? `${n(p.primera)} se queda en ${p.cual === 'A' ? 'el Top 14' : 'Primera B'}.` : `${n(p.ascenso)} asciende y ${n(p.primera)} desciende.`}
           </p>
         ))}
         {!rec.repechajes && rec.promocion && (
           <p className="small">
-            <b>Promoción:</b> {rec.promocion.global} en el global. {rec.promocion.ganador === rec.promocion.primera ? `${n(rec.promocion.primera)} se queda en Primera A.` : `${n(rec.promocion.ascenso)} asciende y ${n(rec.promocion.primera)} desciende.`}
+            <b>Promoción:</b> {rec.promocion.global} en el global. {rec.promocion.ganador === rec.promocion.primera ? `${n(rec.promocion.primera)} se queda en el Top 14.` : `${n(rec.promocion.ascenso)} asciende y ${n(rec.promocion.primera)} desciende.`}
           </p>
         )}
         <p className="small">
-          <b>Suben a la A:</b> {rec.asciende.map(n).join(' y ')}. <b>Bajan a la B:</b> {rec.desciende.map(n).join(' y ')}.
+          <b>Suben al Top 14:</b> {rec.asciende.map(n).join(' y ')}. <b>Bajan a la B:</b> {rec.desciende.map(n).join(' y ')}.
         </p>
         {rec.ascC && (
           <>
@@ -621,7 +668,7 @@ function SeasonEnd() {
         )}
         {rec.maxTrymanA && (
           <p className="small">
-            <b>Máximo tryman de Primera A:</b> {rec.maxTrymanA.nombre} ({g.clubs[rec.maxTrymanA.clubId]?.corto}), {rec.maxTrymanA.tries} tries.
+            <b>Máximo tryman del Top 14:</b> {rec.maxTrymanA.nombre} ({g.clubs[rec.maxTrymanA.clubId]?.corto}), {rec.maxTrymanA.tries} tries.
           </p>
         )}
       </div>
@@ -650,6 +697,8 @@ function SeasonEnd() {
 function OfferList({ onPick }: { onPick: (id: string) => void }) {
   const { g } = useGame();
   const car = g.career;
+  // Si no te echaron, irte se confirma con un segundo toque.
+  const [seguro, setSeguro] = useState('');
   if (!car.ofertas.length) return <p className="small muted">No te llegó ninguna oferta.</p>;
   return (
     <div>
@@ -665,8 +714,8 @@ function OfferList({ onPick }: { onPick: (id: string) => void }) {
                 {DIV_NAME[c.division]} · Objetivo: {obj.texto.toLowerCase()}
               </div>
             </div>
-            <button className="btn small" style={{ background: 'var(--turf)', color: 'var(--chalk)', borderColor: 'transparent' }} onClick={() => onPick(c.id)}>
-              Aceptar
+            <button className="btn small" style={{ background: 'var(--turf)', color: 'var(--chalk)', borderColor: 'transparent' }} onClick={() => (car.despedido || seguro === c.id ? onPick(c.id) : setSeguro(c.id))}>
+              {seguro === c.id ? '¿Seguro? Tocá de nuevo' : 'Aceptar'}
             </button>
           </div>
         );
@@ -691,9 +740,9 @@ function BoardVerdict() {
       <p className="small">
         Tu prestigio: <b>{prestigioTexto(car.prestigio)}</b> ({car.prestigio} de 100).
       </p>
-      {g.modo === 'carrera' && (
+      {(g.modo === 'carrera' || car.ofertas.length > 0) && (
         <>
-          <h3>Ofertas</h3>
+          <h3>Ofertas de otros clubes</h3>
           <OfferList
             onPick={async (id) => {
               switchClub(g, id);
@@ -777,7 +826,7 @@ function CareerSheet({ g, onClose }: { g: GameState; onClose: () => void }) {
                   {h.puesto}.º en {DIV_NAME[h.division]} · {h.objetivo}
                 </div>
               </div>
-              <span className={`pill ${h.despedido ? 'loss' : h.cumplido ? 'win' : 'draw'}`}>{h.despedido ? 'Echado' : h.cumplido ? 'Cumplió' : 'No cumplió'}</span>
+              <span className={`pill ${h.despedido ? 'loss' : h.cumplido ? 'win' : 'draw'}`}>{h.despedido ? 'Echado' : h.seFue ? 'Se fue' : h.cumplido ? 'Cumplió' : 'No cumplió'}</span>
             </div>
           ))}
         </div>
@@ -792,8 +841,10 @@ function PreseasonPicker() {
   const p = g.pretemporada!;
   const user = g.clubs[g.userClubId];
   const elegir = async (i: number | null) => {
-    if (i === null) skipPreseason(g);
-    else choosePreseason(g, i);
+    if (i === null) {
+      skipPreseason(g);
+      avisarCircuito7(g);
+    } else choosePreseason(g, i);
     refresh();
     await saveNow();
     window.scrollTo(0, 0);
@@ -803,7 +854,7 @@ function PreseasonPicker() {
       <div className="card stack">
         <h3>Pretemporada {g.temporada}</h3>
         <p className="small" style={{ margin: 0 }}>
-          Antes de que arranque {DIV_NAME[user.division]}, te invitan a tres torneos amistosos. Elegí uno: son tres partidos para conocer al plantel, probar el XV y la
+          Antes de que arranque {user.division === 'A' ? 'el' : 'la'} {DIV_NAME[user.division]}, te invitan a tres torneos amistosos. Elegí uno: son tres partidos para conocer al plantel, probar el XV y la
           táctica. No suman puntos en la tabla, y al final cobrás el premio.
         </p>
       </div>
@@ -881,12 +932,12 @@ function PressConference() {
   const f = conferenciaPendiente(g)!;
   const club = g.clubs[g.userClubId];
   const rival = g.clubs[f.home === club.id ? f.away : f.home];
-  const motivo = isDerby(g.clubs[f.home], g.clubs[f.away]) ? `del clásico contra ${rival.nombre}` : `de la ${COMP_NAME[f.comp].toLowerCase()} contra ${rival.nombre}`;
+  const motivo = isDerby(g.clubs[f.home], g.clubs[f.away]) ? `del clásico contra ${rival.nombre}` : `${f.comp === 'A' ? 'del Top 14' : `de la ${COMP_NAME[f.comp].toLowerCase()}`} contra ${rival.nombre}`;
   return (
     <section className="card stack press">
       <h3>🎤 Conferencia de prensa</h3>
       <p className="small" style={{ margin: 0 }}>
-        Antes {motivo}, un periodista de {DIARIO_NOMBRE} te pregunta: <i>"¿Qué le dice a la gente?"</i>
+        Antes {motivo}, {ELIGE_FIGURA}, el periodista de {DIARIO_NOMBRE}, te pregunta: <i>"¿Qué le dice a la gente?"</i>
       </p>
       {RESPUESTAS_PRENSA.map((r, i) => (
         <button
@@ -912,7 +963,7 @@ function Diario() {
   const [todas, setTodas] = useState(false);
   const ed = g.diario?.[0];
   if (!ed || !ed.titulares.length) return null;
-  const titulo = (e: NonNullable<GameState['diario']>[number]) => (e.round === 99 ? `Temporada ${e.temporada} · Premios` : `Temporada ${e.temporada} · ${roundName(e.round)}`);
+  const titulo = (e: NonNullable<GameState['diario']>[number]) => (e.round === 99 ? `Temporada ${e.temporada} · Premios` : `Temporada ${e.temporada} · ${roundName(e.round, e.temporada === g.temporada ? g.fechas : Math.max(18, g.fechas ?? 18))}`);
   const Ed = ({ e }: { e: NonNullable<GameState['diario']>[number] }) => (
     <>
       <div className="paper-date">{titulo(e)}</div>
@@ -931,10 +982,12 @@ function Diario() {
         <span>{DIARIO_NOMBRE}</span>
         <button className="btn small" onClick={() => setTodas(true)}>Anteriores</button>
       </div>
+      <div className="paper-director">Director: <b>{DIARIO_DIRECTOR}</b></div>
       <Ed e={ed} />
       {todas && (
         <Sheet title={DIARIO_NOMBRE} onClose={() => setTodas(false)}>
           <div className="stack">
+            <div className="paper-director">Director: <b>{DIARIO_DIRECTOR}</b></div>
             {(g.diario ?? []).map((e, i) => (
               <section key={i} className="paper">
                 <Ed e={e} />
@@ -954,7 +1007,7 @@ function VestuarioCard() {
   const d = describirEvento(g, e);
   return (
     <section className="card stack press">
-      <h3>🗣 {d.titulo}</h3>
+      <h3>{e.tipo === 'periodista' ? '📰' : '🗣'} {d.titulo}</h3>
       <p className="small" style={{ margin: 0 }}>{d.texto}</p>
       {d.opciones.map((o, i) => (
         <button

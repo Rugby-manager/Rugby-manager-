@@ -1,8 +1,10 @@
 import { isDerby } from './extras';
 import { Rng, clamp } from './rng';
-import { sponsorOffers } from './club';
+import { saldarGastos, sponsorOffers } from './club';
+import { tercerPendiente } from './tercer';
 import { DIV_NAME, addNews, divisionClubs, matchWinner, standings } from './game';
 import type { Club, DivId, Fixture, GameState, SeasonRecord } from './types';
+import { logMoney } from './market';
 import { ajusteObjetivo, cierreDirectiva, directivaDe, factorConfianza } from './elecciones';
 
 export type ObjetivoTipo = 'campeon' | 'playoffs' | 'mitad' | 'salvarse' | 'ascenso' | 'promocion' | 'tranquila';
@@ -28,6 +30,19 @@ export interface CareerSeason {
   cumplido: boolean;
   logro?: string;
   despedido?: boolean;
+  /** Te fuiste a otro club a mitad de temporada. */
+  seFue?: boolean;
+}
+
+/** Un club te quiere como entrenador en medio de la temporada. */
+export interface Propuesta {
+  clubId: string;
+  /** Fecha en que llegó. */
+  fecha: number;
+  /** Dijiste que lo ibas a pensar: no salta más la ventana, queda el aviso en Inicio. */
+  vista?: boolean;
+  /** Tocaste aceptar y falta confirmar. */
+  confirmar?: boolean;
 }
 
 export interface Career {
@@ -37,6 +52,14 @@ export interface Career {
   historial: CareerSeason[];
   ofertas: Offer[];
   despedido: boolean;
+  /** Clubes que te quieren ahora, con la temporada en marcha. */
+  propuestas?: Propuesta[];
+  /** Fecha de la última propuesta de esta temporada. */
+  ultimaPropuesta?: number;
+  /** Clubes que ya te llamaron esta temporada: no insisten. */
+  llamaron?: string[];
+  /** Clubes que dejaste esta temporada: no te vuelven a llamar hasta la próxima. */
+  dejados?: string[];
   /** Veredicto de la directiva al terminar la temporada. */
   veredicto?: string;
 }
@@ -62,18 +85,21 @@ function repRank(g: GameState, club: Club) {
 
 export function makeObjective(g: GameState, club: Club): Objetivo {
   // La comisión exitista pide más; la paciente, menos.
-  const r = clamp(repRank(g, club) + ajusteObjetivo(g, club.id), 1, 10);
+  const n = Math.max(10, divisionClubs(g, club.division).length);
+  const r = clamp(repRank(g, club) + ajusteObjetivo(g, club.id), 1, n);
+  const mitad = Math.round(n / 2);
+  const arribaDe = Math.round(n * 0.7);
   if (club.division === 'A') {
-    if (r <= 2) return { tipo: 'campeon', puesto: 1, texto: 'Salir campeón de Primera A' };
-    if (r <= 5) return { tipo: 'playoffs', puesto: 4, texto: 'Meterse en los playoffs (los 4 primeros)' };
-    if (r <= 7) return { tipo: 'mitad', puesto: 5, texto: 'Terminar en la mitad de arriba (5.º o mejor)' };
-    return { tipo: 'salvarse', puesto: 6, texto: 'Salvarse: evitar el descenso y el repechaje (6.º o mejor)' };
+    if (r <= 2) return { tipo: 'campeon', puesto: 1, texto: 'Salir campeón del Top 14' };
+    if (r <= mitad) return { tipo: 'playoffs', puesto: 4, texto: 'Meterse en los playoffs (los 4 primeros)' };
+    if (r <= arribaDe) return { tipo: 'mitad', puesto: mitad, texto: `Terminar en la mitad de arriba (${mitad}.º o mejor)` };
+    return { tipo: 'salvarse', puesto: n - 4, texto: `Salvarse: evitar el descenso y el repechaje (${n - 4}.º o mejor)` };
   }
-  const arriba = club.division === 'B' ? 'Primera A' : 'Primera B';
-  if (r <= 2) return { tipo: 'ascenso', puesto: 2, texto: `Ascender a ${arriba}` };
-  if (r <= 5) return { tipo: 'promocion', puesto: 4, texto: 'Pelear el ascenso: terminar 4.º o mejor (repechaje)' };
-  if (r <= 7) return { tipo: 'mitad', puesto: 5, texto: 'Terminar en la mitad de arriba (5.º o mejor)' };
-  return { tipo: 'tranquila', puesto: club.division === 'B' ? 6 : 8, texto: club.division === 'B' ? 'Una temporada tranquila: evitar el descenso y el repechaje (6.º o mejor)' : 'Una temporada tranquila (8.º o mejor)' };
+  const arriba = club.division === 'B' ? 'el Top 14' : 'la Primera B';
+  if (r <= 2) return { tipo: 'ascenso', puesto: 2, texto: `Ascender a ${arriba}`.replace('a el', 'al') };
+  if (r <= mitad) return { tipo: 'promocion', puesto: 4, texto: 'Pelear el ascenso: terminar 4.º o mejor (repechaje)' };
+  if (r <= arribaDe) return { tipo: 'mitad', puesto: mitad, texto: `Terminar en la mitad de arriba (${mitad}.º o mejor)` };
+  return { tipo: 'tranquila', puesto: club.division === 'B' ? n - 4 : n - 2, texto: club.division === 'B' ? `Una temporada tranquila: evitar el descenso y el repechaje (${n - 4}.º o mejor)` : `Una temporada tranquila (${n - 2}.º o mejor)` };
 }
 
 export function newCareer(g: GameState): Career {
@@ -126,7 +152,7 @@ export function afterUserMatch(g: GameState, f: Fixture, rng: Rng) {
   c.confianza = antes + (c.confianza - antes) * factorConfianza(g);
   c.confianza = clamp(Math.round(c.confianza), 0, 100);
   const limite = g.directiva?.clubId === me && g.directiva.estilo === 'paciente' ? 4 : 8;
-  if (isCareer(g) && !c.despedido && c.confianza <= limite && g.round <= 16) {
+  if (isCareer(g) && !c.despedido && c.confianza <= limite && g.round <= (g.fechas ?? 18) - 2) {
     fire(g, rng, 'La comisión directiva perdió la paciencia con los malos resultados y decidió echarte.');
   }
 }
@@ -146,16 +172,87 @@ function fire(g: GameState, rng: Rng, motivo: string) {
     cumplido: false,
     despedido: true,
   });
+  c.propuestas = [];
+  c.dejados = [...(c.dejados ?? []), club.id];
   c.ofertas = makeOffers(g, rng, { fired: true });
   addNews(g, 'Te echaron', `${club.nombre} despidió a ${g.manager}. ${motivo}`);
+}
+
+/** Hasta qué tamaño de club te puede llamar: por tu prestigio, o por el lugar que ya ocupás. */
+const techo = (g: GameState) => {
+  const p = g.career!.prestigio;
+  return Math.max(repMax(p), g.clubs[g.userClubId].reputacion + 2 + p / 25);
+};
+
+/** Cuántas fechas esperan tu respuesta. */
+export const PROPUESTA_FECHAS = 3;
+const PRIMERA_FECHA = 4;
+
+export function propuestasVigentes(g: GameState): Propuesta[] {
+  if (g.phase !== 'regular' || !g.career || g.career.despedido) return [];
+  return (g.career.propuestas ?? []).filter((o) => g.clubs[o.clubId] && o.clubId !== g.userClubId && g.round - o.fecha <= PROPUESTA_FECHAS);
+}
+
+/** Después de cada fecha de la liga, otro club te puede querer como entrenador (en los dos modos). Si andás bien, llaman más. */
+export function generarPropuesta(g: GameState, rng: Rng): Propuesta | null {
+  const c = g.career;
+  if (!c || c.despedido || g.phase !== 'regular') return null;
+  c.propuestas = propuestasVigentes(g);
+  const F = g.fechas ?? 18;
+  // Tiene que quedar torneo para jugar, y llega de a una.
+  if (!Number.isInteger(g.round) || g.round < PRIMERA_FECHA || g.round > F - 5 || c.propuestas.length) return null;
+  if (c.ultimaPropuesta != null && g.round - c.ultimaPropuesta < PROPUESTA_FECHAS + 2) return null;
+  const yo = g.clubs[g.userClubId];
+  const pos = standings(g, yo.division).findIndex((r) => r.clubId === yo.id) + 1;
+  const bien = pos <= c.objetivo.puesto;
+  const mal = pos > c.objetivo.puesto + 3;
+  // La primera del año llega casi seguro si andás bien; las otras, cada tanto.
+  if (!rng.chance((c.ultimaPropuesta == null ? 0.3 : 0.15) * (bien ? 1 : mal ? 0.25 : 0.6))) return null;
+  const max = techo(g) - (mal ? 4 : 0);
+  const pool = Object.values(g.clubs).filter((x) => x.id !== yo.id && x.division !== 'X' && !c.dejados?.includes(x.id) && !c.llamaron?.includes(x.id) && x.reputacion <= max && x.reputacion >= yo.reputacion - 5);
+  if (!pool.length) return null;
+  // Tientan más los clubes grandes.
+  const club = rng.weighted(pool, pool.map((x) => (bien ? 1.3 : 1.1) ** (x.reputacion - yo.reputacion)));
+  const o: Propuesta = { clubId: club.id, fecha: g.round };
+  c.propuestas.push(o);
+  c.ultimaPropuesta = g.round;
+  c.llamaron = [...(c.llamaron ?? []), club.id];
+  addNews(g, '🤝 Te quieren como entrenador', `${club.nombre} (${DIV_NAME[club.division]}) quiere que dirijas a su equipo. Tenés ${PROPUESTA_FECHAS} fechas para contestar.`);
+  return o;
+}
+
+export function rechazarPropuesta(g: GameState, clubId: string): string {
+  const c = g.career!;
+  c.propuestas = (c.propuestas ?? []).filter((o) => o.clubId !== clubId);
+  c.confianza = clamp(c.confianza + 3, 0, 100);
+  return `Le dijiste que no a ${g.clubs[clubId].nombre} y te quedás en ${g.clubs[g.userClubId].nombre}. La comisión directiva lo valora (+3 de confianza).`;
+}
+
+/** Aceptás: dejás tu club y seguís la temporada en el nuevo, desde la misma fecha. */
+export function aceptarPropuesta(g: GameState, clubId: string): string {
+  if (!propuestasVigentes(g).some((o) => o.clubId === clubId)) throw new Error('Esa propuesta ya no está.');
+  const c = g.career!;
+  const viejo = g.clubs[g.userClubId];
+  c.historial.push({
+    temporada: g.temporada,
+    clubId: viejo.id,
+    division: viejo.division,
+    puesto: standings(g, viejo.division).findIndex((r) => r.clubId === viejo.id) + 1,
+    objetivo: c.objetivo.texto,
+    cumplido: false,
+    seFue: true,
+  });
+  c.dejados = [...(c.dejados ?? []), viejo.id];
+  switchClub(g, clubId);
+  return `¡Sos el nuevo entrenador de ${g.clubs[clubId].nombre}! Objetivo: ${c.objetivo.texto.toLowerCase()}.`;
 }
 
 /** Clubes que te ofrecen trabajo. */
 export function makeOffers(g: GameState, rng: Rng, opts: { fired: boolean; good?: boolean }): Offer[] {
   const c = g.career!;
   const current = g.clubs[g.userClubId];
-  const max = repMax(c.prestigio);
-  let pool = Object.values(g.clubs).filter((x) => x.id !== current.id && x.division !== 'X' && x.reputacion <= max);
+  const max = opts.fired ? repMax(c.prestigio) : techo(g);
+  let pool = Object.values(g.clubs).filter((x) => x.id !== current.id && !c.dejados?.includes(x.id) && x.division !== 'X' && x.reputacion <= max);
   if (!opts.fired) pool = pool.filter((x) => x.reputacion >= current.reputacion - 1);
   else pool = pool.filter((x) => x.reputacion <= Math.max(current.reputacion + 1, 60));
   if (!pool.length && opts.fired) pool = Object.values(g.clubs).filter((x) => x.id !== current.id && x.division !== 'X').sort((a, b) => a.reputacion - b.reputacion).slice(0, 3);
@@ -197,10 +294,10 @@ export function closeCareerSeason(g: GameState, rec: SeasonRecord, rng: Rng) {
   let dp = cumplido ? 8 : -8;
   if (campeon) {
     dp += 25;
-    logro = `Campeón de Primera A ${g.temporada}`;
+    logro = `Campeón del Top 14 ${g.temporada}`;
   } else if (rec.subcampeonA === me) {
     dp += 10;
-    logro = `Subcampeón de Primera A ${g.temporada}`;
+    logro = `Subcampeón del Top 14 ${g.temporada}`;
   } else if (rec.campeonB === me) {
     dp += 15;
     logro = `Campeón de Primera B ${g.temporada}`;
@@ -236,10 +333,13 @@ export function closeCareerSeason(g: GameState, rec: SeasonRecord, rng: Rng) {
         ? '¡La comisión directiva está feliz! Cumpliste de sobra.'
         : 'Objetivo cumplido. La comisión directiva confía en vos.'
       : 'No cumpliste el objetivo, pero la comisión directiva te da otra oportunidad. Ojo el año que viene.';
-    c.ofertas = g.modo === 'carrera' ? makeOffers(g, rng, { fired: false, good: cumplido }) : [];
+    c.ofertas = makeOffers(g, rng, { fired: false, good: cumplido });
     if (c.ofertas.length) addNews(g, 'Te llegaron ofertas', `${c.ofertas.map((x) => g.clubs[x.clubId].nombre).join(', ')} ${c.ofertas.length > 1 ? 'quieren' : 'quiere'} que dirijas a su equipo.`);
   }
 }
+
+/** Lo mínimo que hay en caja cuando agarrás un club. */
+const CAJA_MINIMA: Record<DivId, number> = { A: 25_000_000, B: 18_000_000, C: 12_000_000, X: 12_000_000 };
 
 /** Cambiás de club (por una oferta). */
 export function switchClub(g: GameState, clubId: string) {
@@ -255,12 +355,20 @@ export function switchClub(g: GameState, clubId: string) {
     p.estrella = false;
     addNews(g, 'Tu figura se queda', `${p.nombre} ${p.apellido} sigue en ${old.nombre}: la estrella es del club.`);
   }
+  // Los asuntos pendientes quedan en el club viejo.
+  old.pagadoFecha = undefined;
+  old.cuentaAnual = undefined;
+  g.ofertas = [];
+  g.vestuario = null;
+  if (g.vida) g.vida.evento = null;
+  g.promesas = [];
   g.userClubId = clubId;
   g.clubs[clubId].hinchada ??= 55;
   g.caja = [];
   g.ultimasMejoras = [];
   c.despedido = false;
   c.ofertas = [];
+  c.propuestas = [];
   c.veredicto = undefined;
   c.confianza = 55;
   directivaDe(g);
@@ -271,6 +379,19 @@ export function switchClub(g: GameState, clubId: string) {
     g.sponsorOfertas = sponsorOffers(nuevo.reputacion, rng, nuevo);
     g.rng = rng.s;
   } else g.sponsorOfertas = [];
+  // El último partido de tu club nuevo no lo dirigiste vos: ese tercer tiempo ya pasó.
+  const tercer = tercerPendiente(g);
+  if (tercer) g.tercerTiempo = { fixtureId: tercer.id };
+  if (g.phase !== 'fin') {
+    // Se arma el presupuesto de lo que queda del año, y nadie arranca sin plata.
+    nuevo.pagadoFecha = undefined;
+    saldarGastos(g);
+    const piso = CAJA_MINIMA[nuevo.division];
+    if (nuevo.presupuesto < piso) {
+      logMoney(g, 'Aporte de la comisión directiva para arrancar', piso - nuevo.presupuesto);
+      nuevo.presupuesto = piso;
+    }
+  }
   addNews(g, `Nuevo club: ${g.clubs[clubId].nombre}`, `${g.manager} es el nuevo entrenador de ${g.clubs[clubId].nombre}. Objetivo: ${c.objetivo.texto.toLowerCase()}.`);
 }
 
@@ -279,6 +400,10 @@ export function startCareerSeason(g: GameState) {
   if (!g.career) return;
   const c = g.career;
   c.ofertas = [];
+  c.propuestas = [];
+  c.ultimaPropuesta = undefined;
+  c.dejados = [];
+  c.llamaron = [];
   c.veredicto = undefined;
   const d = directivaDe(g);
   d.cajaInicio = g.clubs[g.userClubId].presupuesto;

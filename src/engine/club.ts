@@ -1,10 +1,11 @@
 import { isDerby } from './extras';
 import { Rng, clamp } from './rng';
-import { overall, wageFor } from './players';
+import { overall } from './players';
+import { BEN_KEYS, CONVENCIDO, costoBenFecha, costoPropuesta, firmarPropuesta, interes, interesMaximo, limpiarBeneficios, revisar, sugerir, type Propuesta } from './propuesta';
 import { logMoney } from './market';
 import { APELLIDOS, NOMBRES } from './names';
 import { costoCantera } from './m19';
-import type { Club, Fixture, GameState, InstKey, Instalaciones, Player, SponsorDeal, SponsorExtra, Staff, StaffKey } from './types';
+import type { Club, Fixture, GameState, InstContacto, InstKey, Instalaciones, Player, SponsorDeal, SponsorExtra, Staff, StaffKey } from './types';
 
 // ---------- Instalaciones ----------
 
@@ -13,7 +14,7 @@ export interface InstInfo {
   max: number;
   /** Cuánto sale subir al nivel n. */
   costo: (n: number) => number;
-  /** Fechas que tarda la obra. */
+  /** Fechas que tarda la obra (0 = es un acuerdo y sirve en el momento). */
   fechas: number;
   /** Mantenimiento por fecha y por nivel. */
   mant: number;
@@ -53,9 +54,46 @@ export const INST: Record<InstKey, InstInfo> = {
     mant: 30_000,
     efecto: 'Asado y bebida después de cada partido de local: deja plata por cada persona que va a la cancha y suma socios.',
   },
+  bolsa: {
+    nombre: 'Bolsa de trabajo',
+    max: 5,
+    costo: (n) => 5_000_000 * n,
+    fechas: 0,
+    mant: 30_000,
+    efecto: 'Una oficina que consigue empleo con empresas amigas. Cada nivel suma 3 puestos de trabajo y una estrella, así podés ofrecer puestos mejores.',
+  },
+  casa: {
+    nombre: 'Casa del club',
+    max: 3,
+    costo: (n) => 6_000_000 * n,
+    fechas: 4,
+    mant: 40_000,
+    efecto: 'Departamentos propios para el plantel. Cada nivel hace que cada depto te cueste un 20% menos y suma una estrella, así podés ofrecer deptos mejores.',
+  },
+  convenio: {
+    nombre: 'Convenio con facultades',
+    max: 3,
+    costo: (n) => 4_000_000 * n,
+    fechas: 0,
+    mant: 20_000,
+    efecto: 'Acuerdos con universidades. Cada nivel hace que cada beca te cueste un 20% menos y suma una estrella, así podés ofrecer becas mejores.',
+  },
+  marcas: {
+    nombre: 'Área de marcas',
+    max: 3,
+    costo: (n) => 4_000_000 * n,
+    fechas: 0,
+    mant: 20_000,
+    efecto: 'Alguien que consigue marcas de ropa para los jugadores. Cada nivel suma 2 lugares y una estrella, así podés ofrecer contratos mejores.',
+  },
 };
 
-export const INST_ORDER: InstKey[] = ['tribunas', 'gimnasio', 'campo', 'quincho'];
+/** El estadio y dónde se entrena: son obras de verdad y todas le sirven a un sponsor. */
+export const INST_ESTADIO: InstKey[] = ['tribunas', 'gimnasio', 'campo', 'quincho'];
+/** Lo que te deja ofrecer más cosas para fichar. */
+export const INST_CONTACTOS: InstContacto[] = ['bolsa', 'casa', 'convenio', 'marcas'];
+export const INST_ORDER: InstKey[] = [...INST_CONTACTOS, ...INST_ESTADIO];
+export const nivelInst = (c: Club, k: InstKey) => c.inst?.[k] ?? 0;
 
 export const capacidad = (c: Club) => 2_000 + 1_500 * (c.inst?.tribunas ?? 0);
 
@@ -67,12 +105,12 @@ export function instInicial(rep: number): Instalaciones {
 
 export function canBuild(g: GameState, k: InstKey): { ok: boolean; reason?: string; costo: number } {
   const c = g.clubs[g.userClubId];
-  const n = c.inst[k] + 1;
+  const n = nivelInst(c, k) + 1;
   const info = INST[k];
   const costo = info.costo(n);
-  if (c.inst[k] >= info.max) return { ok: false, reason: 'Ya está al máximo.', costo };
+  if (n > info.max) return { ok: false, reason: 'Ya está al máximo.', costo };
   if (c.obras.some((o) => o.tipo === k)) return { ok: false, reason: 'Ya hay una obra en marcha.', costo };
-  if (c.obras.length >= 2) return { ok: false, reason: 'Hay dos obras en marcha: esperá que termine una.', costo };
+  if (info.fechas && c.obras.length >= 2) return { ok: false, reason: 'Hay dos obras en marcha: esperá que termine una.', costo };
   if (c.presupuesto < costo) return { ok: false, reason: 'No alcanza la plata.', costo };
   return { ok: true, costo };
 }
@@ -81,10 +119,16 @@ export function build(g: GameState, k: InstKey): string {
   const chk = canBuild(g, k);
   if (!chk.ok) throw new Error(chk.reason);
   const c = g.clubs[g.userClubId];
+  const n = nivelInst(c, k) + 1;
   c.presupuesto -= chk.costo;
+  if (!INST[k].fechas) {
+    c.inst[k] = n;
+    logMoney(g, `Ampliación: ${INST[k].nombre.toLowerCase()} nivel ${n}`, -chk.costo);
+    return `¡Listo! ${INST[k].nombre} nivel ${n}: ya podés ofrecer más.`;
+  }
   c.obras.push({ tipo: k, fechas: INST[k].fechas, total: INST[k].fechas });
-  logMoney(g, `Obra: ${INST[k].nombre} nivel ${c.inst[k] + 1}`, -chk.costo);
-  return `Arrancó la obra: ${INST[k].nombre.toLowerCase()} nivel ${c.inst[k] + 1}. Tarda ${INST[k].fechas} fechas.`;
+  logMoney(g, `Obra: ${INST[k].nombre} nivel ${n}`, -chk.costo);
+  return `Arrancó la obra: ${INST[k].nombre.toLowerCase()} nivel ${n}. Tarda ${INST[k].fechas} fechas.`;
 }
 
 // ---------- Empleados ----------
@@ -188,7 +232,7 @@ export function staffInicial(rep: number): Staff {
 export const cuotaSocio = (rep: number) => Math.round((700 + (rep - 40) * 25) / 50) * 50;
 export const precioReferencia = (rep: number) => Math.round((1500 + (rep - 40) * 50) / 100) * 100;
 export const sociosIniciales = (rep: number) => Math.round(((rep - 35) * 70) / 10) * 10;
-export const tv = (c: Club) => (c.division === 'A' ? 1_200_000 : c.division === 'B' ? 650_000 : 550_000);
+export const tv = (c: Club) => (c.division === 'A' ? 350_000 : c.division === 'B' ? 200_000 : 150_000);
 
 /** Cómo viene el equipo en los últimos partidos (-1 a 1). */
 function racha(g: GameState, clubId: string) {
@@ -213,6 +257,9 @@ export interface Asistencia {
   lleno: boolean;
 }
 
+/** Lo que le queda al club de cada entrada: la otra mitad paga la seguridad, la ambulancia y los árbitros. */
+export const PARTE_ENTRADAS = 0.5;
+
 /** Cuánta gente va a la cancha y cuánto se recauda. */
 export function asistencia(g: GameState, home: Club, away: Club, playoff: boolean, precio = home.precioEntrada): Asistencia {
   const cap = capacidad(home);
@@ -233,11 +280,14 @@ export function asistencia(g: GameState, home: Club, away: Club, playoff: boolea
     publico,
     total,
     capacidad: cap,
-    recaudacion: Math.round((publico * precio) / 1000) * 1000,
+    recaudacion: Math.round((publico * precio * PARTE_ENTRADAS) / 1000) * 1000,
     quincho: Math.round((total * 220 * (home.inst?.quincho ?? 0) * (home.hinchada != null ? 0.6 + home.hinchada / 125 : 1)) / 1000) * 1000,
     lleno: total >= cap,
   };
 }
+
+/** Viajes, seguro médico, ropa, árbitros y comida del plantel, por fecha: en un club amateur es el gasto más grande. */
+export const gastoPlantel = (c: Club) => Math.round((Math.max(4, c.reputacion - 40) * 115_000 * (c.division === 'A' ? 1.3 : 1)) / 1000) * 1000;
 
 /** Gastos fijos del club por fecha. */
 export function gastosFecha(g: GameState, c: Club) {
@@ -245,9 +295,11 @@ export function gastosFecha(g: GameState, c: Club) {
   // Si el sponsor paga los sueldos de los empleados, al club no le cuestan nada.
   // Un ídolo del club que vuelve como empleado cobra un 30% menos.
   const empleados = c.sponsor?.extra?.tipo === 'sueldos' ? 0 : STAFF_ORDER.reduce((s, k) => s + Math.round(staffSueldo(staffEstrellas(c, k), c) * (c.staffPersonas?.[k]?.idolo ? 0.7 : 1)), 0);
-  const mant = Math.round(INST_ORDER.reduce((s, k) => s + INST[k].mant * c.inst[k], 0) * costoDiv(c));
+  const mant = Math.round(INST_ORDER.reduce((s, k) => s + INST[k].mant * nivelInst(c, k), 0) * costoDiv(c));
   const cantera = c.id === g.userClubId ? costoCantera(g) : 0;
-  return { sueldos, empleados, mant, cantera, total: sueldos + empleados + mant + cantera };
+  const beneficios = c.plantel.reduce((s, id) => s + costoBenFecha(c, g.players[id]?.beneficios), 0);
+  const plantel = gastoPlantel(c);
+  return { sueldos, empleados, mant, cantera, beneficios, plantel, total: sueldos + empleados + mant + cantera + beneficios + plantel };
 }
 
 /** Ingresos fijos por fecha (sin las entradas). */
@@ -261,11 +313,34 @@ export function ingresosFecha(c: Club) {
 // La plata fija se mueve una vez por temporada: al arrancar entran las cuotas y la tele del año
 // y se pagan todos los sueldos y gastos del año. Así lo que queda en caja es plata que podés usar.
 
+/** El presupuesto del año se reparte en 18 cuotas, tenga 18 o 26 fechas la liga: así un año cuesta siempre lo mismo. */
 export const FECHAS_TEMPORADA = 18;
 
-/** Fechas de la liga que faltan jugar (las que todavía cubre lo pagado). */
+/** Fechas de la liga que faltan jugar. */
+export function fechasPorJugar(g: GameState): number {
+  const F = g.fechas ?? 18;
+  return g.phase === 'regular' ? Math.max(0, Math.min(F, F + 1 - Math.ceil(g.round))) : 0;
+}
+
+/** Cuotas del presupuesto anual que faltan (las que todavía cubre lo pagado). */
 export function fechasRestantes(g: GameState): number {
-  return g.phase === 'regular' ? Math.max(0, Math.min(FECHAS_TEMPORADA, FECHAS_TEMPORADA + 1 - Math.ceil(g.round))) : 0;
+  return Math.round((fechasPorJugar(g) * FECHAS_TEMPORADA) / (g.fechas ?? 18));
+}
+
+const partes = (x: ReturnType<typeof gastosFecha>) => ({ sueldos: x.sueldos, empleados: x.empleados, mant: x.mant + x.cantera, plantel: x.plantel, beneficios: x.beneficios });
+/** Las cuentas del año con n cuotas por delante. */
+function cuenta(g: GameState, ing: ReturnType<typeof ingresosFecha>, gas: ReturnType<typeof gastosFecha>, n: number): NonNullable<Club['cuentaAnual']> {
+  const p = partes(gas);
+  return { temporada: g.temporada, fechas: n, socios: ing.socios * n, tv: ing.tv * n, sueldos: p.sueldos * n, empleados: p.empleados * n, mant: p.mant * n, plantel: p.plantel * n, beneficios: p.beneficios * n, porFecha: p };
+}
+
+/** Partidas viejas: los gastos de esta temporada ya se pagaron con los montos de antes, así que ni se cobra ni se devuelve la diferencia. */
+export function pasarAAmateur(g: GameState) {
+  const c = g.clubs[g.userClubId];
+  if (!c || c.pagadoFecha == null) return;
+  const gas = gastosFecha(g, c);
+  c.pagadoFecha = gas.total;
+  if (c.cuentaAnual) c.cuentaAnual.porFecha = partes(gas);
 }
 
 /** Al arrancar la temporada: entra la plata fija del año y se pagan los gastos del año. */
@@ -274,11 +349,13 @@ export function cobrarTemporada(g: GameState) {
   const n = FECHAS_TEMPORADA;
   const ing = ingresosFecha(c);
   const gas = gastosFecha(g, c);
-  c.cuentaAnual = { temporada: g.temporada, fechas: n, socios: ing.socios * n, tv: ing.tv * n, sueldos: gas.sueldos * n, empleados: gas.empleados * n, mant: (gas.mant + gas.cantera) * n };
+  c.cuentaAnual = cuenta(g, ing, gas, n);
   c.presupuesto += (ing.total - gas.total) * n;
   logMoney(g, `Cuotas de ${c.socios.toLocaleString('es-AR')} socios (toda la temporada)`, ing.socios * n);
   logMoney(g, 'Derechos de TV (toda la temporada)', ing.tv * n);
-  logMoney(g, `Sueldos del plantel (toda la temporada)`, -gas.sueldos * n);
+  logMoney(g, 'Viajes, seguro médico, ropa y comida del plantel (toda la temporada)', -gas.plantel * n);
+  logMoney(g, 'Viáticos del plantel (toda la temporada)', -gas.sueldos * n);
+  if (gas.beneficios) logMoney(g, 'Departamentos y becas de los jugadores (toda la temporada)', -gas.beneficios * n);
   if (gas.empleados) logMoney(g, 'Sueldos de empleados (toda la temporada)', -gas.empleados * n);
   if (gas.mant) logMoney(g, 'Mantenimiento de instalaciones (toda la temporada)', -gas.mant * n);
   if (gas.cantera) logMoney(g, 'Inversión en la cantera M19 (toda la temporada)', -gas.cantera * n);
@@ -295,6 +372,7 @@ export const costoRestante = (g: GameState, porFecha: number) => porFecha * fech
 export function saldarGastos(g: GameState) {
   const c = g.clubs[g.userClubId];
   if (!c) return;
+  limpiarBeneficios(g);
   const total = gastosFecha(g, c).total;
   if (c.pagadoFecha == null) {
     // Partida vieja o club nuevo a mitad de año: se arma el presupuesto de lo que queda.
@@ -303,9 +381,9 @@ export function saldarGastos(g: GameState) {
     const gas = gastosFecha(g, c);
     c.pagadoFecha = total;
     if (!n) return;
-    c.cuentaAnual = { temporada: g.temporada, fechas: n, socios: ing.socios * n, tv: ing.tv * n, sueldos: gas.sueldos * n, empleados: gas.empleados * n, mant: (gas.mant + gas.cantera) * n };
+    c.cuentaAnual = cuenta(g, ing, gas, n);
     c.presupuesto += (ing.total - gas.total) * n;
-    logMoney(g, `Presupuesto de las ${n} fechas que quedan (cuotas y tele menos sueldos y gastos)`, (ing.total - gas.total) * n);
+    logMoney(g, `Presupuesto de las ${fechasPorJugar(g)} fechas que quedan (cuotas y tele menos viáticos y gastos)`, (ing.total - gas.total) * n);
     return;
   }
   const diff = total - c.pagadoFecha;
@@ -314,13 +392,14 @@ export function saldarGastos(g: GameState) {
   c.pagadoFecha = total;
   if (!n) return;
   c.presupuesto -= diff * n;
-  logMoney(g, diff > 0 ? `Gastos nuevos por las ${n} fechas que quedan` : `Te ahorrás gastos de las ${n} fechas que quedan`, -diff * n);
+  logMoney(g, diff > 0 ? `Gastos nuevos por las ${fechasPorJugar(g)} fechas que quedan` : `Te ahorrás gastos de las ${fechasPorJugar(g)} fechas que quedan`, -diff * n);
   if (c.cuentaAnual?.temporada === g.temporada) {
+    // Lo ya pagado queda; se suma (o se resta) solo lo que cambió, por las cuotas que faltan.
     const ant = c.cuentaAnual;
-    const gas = gastosFecha(g, c);
-    // Se recalcula lo del año: lo ya jugado con lo viejo + lo que falta con lo nuevo (aproximado).
-    const k = n / ant.fechas;
-    c.cuentaAnual = { ...ant, sueldos: Math.round(ant.sueldos * (1 - k) + gas.sueldos * n), empleados: Math.round(ant.empleados * (1 - k) + gas.empleados * n), mant: Math.round(ant.mant * (1 - k) + (gas.mant + gas.cantera) * n) };
+    const p = partes(gastosFecha(g, c));
+    const v = ant.porFecha ?? p;
+    const suma = (k: keyof typeof p) => (ant[k] ?? 0) + (p[k] - v[k]) * n;
+    c.cuentaAnual = { ...ant, sueldos: suma('sueldos'), empleados: suma('empleados'), mant: suma('mant'), plantel: suma('plantel'), beneficios: suma('beneficios'), porFecha: p };
   }
 }
 
@@ -346,7 +425,7 @@ export function weeklyFinances(g: GameState, userFixture: Fixture | undefined, r
   // Obras.
   for (const o of c.obras) o.fechas--;
   for (const o of c.obras.filter((x) => x.fechas <= 0)) {
-    c.inst[o.tipo]++;
+    c.inst[o.tipo] = nivelInst(c, o.tipo) + 1;
     addNewsLocal(g, `¡Obra terminada!`, `Se terminó la obra: ${INST[o.tipo].nombre.toLowerCase()} nivel ${c.inst[o.tipo]}.`);
   }
   c.obras = c.obras.filter((x) => x.fechas > 0);
@@ -366,15 +445,15 @@ const SPONSOR_NOMBRES = [
 ];
 
 export function sponsorOffers(rep: number, rng: Rng, club?: Club): SponsorDeal[] {
-  const base = Math.max(15_000_000, (rep - 45) * 2_000_000);
+  const base = Math.max(5_000_000, (rep - 45) * 700_000);
   const names = rng.shuffle([...SPONSOR_NOMBRES]).slice(0, 4);
   const r = (x: number) => Math.round(x / 100_000) * 100_000;
   // Además de plata, algunos ofrecen otra cosa: pagan menos al firmar pero suman algo al club.
   const extras: SponsorExtra[] = [];
-  const mejorables = club ? INST_ORDER.filter((k) => club.inst[k] < INST[k].max && !club.obras?.some((o) => o.tipo === k)) : [];
+  const mejorables = club ? INST_ESTADIO.filter((k) => nivelInst(club, k) < INST[k].max && !club.obras?.some((o) => o.tipo === k)) : [];
   if (mejorables.length) {
     const k = rng.pick(mejorables);
-    extras.push({ tipo: 'obra', inst: k, texto: `Te paga la obra de ${INST[k].nombre.toLowerCase()} (nivel ${club!.inst[k] + 1}, vale ${Math.round(INST[k].costo(club!.inst[k] + 1) / 1_000_000)} millones).` });
+    extras.push({ tipo: 'obra', inst: k, texto: `Te paga la obra de ${INST[k].nombre.toLowerCase()} (nivel ${nivelInst(club!, k) + 1}, vale ${Math.round(INST[k].costo(nivelInst(club!, k) + 1) / 1_000_000)} millones).` });
   }
   extras.push({ tipo: 'sueldos', texto: 'Paga los sueldos de todos tus empleados durante la temporada.' });
   const premio = r(base * 1.2);
@@ -399,7 +478,7 @@ export function signSponsor(g: GameState, i: number): string {
   g.sponsorOfertas = [];
   logMoney(g, `Sponsor: ${d.nombre}`, d.fijo);
   const x = d.extra;
-  if (x?.tipo === 'obra' && x.inst && c.inst[x.inst] < INST[x.inst].max && !c.obras.some((o) => o.tipo === x.inst)) {
+  if (x?.tipo === 'obra' && x.inst && nivelInst(c, x.inst) < INST[x.inst].max && !c.obras.some((o) => o.tipo === x.inst)) {
     c.obras.push({ tipo: x.inst, fechas: INST[x.inst].fechas, total: INST[x.inst].fechas });
     return `Firmaste con ${d.nombre}. Arrancó la obra de ${INST[x.inst].nombre.toLowerCase()}, y la paga el sponsor.`;
   }
@@ -412,24 +491,34 @@ export function signSponsor(g: GameState, i: number): string {
 
 // ---------- Contratos ----------
 
-/** Lo que pide para renovar (por fecha). */
-export function renewalDemand(p: Player, g?: GameState): number {
-  const div = g?.clubs[g.userClubId]?.division;
-  const base = wageFor(p) * (div === 'C' ? 0.7 : div === 'B' ? 0.85 : 1);
-  const moralF = p.moral < 45 ? 1.25 : p.moral < 60 ? 1.12 : 1.05;
-  // El jugador "de club" firma por menos.
-  const clubF = p.personalidad === 'declub' ? 0.85 : 1;
-  return Math.round((Math.max(base, p.sueldo) * moralF * clubF) / 1000) * 1000;
+/** Lo que hay que ofrecerle para que siga: lo que ya tiene y, si hace falta, algo más. */
+export function propuestaRenovar(g: GameState, p: Player): Propuesta {
+  const igual: Propuesta = { ben: { ...p.beneficios }, viatico: 2 };
+  if (interes(g, p, igual) >= CONVENCIDO) return igual;
+  const n = fechasRestantes(g);
+  const c = g.clubs[g.userClubId];
+  const hoy = p.sueldo + costoBenFecha(c, p.beneficios);
+  return sugerir(g, p, n ? hoy + Math.max(0, c.presupuesto) / n : Infinity);
 }
 
-export function renew(g: GameState, id: string, anios: number): string {
+/** Con lo que tu club puede ofrecer, ¿se queda? */
+export const puedeRenovar = (g: GameState, p: Player) => interesMaximo(g, p) >= CONVENCIDO;
+
+export function renew(g: GameState, id: string, anios: number, prop?: Propuesta): string {
   const p = g.players[id];
+  const c = g.clubs[g.userClubId];
   if (p.clubId !== g.userClubId) throw new Error('No es de tu club.');
-  if (p.edad >= 32 && anios > 1) throw new Error('A esta edad solo firma por una temporada.');
-  p.sueldo = renewalDemand(p, g);
+  if (p.edad >= 32 && anios > 1) throw new Error('A esta edad solo se compromete por una temporada.');
+  const x = prop ?? propuestaRenovar(g, p);
+  const no = revisar(g, p, x);
+  if (no) throw new Error(no);
+  const extra = (costoPropuesta(g, p, x) - p.sueldo - costoBenFecha(c, p.beneficios)) * fechasRestantes(g);
+  if (extra > 0 && c.presupuesto < extra) throw new Error('No te alcanza la caja para lo que le ofrecés.');
+  const nuevo = BEN_KEYS.some((k) => (x.ben[k] ?? 0) > (p.beneficios?.[k] ?? 0));
+  firmarPropuesta(g, p, x);
   p.contrato = Math.max(p.contrato, 0) + anios;
-  p.moral = clamp(p.moral + 5, 0, 100);
-  return `${p.apellido} renovó por ${anios} ${anios === 1 ? 'temporada' : 'temporadas'} más.`;
+  p.moral = clamp(p.moral + (nuevo ? 8 : 5), 0, 100);
+  return `${p.apellido} se queda ${anios} ${anios === 1 ? 'temporada' : 'temporadas'} más.`;
 }
 
 /** Desde esta fecha te avisan de los contratos que se terminan. */

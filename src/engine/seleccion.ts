@@ -367,9 +367,9 @@ export function fechaClub(g: GameState): string {
   if (preseasonPending(g)) {
     const pre = g.pretemporada!;
     const i = pre.elegida == null ? 0 : Math.max(0, pre.partidos.findIndex((f) => !f.result));
-    return iso(fechaAmistoso(g.temporada, i));
+    return iso(fechaAmistoso(g.temporada, i, g.fechas));
   }
-  return iso(fechaRonda(g.temporada, g.round));
+  return iso(fechaRonda(g.temporada, g.round, g.fechas));
 }
 
 /** Tu selección juega antes que el próximo partido del club (o ya terminó la temporada del club). */
@@ -413,7 +413,7 @@ export function abrirVentana(g: GameState, tipo: TipoVentana, rng: Rng): Ventana
     const ids = tipo === 'seis' ? SEIS : RC;
     const comp: CompSel = tipo === 'seis' ? 'SN' : 'RC';
     nombre = tipo === 'seis' ? `Seis Naciones ${y}` : `Rugby Championship ${y}`;
-    const f = tipo === 'seis' ? fechasSeis(y) : fechasRC(y);
+    const f = tipo === 'seis' ? fechasSeis(y) : fechasRC(y, g.fechas);
     const rondas = todosContraTodos(ids, rng);
     jornadas = f.length;
     for (let j = 0; j < f.length; j++) {
@@ -434,7 +434,7 @@ export function abrirVentana(g: GameState, tipo: TipoVentana, rng: Rng): Ventana
     }
   } else if (!mundial && foco.nc) {
     nombre = tipo === 'julio' ? `Nations Championship ${y} · julio` : `Nations Championship ${y} · noviembre`;
-    const f = tipo === 'julio' ? fechasJulio(y) : fechasNoviembre(y);
+    const f = tipo === 'julio' ? fechasJulio(y, g.fechas) : fechasNoviembre(y);
     for (let j = 0; j < 3; j++) {
       for (let i = 0; i < 6; i++) {
         // En julio juegan de local los del sur, en noviembre los del norte.
@@ -445,7 +445,7 @@ export function abrirVentana(g: GameState, tipo: TipoVentana, rng: Rng): Ventana
     if (tipo === 'noviembre') jornadas = 4;
   } else {
     nombre = tipo === 'julio' ? (mundial ? `Tests de preparación ${y}` : `Tests de julio ${y}`) : `Tests de noviembre ${y}`;
-    const f = tipo === 'julio' ? fechasJulio(y) : fechasNoviembre(y);
+    const f = tipo === 'julio' ? fechasJulio(y, g.fechas) : fechasNoviembre(y);
     const rivales = rivalesTest(foco, rng, 3);
     rivales.forEach((r, j) => {
       const local = tipo === 'julio' ? (foco.hemi === 'S' ? j !== 1 : j === 1) : foco.hemi === 'N' ? j !== 1 : j === 1;
@@ -740,8 +740,8 @@ function cerrarVentana(g: GameState, v: Ventana) {
       addNews(g, ok ? '🌎 Cumpliste en el Mundial' : '🌎 El Mundial no salió', `${paisDe(mio).nombre} llegó hasta: ${fase!.toLowerCase()}. La federación pedía: ${obj.texto.toLowerCase()}.`);
       if (fase === 'Campeón') {
         const club = g.clubs[g.userClubId];
-        club.presupuesto += 20_000_000;
-        logMoney(g, `Premio por salir campeón del mundo con ${paisDe(mio).nombre}`, 20_000_000);
+        club.presupuesto += 8_000_000;
+        logMoney(g, `Premio por salir campeón del mundo con ${paisDe(mio).nombre}`, 8_000_000);
       }
     }
   } else if (v.tipo === 'seis' || v.tipo === 'rc') {
@@ -786,7 +786,7 @@ function cerrarVentana(g: GameState, v: Ventana) {
 
 // ---------- Ventana de julio en la liga ----------
 
-export const PREMIO_CONVOCADO = 1_000_000;
+export const PREMIO_CONVOCADO = 400_000;
 
 /** Ventana de julio: si dirigís una selección queda pendiente; si no, se juega sola. */
 export function ventanaJulio(g: GameState, rng: Rng, convocatoriaLiga: () => string[]) {
@@ -812,7 +812,7 @@ export function ventanaJulio(g: GameState, rng: Rng, convocatoriaLiga: () => str
   }
   const v = n.ventanas[n.ventanas.length - 1];
   if (!n.paisId) {
-    avanzarHasta(g, iso(fechasJulio(g.temporada)[2]), rng, true);
+    avanzarHasta(g, iso(fechasJulio(g.temporada, g.fechas)[2]), rng, true);
     const resumen = v.partidos.filter((p) => p.home === 'ARG' || p.away === 'ARG').map((p) => `${p.home === 'ARG' ? p.ph : p.pa}-${p.home === 'ARG' ? p.pa : p.ph} vs ${paisDe(p.home === 'ARG' ? p.away : p.home).nombre}`).join(', ');
     g.seleccion = { temporada: g.temporada, ids, rival: v.nombre, resultado: resumen };
   } else {

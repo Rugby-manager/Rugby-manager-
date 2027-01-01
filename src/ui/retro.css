@@ -322,7 +322,7 @@ button.lu-row:disabled { cursor: default; opacity: 1; }
 .ev.tmo .txt { border-left: 6px solid #4a6ee0; }
 
 /* El club: caja, entradas, estadio, empleados, sponsor */
-.clubnav { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.clubnav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
 .clubnav button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px 4px; background: linear-gradient(180deg, #f4f5fb, #c9ccd8); border: 2px solid; border-color: var(--hi) var(--lo) var(--lo) var(--hi); border-radius: 3px; font-family: var(--font-display); font-size: 0.85rem; letter-spacing: 0.04em; text-transform: uppercase; color: #10142e; cursor: pointer; }
 .clubnav button[aria-selected='true'] { background: linear-gradient(180deg, #ffe680, #ffcc1a); border-color: #000; }
 .bigmoney { display: flex; flex-direction: column; align-items: center; gap: 4px; }
@@ -408,6 +408,8 @@ button.lu-row:disabled { cursor: default; opacity: 1; }
 .paper-sub { margin: 0 0 6px; font-size: 0.95rem; }
 .paper-item { border-top: 1px solid #b9b2a0; padding-top: 5px; margin-top: 5px; font-size: 0.88rem; }
 .paper-item b { font-family: var(--font-display); font-size: 1.05rem; text-transform: uppercase; font-weight: 400; margin-right: 4px; }
+.paper-director { font-size: 0.82rem; margin-bottom: 6px; }
+.sheet .stack > .paper-director { color: var(--on-bg); margin-bottom: 0; }
 .press { border-color: #ffcc1a; }
 
 /* Hinchada (debajo de la confianza) */
@@ -505,6 +507,8 @@ table.std.noche .badge { min-width: 1.55em; font-size: 0.98rem; }
 .hero.noche .hero-inner { z-index: 1; }
 .hero-tag { display: inline-block; font-family: var(--font-lcd); font-size: 1.05rem; letter-spacing: 0.12em; color: #7dff9a; background: #000a; border: 1px solid #7dff9a66; padding: 0 8px; margin-bottom: 8px; text-shadow: 0 0 6px #7dff9a88; }
 .hero.noche h1 { text-shadow: 4px 4px 0 #000, 0 0 24px #0008; }
+.hero.noche h1.hero-logo { transform: none; margin: 4px auto 0; max-width: 460px; line-height: 0; }
+.hero-logo img { width: 100%; height: auto; filter: drop-shadow(0 8px 14px #000a); }
 .hero.noche p { text-shadow: 0 2px 4px #000; font-weight: 600; max-width: 30ch; }
 .start-new { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 1.5rem !important; padding: 14px !important; box-shadow: 0 4px 0 #8a6a00, 0 0 18px #ffcc1a55 !important; }
 .start-new .sn-ball { display: inline-flex; transform: rotate(-10deg); }
@@ -656,7 +660,7 @@ table.std.noche .badge { min-width: 1.55em; font-size: 0.98rem; }
 .cal-ev.t-sel, .cal-ev.t-mundial { box-shadow: inset 4px 0 0 #3d8fd1; padding-left: 8px; }
 .cal-ev.t-playoff { box-shadow: inset 4px 0 0 var(--loss); padding-left: 8px; }
 .cal-ev.t-copa, .cal-ev.t-intl { box-shadow: inset 4px 0 0 var(--q-fin); padding-left: 8px; }
-.cal-ev.t-pre, .cal-ev.t-seven, .cal-ev.t-fin { box-shadow: inset 4px 0 0 var(--q-seg); padding-left: 8px; }
+.cal-ev.t-pre, .cal-ev.t-seven, .cal-ev.t-circuito7, .cal-ev.t-fin { box-shadow: inset 4px 0 0 var(--q-seg); padding-left: 8px; }
 .cal-dia { width: 68px; flex: none; font-size: 0.78rem; font-weight: 700; color: var(--muted); text-transform: capitalize; }
 .cal-ico { font-size: 1.2rem; width: 24px; text-align: center; flex: none; }
 .cal-tit { overflow-wrap: anywhere; }
@@ -678,3 +682,84 @@ table.std.noche .badge { min-width: 1.55em; font-size: 0.98rem; }
 .dir-line { font-size: 0.85rem; margin-top: 6px; opacity: 0.9; }
 
 .aviso-version { position: fixed; left: 8px; right: 8px; top: calc(env(safe-area-inset-top, 0px) + 6px); z-index: 70; background: var(--accent); color: var(--accent-fg); border: 2px solid #000; border-radius: 10px; padding: 10px 12px; font: inherit; font-size: 0.9rem; box-shadow: 0 4px 0 rgba(0,0,0,0.4); cursor: pointer; }
+
+/* Plantel en lista: una fila por jugador, se ordena tocando el título de la columna. */
+.plantel th { padding: 0; }
+.plantel th button { all: unset; box-sizing: border-box; cursor: pointer; width: 100%; min-height: 40px; display: flex; align-items: center; justify-content: center; gap: 2px; white-space: nowrap; }
+.plantel th.l button { justify-content: flex-start; }
+.plantel th button:focus-visible { outline: 2px solid var(--bar); }
+.plantel th[aria-sort] { color: var(--fg); }
+.plantel th i { font-size: 0.55rem; font-style: normal; }
+.plantel td { padding-top: 6px; padding-bottom: 6px; }
+.plantel th:not(.l), .plantel td.n { min-width: 34px; }
+.plantel td.ps { font-family: var(--font-display); font-weight: 600; font-size: 1.15rem; letter-spacing: 0.04em; text-align: left; padding-right: 8px; }
+.plantel td.n { font-weight: 600; font-size: 0.95rem; }
+.plantel td.nm small { font-size: 0.75rem; white-space: normal; }
+.plantel .mal, .plantel td.mal { color: #b91f1f; font-weight: 700; }
+.plantel td.ojo { color: #8a6500; font-weight: 700; }
+.plantel .tit { color: #14702f; font-weight: 700; }
+.plantel td.nm b { white-space: normal; line-height: 1.2; }
+.plantel td.nm small span { white-space: nowrap; }
+
+/* Mercado: buscador por nombre, club, puesto y edad. Entra todo en el ancho del teléfono, sin deslizar. */
+.mk-filtros { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.mk-nombre { grid-column: 1 / -1; position: relative; }
+.mk-nombre input.text { font-size: 16px; min-height: 44px; padding-right: 48px; }
+.mk-nombre button { position: absolute; right: 0; top: 0; width: 44px; height: 100%; border: 0; background: none; color: var(--fg); font-size: 1rem; cursor: pointer; }
+.mk-f { position: relative; display: flex; flex-direction: column; justify-content: center; min-width: 0; min-height: 50px; padding: 5px 24px 3px 10px; text-align: left; cursor: pointer; background: linear-gradient(180deg, #ffffff, #cfd4ea); color: var(--fg); border: 2px solid; border-color: var(--hi) var(--lo) var(--lo) var(--hi); border-radius: 3px; }
+.mk-f::after { content: ''; position: absolute; right: 10px; bottom: 15px; border: 5px solid transparent; border-top-color: currentColor; border-bottom: 0; pointer-events: none; }
+.mk-f small { font-size: 0.75rem; font-weight: 600; color: var(--muted); }
+.mk-f span, .mk-f select { font-family: var(--font-display); font-size: 1.2rem; font-weight: 500; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mk-f select { appearance: none; -webkit-appearance: none; border: 0; background: none; color: inherit; margin: -24px -24px -3px -10px; padding: 24px 24px 3px 10px; cursor: pointer; outline: 0; }
+.mk-f option { color: #10142e; background: #fff; }
+.mk-f:focus-within, .mk-f:focus-visible { outline: 2px solid var(--accent); }
+.mk-f[data-on='true'] { background: #ffe680; border-color: #000; }
+.mk-f[data-on='true'] small { color: #5a4500; }
+.mk-res { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--on-bg); }
+.mk-res b { flex: 1; white-space: nowrap; }
+.mk-res .chip { min-height: 36px; }
+.mk-club { font-weight: 600; color: var(--fg); }
+.mk-precio { min-width: 74px; text-align: right; }
+.mk-precio small { display: block; font-size: 0.7rem; font-weight: 600; }
+.mk-precio.no { color: #b91f1f; }
+.mk-info { color: var(--on-bg-muted); }
+.mk-info summary { cursor: pointer; padding: 8px 0; text-decoration: underline; }
+.mk-div { color: var(--on-bg); margin: 0 0 6px; }
+.mk-clubes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.mk-clubes button { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 48px; padding: 5px 8px; text-align: left; cursor: pointer; background: linear-gradient(180deg, #ffffff, #e3e6f3); color: var(--fg); border: 2px solid; border-color: var(--hi) var(--lo) var(--lo) var(--hi); border-radius: 3px; }
+.mk-clubes button svg { flex: none; }
+.mk-clubes button span { min-width: 0; }
+.mk-clubes button b { display: block; font-size: 0.88rem; line-height: 1.15; overflow-wrap: anywhere; }
+.mk-clubes button small { font-size: 0.72rem; color: var(--muted); }
+.mk-clubes button[data-vacio='true'] { opacity: 0.6; }
+.mk-clubes button[aria-pressed='true'] { background: #ffe680; border-color: #000; }
+
+/* Vender, prestar o liberar desde la ficha */
+.gestion { display: grid; gap: 8px; }
+.gestion .btn[aria-expanded='true'] { background: linear-gradient(180deg, #4a6ee0, var(--bar-2)); color: #fff; }
+.gestion .btn small { display: block; font-family: var(--font-body); font-size: 0.75rem; font-weight: 500; letter-spacing: 0; text-transform: none; }
+.ge-panel { color: var(--fg); display: grid; gap: 8px; padding: 10px; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius); }
+.ge-panel p { margin: 0; }
+.ge-conf { display: grid; gap: 8px; }
+.plantel .lista { color: #1d53c0; font-weight: 700; }
+.contrato > .row:first-child { margin: 0; padding: 0; background: none; border: 0; }
+
+/* Por qué rinde menos que su media (cansancio, moral o puesto) */
+.pitch-cards .slot .pc-baja { position: absolute; right: -3px; top: -11px; z-index: 2; background: #ffe14d; color: #000; border: 1px solid #000; font-size: 0.68rem; line-height: 1; padding: 1px 3px; white-space: nowrap; }
+
+/* Propuesta para fichar: qué se le ofrece y cuánto lo convence */
+.prop { display: grid; gap: 10px; color: var(--fg); }
+.prop-int { display: grid; gap: 4px; padding: 8px 10px; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius); position: sticky; top: 0; z-index: 1; }
+.prop-bar { height: 12px; background: var(--lcd); border-radius: 3px; overflow: hidden; }
+.prop-bar i { display: block; height: 100%; background: var(--accent); transition: width 0.2s; }
+.prop-int[data-si='true'] .prop-bar i { background: var(--win); }
+.prop-fila { display: grid; gap: 4px; }
+.prop-top { font-weight: 700; color: #14702f; }
+.prop-ops { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+.prop-ops button { min-height: 44px; padding: 3px 4px; font: inherit; font-size: 0.72rem; font-weight: 600; line-height: 1.1; color: var(--fg); background: #fff; border: 1px solid var(--lo); border-radius: var(--radius); cursor: pointer; }
+.prop-ops button[aria-pressed='true'] { background: #ffe680; border: 2px solid #000; }
+.prop-ops button:disabled { opacity: 0.4; cursor: default; }
+.contactos summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; }
+@media (prefers-reduced-motion: reduce) { .prop-bar i { transition: none; } }
+.prop .row > .grow { flex: 1; }
+.prop-ops button { overflow-wrap: anywhere; }

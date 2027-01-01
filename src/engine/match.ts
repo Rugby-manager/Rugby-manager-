@@ -1,6 +1,7 @@
 import { Rng, clamp } from './rng';
-import { SHIRT_POS, actitudMult, familiarity, ratingAs, isForward, benchOf } from './players';
+import { SHIRT_POS, actitudMult, condition, familiarity, ratingAs, isForward, benchOf } from './players';
 import { captainOf, type Charla, type Clima } from './extras';
+import { localiaDeZona } from './viajes';
 import type { Club, Formacion, MatchEvent, MatchResult, Player, ScoringEntry, SideStats, Tactics, EventKind } from './types';
 
 /** Parámetros del motor. Calibrados con las pruebas de muchas temporadas. */
@@ -235,8 +236,7 @@ export class LiveMatch {
   }
   /** Estado físico en vivo (energía y moral). */
   cond(p: Player) {
-    const e = this.energia.get(p.id) ?? p.energia;
-    return (0.8 + 0.2 * (e / 100)) * (0.96 + 0.08 * (p.moral / 100));
+    return condition(p, this.energia.get(p.id) ?? p.energia);
   }
   /** Cuánto rinde ahora un jugador en una camiseta. */
   liveRating(p: Player, i: number) {
@@ -312,12 +312,18 @@ export class LiveMatch {
 
   // ---------- Órdenes del entrenador ----------
 
+  /** Todavía no llegó a la cancha (viene para el segundo tiempo). */
+  noLlego(p: Player) {
+    return !!p.llegaTarde && !this.halftimeDone;
+  }
+
   /** Hace un cambio. Devuelve un error en palabras, o null si salió bien. */
   substitute(k: SideKey, slot: number, benchId: string, motivo?: string): string | null {
     const s = this.side(k);
     if (this.finished) return 'El partido terminó';
     const bi = s.bench.findIndex((p) => p.id === benchId);
     if (bi < 0) return 'Ese jugador no está en el banco';
+    if (this.noLlego(s.bench[bi])) return `${s.bench[bi].apellido} ${s.bench[bi].llegaTarde === 'final' ? 'está rindiendo un final' : 'sigue durmiendo'}: llega para el segundo tiempo`;
     if (s.rojas.includes(slot)) return 'No se puede reemplazar a un expulsado';
     if (s.binned.some((b) => b.slot === slot)) return 'No se puede reemplazar a un amonestado mientras cumple la amarilla';
     const sub = s.bench.splice(bi, 1)[0];
@@ -369,6 +375,7 @@ export class LiveMatch {
       }
       this.refresh();
       this.push(40, 'entretiempo', null, `Entretiempo. ${this.marcador()}.`);
+      for (const s of [this.H, this.A]) for (const p of s.bench) if (p.llegaTarde) this.push(40, 'jugada', s, p.llegaTarde === 'final' ? `📚 Llegó ${full(p)}: rindió el final y ya está en el banco, listo para entrar.` : `😵 Llegó ${full(p)}, con anteojos negros. Ya está en el banco, listo para entrar.`);
       this.t = Math.max(this.t, 40.5);
       if (this.input.interactive) {
         this.pause = { kind: 'entretiempo' };
@@ -434,6 +441,7 @@ export class LiveMatch {
       let best = -1;
       let bestR = cur + 1;
       s.bench.forEach((b, bi) => {
+        if (this.noLlego(b)) return;
         const r = this.liveRating(b, i);
         if (r > bestR) {
           bestR = r;
@@ -487,7 +495,10 @@ export class LiveMatch {
     // Penales chicos que no terminan en patada a los palos (se patean al touch o se juegan rápido).
     if (rng.chance(0.22)) (rng.chance(0.5) ? att : def).stats.penales++;
 
-    const home = att === H && !this.input.neutral ? TUNING.localia : 0;
+    // Rosario y La Plata: más fuertes en casa (atacando y defendiendo) y un poco menos cuando viajan.
+    const zona = this.input.neutral ? { casa: 0, viaje: 0 } : localiaDeZona(H.club, A.club);
+    const extra = zona.casa + zona.viaje;
+    const home = att === H ? (this.input.neutral ? 0 : TUNING.localia) + extra / 2 : -extra / 2;
     // En el último cuarto se nota quién deja todo: la actitud pesa más con el cansancio.
     const garra = (s: LiveSide) => (s.ratings.act - 66) * (this.t >= 60 ? 0.12 : 0.04);
     const diff = this.attackScore(att) - this.defenseScore(def) + home + att.form - def.form + att.talkForm - def.talkForm + garra(att) - garra(def);
@@ -697,6 +708,7 @@ export class LiveMatch {
     let best = -1;
     let bestR = -1;
     s.bench.forEach((b, i) => {
+      if (this.noLlego(b)) return;
       const r = this.liveRating(b, slot);
       if (r > bestR) {
         bestR = r;

@@ -1,11 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import { createGame, migrate, playRound, startNextSeason } from '../src/engine/game';
-import { cederPibe, costoCantera, destacadosM19, pibesM19, setInversion, subirAPrimera, tablaM19 } from '../src/engine/m19';
+import { nuevaTemporadaM19, cederPibe, costoCantera, destacadosM19, pibesM19, setInversion, subirAPrimera, tablaM19 } from '../src/engine/m19';
 import { apoyar, directivaDe, pedidoExtra } from '../src/engine/elecciones';
 import { analizarRival, aplicarConsejos } from '../src/engine/analisis';
 import { anotarIdolo, contratarIdolo, idolosPendientes } from '../src/engine/idolos';
 import { elegirPostemporada } from '../src/engine/postemporada';
 import { gastosFecha } from '../src/engine/club';
+import { overall, teamAverage } from '../src/engine/players';
+import { Rng } from '../src/engine/rng';
 import type { GameState } from '../src/engine/types';
 
 function jugarTemporada(g: GameState) {
@@ -26,7 +28,7 @@ describe('M19 y cantera', () => {
     expect(gastosFecha(g, g.clubs[g.userClubId]).cantera).toBe(costoCantera(g));
     for (let i = 0; i < 4; i++) playRound(g);
     const t = tablaM19(g);
-    expect(t.length).toBe(10);
+    expect(t.length).toBe(14);
     expect(t.find((r) => r.clubId === g.userClubId)!.pj).toBeGreaterThanOrEqual(3);
     expect(g.m19!.partidos.length).toBeGreaterThan(0);
   });
@@ -47,6 +49,41 @@ describe('M19 y cantera', () => {
     expect(pibesM19(g).length).toBe(antes - viejos + 3);
     // El cedido sigue afuera esta temporada.
     expect(g.players[b.id].clubId).not.toBe(g.userClubId);
+  });
+});
+
+describe('joyas de la M19', () => {
+  it('cada tanto aparece un pibe cerca del nivel de Primera, y nunca pasan 3 temporadas sin uno', () => {
+    for (const userClubIndex of [0, 20, 35]) {
+      const g = createGame({ seed: 5, userClubIndex, modo: 'libre' });
+      const primera = teamAverage(g.clubs[g.userClubId], g.players);
+      const rng = new Rng(99);
+      let joyas = 0;
+      let seguidas = 0;
+      for (let t = 0; t < 30; t++) {
+        let salio = false;
+        nuevaTemporadaM19(g, rng, (p) => {
+          salio = true;
+          expect(overall(p)).toBeGreaterThanOrEqual(Math.min(80, primera - 13));
+          expect(p.potencial).toBeGreaterThan(primera);
+          expect(g.m19!.plantel).toContain(p.id);
+        });
+        joyas += salio ? 1 : 0;
+        seguidas = salio ? 0 : seguidas + 1;
+        expect(seguidas).toBeLessThan(3);
+      }
+      expect(joyas).toBeGreaterThanOrEqual(10);
+      expect(joyas).toBeLessThan(24);
+    }
+  });
+
+  it('una partida en juego recibe una joya una sola vez', () => {
+    const g = createGame({ seed: 6, userClubIndex: 0, modo: 'libre' });
+    g.version = 34;
+    migrate(g);
+    migrate(g);
+    expect(pibesM19(g).filter((p) => p.joya).length).toBe(1);
+    expect(g.news.some((n) => n.titulo.includes('joya'))).toBe(true);
   });
 });
 
@@ -124,8 +161,8 @@ describe('ídolos, análisis del rival y gira', () => {
     for (const p of Object.values(g.players)) delete p.personalidad;
     g.version = 21;
     const m = migrate(g);
-    expect(m.version).toBe(29);
-    expect(pibesM19(m).length).toBe(18);
+    expect(m.version).toBe(36);
+    expect(pibesM19(m).length).toBe(19); // 18 y la joya de la v35
     expect(m.directiva?.clubId).toBe(m.userClubId);
     const ps = Object.values(m.players);
     const lideres = ps.filter((p) => p.personalidad === 'lider').length;

@@ -1,3 +1,4 @@
+import { ELIGE_FIGURA } from '../engine/names';
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { useGame } from './App';
 import { COMP_NAME, DIV_NAME, type RoundReport } from '../engine/game';
@@ -5,6 +6,7 @@ import { ClubJersey, Seg } from './common';
 import { LivePitch } from './LivePitch';
 import { LiveLineup } from './LiveLineup';
 import type { LiveMatch } from '../engine/match';
+import { avisosLocalia } from '../engine/viajes';
 import { CHARLA_DESC, CHARLA_LABEL, CLIMA_DESC, CLIMA_ICON, CLIMA_LABEL, climaDe, isDerby, type Charla } from '../engine/extras';
 import type { Fixture, GameState, MatchEvent, MatchResult, SideStats } from '../engine/types';
 
@@ -59,6 +61,7 @@ export function LiveMatchScreen({ live, fixture, report, onFinish, onDone }: { l
           <div className="small">
             {CLIMA_ICON[clima]} <b>{CLIMA_LABEL[clima]}.</b> {CLIMA_DESC[clima]}
           </div>
+          {avisosLocalia(g.clubs[fixture.home], g.clubs[fixture.away], g.userClubId).map((t) => <div className="small" key={t}>🚌 {t}</div>)}
           {clasico && <div className="small">Partido caliente: la gente llena la cancha, hay más tarjetas y cualquiera puede ganar. Ganarlo (o perderlo) pesa el doble para la directiva y el plantel.</div>}
           <div className="small">
             Capitán: <b>{me.capitan ? live.playerById(me.capitan)?.apellido : '—'}</b>
@@ -294,6 +297,7 @@ export function Summary({ g, f }: { g: GameState; f: Fixture }) {
               {mvp.nombre} {mvp.apellido}
             </b>{' '}
             <span className="small muted">({mvp.clubId ? g.clubs[mvp.clubId].corto : ''})</span>
+            <div className="small">Elegida por {ELIGE_FIGURA}</div>
           </div>
         </div>
       )}

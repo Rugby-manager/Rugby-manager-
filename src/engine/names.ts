@@ -11,33 +11,35 @@ export interface ClubSeed {
   division: DivId;
   /** Código interno fijo (los clásicos lo usan aunque el club cambie de nombre). */
   codigo?: string;
+  /** Fuerza fija del club (los de la URBA); los demás la sortean. */
+  rep?: number;
 }
 
-// Todos los clubes son inventados.
+// Los clubes de la B y la C son inventados. No cambiar el orden: el id de cada club es su lugar en la lista.
 export const CLUB_SEEDS: ClubSeed[] = [
-  { nombre: 'Club Lobos de Mar', corto: 'LOB', codigo: 'ÑAN', ciudad: 'Puerto Lobos', apodo: 'Los Lobos', colores: ['#1f4fa3', '#f2c230'], patron: 'aros', division: 'A' },
+  { nombre: 'Club Lobos de Mar', corto: 'LOB', codigo: 'ÑAN', ciudad: 'Puerto Lobos', apodo: 'Los Lobos', colores: ['#1f4fa3', '#f2c230'], patron: 'aros', division: 'B' },
   { nombre: 'Uvita RC', corto: 'UVI', codigo: 'CRN', ciudad: 'Uvita', apodo: 'Los Uveros', colores: ['#5b3a1e', '#f0e6d2'], patron: 'banda', division: 'C' },
-  { nombre: 'Cucu RC', corto: 'CUC', codigo: 'OMB', ciudad: 'Monte Cucu', apodo: 'Los Cucos', colores: ['#1d7a3a', '#ffffff'], patron: 'cuartos', division: 'A' },
-  { nombre: 'Club Lago Sur', corto: 'LSU', codigo: 'MOL', ciudad: 'Lago Sur', apodo: 'Los del Lago', colores: ['#7a1730', '#ffffff'], patron: 'cuartos', division: 'A' },
-  { nombre: 'Lagartos RC', corto: 'LGT', codigo: 'SAU', ciudad: 'Laguna del Lagarto', apodo: 'Los Lagartos', colores: ['#6cb4e4', '#ffffff'], patron: 'aros', division: 'A' },
-  { nombre: 'Cataratas RC', corto: 'CAT', codigo: 'CDS', ciudad: 'Saltos del Monte', apodo: 'Los de las Cataratas', colores: ['#5a2d82', '#ffffff'], patron: 'cuartos', division: 'A' },
-  { nombre: 'Club Perito Moreno', corto: 'PER', codigo: 'CAL', ciudad: 'Perito Moreno', apodo: 'Los del Glaciar', colores: ['#151515', '#f2c230'], patron: 'cuartos', division: 'A' },
-  { nombre: 'El Puerto RC', corto: 'PTO', codigo: 'PQU', ciudad: 'El Puerto', apodo: 'Los Portuarios', colores: ['#c62828', '#151515'], patron: 'aros', division: 'A' },
-  { nombre: 'La Puna RC', corto: 'PUN', codigo: 'MED', ciudad: 'La Puna', apodo: 'Los Puneños', colores: ['#ef7d1a', '#151515'], patron: 'banda', division: 'A' },
-  { nombre: 'Club Arroyitos', corto: 'ARR', codigo: 'ARH', ciudad: 'Arroyitos', apodo: 'Los del Arroyo', colores: ['#0f5132', '#151515'], patron: 'lisa', division: 'A' },
+  { nombre: 'Cucu RC', corto: 'CUC', codigo: 'OMB', ciudad: 'Monte Cucu', apodo: 'Los Cucos', colores: ['#1d7a3a', '#ffffff'], patron: 'cuartos', division: 'B' },
+  { nombre: 'Club Lago Sur', corto: 'LSU', codigo: 'MOL', ciudad: 'Lago Sur', apodo: 'Los del Lago', colores: ['#7a1730', '#ffffff'], patron: 'cuartos', division: 'B' },
+  { nombre: 'Lagartos RC', corto: 'LGT', codigo: 'SAU', ciudad: 'Laguna del Lagarto', apodo: 'Los Lagartos', colores: ['#6cb4e4', '#ffffff'], patron: 'aros', division: 'B' },
+  { nombre: 'Cataratas RC', corto: 'CAT', codigo: 'CDS', ciudad: 'Saltos del Monte', apodo: 'Los de las Cataratas', colores: ['#5a2d82', '#ffffff'], patron: 'cuartos', division: 'B' },
+  { nombre: 'Club Perito Moreno', corto: 'PER', codigo: 'CAL', ciudad: 'Perito Moreno', apodo: 'Los del Glaciar', colores: ['#151515', '#f2c230'], patron: 'cuartos', division: 'B' },
+  { nombre: 'El Puerto RC', corto: 'PTO', codigo: 'PQU', ciudad: 'El Puerto', apodo: 'Los Portuarios', colores: ['#c62828', '#151515'], patron: 'aros', division: 'B' },
+  { nombre: 'La Puna RC', corto: 'PUN', codigo: 'MED', ciudad: 'La Puna', apodo: 'Los Puneños', colores: ['#ef7d1a', '#151515'], patron: 'banda', division: 'B' },
+  { nombre: 'Club Arroyitos', corto: 'ARR', codigo: 'ARH', ciudad: 'Arroyitos', apodo: 'Los del Arroyo', colores: ['#0f5132', '#151515'], patron: 'lisa', division: 'B' },
   { nombre: 'Deportivo Camet', corto: 'DCA', codigo: 'LAG', ciudad: 'Camet', apodo: 'Los Patos', colores: ['#ffffff', '#f2f2f2'], patron: 'lisa', division: 'B' },
   { nombre: 'Club Mataderos', corto: 'MAT', codigo: 'QUE', ciudad: 'Mataderos', apodo: 'Los Quebrachos', colores: ['#1f4fa3', '#ffffff'], patron: 'banda', division: 'B' },
   { nombre: 'Club Atlético El Puerto', corto: 'CEP', codigo: 'ESP', ciudad: 'El Puerto', apodo: 'El Espinillo', colores: ['#f2c230', '#1d7a3a'], patron: 'aros', division: 'B' },
-  { nombre: 'Club Social Playa Grande', corto: 'PGR', codigo: 'CER', ciudad: 'Playa Grande', apodo: 'Los del Cerro', colores: ['#4a5560', '#ffffff'], patron: 'cuartos', division: 'B' },
-  { nombre: 'Los Troncos RC', corto: 'TRO', codigo: 'PMO', ciudad: 'Los Troncos', apodo: 'Los Pedregosos', colores: ['#2c2c54', '#e0e0e0'], patron: 'cuartos', division: 'B' },
-  { nombre: 'Club Atlético Chauvin', corto: 'CHV', codigo: 'CHA', ciudad: 'Chauvin', apodo: 'Los Chañares', colores: ['#d35400', '#ffffff'], patron: 'cuartos', division: 'B' },
-  { nombre: 'Güemes RC', corto: 'GUE', codigo: 'PAH', ciudad: 'Güemes', apodo: 'Los del Bajo', colores: ['#1f4fa3', '#c62828'], patron: 'aros', division: 'B' },
+  { nombre: 'Club Social Playa Grande', corto: 'PGR', codigo: 'CER', ciudad: 'Playa Grande', apodo: 'Los del Cerro', colores: ['#4a5560', '#ffffff'], patron: 'cuartos', division: 'C' },
+  { nombre: 'Los Troncos RC', corto: 'TRO', codigo: 'PMO', ciudad: 'Los Troncos', apodo: 'Los Pedregosos', colores: ['#2c2c54', '#e0e0e0'], patron: 'cuartos', division: 'C' },
+  { nombre: 'Club Atlético Chauvin', corto: 'CHV', codigo: 'CHA', ciudad: 'Chauvin', apodo: 'Los Chañares', colores: ['#d35400', '#ffffff'], patron: 'cuartos', division: 'C' },
+  { nombre: 'Güemes RC', corto: 'GUE', codigo: 'PAH', ciudad: 'Güemes', apodo: 'Los del Bajo', colores: ['#1f4fa3', '#c62828'], patron: 'aros', division: 'C' },
   { nombre: 'La Perla RC', corto: 'LPE', codigo: 'JUN', ciudad: 'La Perla', apodo: 'Los Juncos', colores: ['#7cb342', '#151515'], patron: 'banda', division: 'B' },
-  { nombre: 'Tandil Rugby', corto: 'TAN', codigo: 'BRR', ciudad: 'Tandil', apodo: 'Los Tandilenses', colores: ['#0b4d2c', '#ffffff'], patron: 'lisa', division: 'B' },
-  { nombre: 'Valle Hermoso Rugby', corto: 'VHE', codigo: 'ALG', ciudad: 'Valle Hermoso', apodo: 'Los del Valle', colores: ['#3cb043', '#ffffff'], patron: 'lisa', division: 'B' },
+  { nombre: 'Tandil Rugby', corto: 'TAN', codigo: 'BRR', ciudad: 'Tandil', apodo: 'Los Tandilenses', colores: ['#0b4d2c', '#ffffff'], patron: 'lisa', division: 'C' },
+  { nombre: 'Valle Hermoso Rugby', corto: 'VHE', codigo: 'ALG', ciudad: 'Valle Hermoso', apodo: 'Los del Valle', colores: ['#3cb043', '#ffffff'], patron: 'lisa', division: 'C' },
 ];
 
-/** La tercera categoría (Primera C). También inventados. */
+/** Más clubes inventados (los que entraron con la Primera C). */
 export const CLUB_SEEDS_C: ClubSeed[] = [
   { nombre: 'Mar Chiquita Rugby Club', corto: 'MCH', codigo: 'TOT', ciudad: 'Mar Chiquita', apodo: 'Los Totoraleros', colores: ['#2e7d32', '#f2c230'], patron: 'aros', division: 'C' },
   { nombre: 'Club Atlético Los Pinares', corto: 'PIN', codigo: 'VIZ', ciudad: 'Los Pinares', apodo: 'Las Vizcachas', colores: ['#6d4c41', '#ffffff'], patron: 'cuartos', division: 'C' },
@@ -45,10 +47,28 @@ export const CLUB_SEEDS_C: ClubSeed[] = [
   { nombre: 'Pacheco Club', corto: 'PAC', codigo: 'CRE', ciudad: 'Pacheco', apodo: 'Los Camineros', colores: ['#b71c1c', '#f0e6d2'], patron: 'cuartos', division: 'C' },
   { nombre: 'Carupá RC', corto: 'CRP', codigo: 'CAÑ', ciudad: 'Carupá', apodo: 'Los de la Cañada', colores: ['#00838f', '#151515'], patron: 'cuartos', division: 'C' },
   { nombre: 'Santa Celina', corto: 'SCE', codigo: 'BAÑ', ciudad: 'Santa Celina', apodo: 'Los Celinenses', colores: ['#2e7d32', '#6d3b1a'], patron: 'aros', division: 'C' },
-  { nombre: 'Galera RC', corto: 'GAL', codigo: 'MIS', ciudad: 'Galera', apodo: 'Los de Galera', colores: ['#151515', '#1f1f1f'], patron: 'lisa', division: 'A' },
+  { nombre: 'Galera RC', corto: 'GAL', codigo: 'MIS', ciudad: 'Galera', apodo: 'Los de Galera', colores: ['#151515', '#1f1f1f'], patron: 'lisa', division: 'B' },
   { nombre: 'Club Jarilla', corto: 'JAR', ciudad: 'Jarilla', apodo: 'Los Jarilleros', colores: ['#f9a825', '#151515'], patron: 'cuartos', division: 'C' },
   { nombre: 'Sierras de los Padres RC', corto: 'SDP', codigo: 'CUB', ciudad: 'Sierras de los Padres', apodo: 'Los Serranos', colores: ['#7ec8f0', '#ffffff'], patron: 'lisa', division: 'C' },
   { nombre: 'ODP RC', corto: 'ODP', codigo: 'PEN', ciudad: 'ODP', apodo: 'Los de ODP', colores: ['#151515', '#ffffff'], patron: 'aros', division: 'C' },
+];
+
+/** El Top 14 de la URBA 2027: los 12 que siguieron más San Luis y San Cirano, con la fuerza según la tabla 2026. */
+export const CLUB_SEEDS_URBA: ClubSeed[] = [
+  { nombre: 'Newman', corto: 'NEW', codigo: 'U-NEW', ciudad: 'Benavídez', apodo: 'Los Cardenales', colores: ['#6b1528', '#f08a24'], patron: 'lisa', division: 'A', rep: 78 },
+  { nombre: 'CASI', corto: 'CASI', codigo: 'U-CASI', ciudad: 'San Isidro', apodo: 'Los de la Catedral', colores: ['#ffffff', '#151515'], patron: 'aros', division: 'A', rep: 76 },
+  { nombre: 'Hindú', corto: 'HIN', codigo: 'U-HIN', ciudad: 'Don Torcuato', apodo: 'Los del Elefante', colores: ['#6cb4e4', '#f2c230'], patron: 'aros', division: 'A', rep: 76 },
+  { nombre: 'Alumni', corto: 'ALU', codigo: 'U-ALU', ciudad: 'Manuel Alberti', apodo: 'Los de Alumni', colores: ['#c62828', '#ffffff'], patron: 'aros', division: 'A', rep: 75 },
+  { nombre: 'SIC', corto: 'SIC', codigo: 'U-SIC', ciudad: 'Boulogne', apodo: 'Los Zanjeros', colores: ['#ffffff', '#6cb4e4'], color3: '#151515', patron: 'aros', division: 'A', rep: 75 },
+  { nombre: 'Los Tilos', corto: 'TIL', codigo: 'U-TIL', ciudad: 'Tolosa', apodo: 'Los Tileros', colores: ['#1d7a3a', '#f2c230'], patron: 'lisa', division: 'A', rep: 72 },
+  { nombre: 'Belgrano', corto: 'BAC', codigo: 'U-BAC', ciudad: 'Buenos Aires', apodo: 'Los de Virrey del Pino', colores: ['#5b3a1e', '#e0a82e'], patron: 'aros', division: 'A', rep: 71 },
+  { nombre: 'Regatas', corto: 'RBV', codigo: 'U-RBV', ciudad: 'Bella Vista', apodo: 'Los de Regatas', colores: ['#f2c230', '#1f4fa3'], patron: 'aros', division: 'A', rep: 71 },
+  { nombre: 'CUBA', corto: 'CUBA', codigo: 'U-CUBA', ciudad: 'Villa de Mayo', apodo: 'Los Villeros', colores: ['#1f3f8f', '#151515'], patron: 'cuartos', division: 'A', rep: 70 },
+  { nombre: 'At. del Rosario', corto: 'ROS', codigo: 'U-ROS', ciudad: 'Rosario', apodo: 'Los de Plaza Jewell', colores: ['#8cc8ec', '#c8384a'], patron: 'aros', division: 'A', rep: 69 },
+  { nombre: 'La Plata', corto: 'LPR', codigo: 'U-LPR', ciudad: 'Gonnet', apodo: 'Los Canarios', colores: ['#f2c230', '#1b2a5c'], patron: 'lisa', division: 'A', rep: 68 },
+  { nombre: 'Buenos Aires', corto: 'BCR', codigo: 'U-BCR', ciudad: 'Victoria', apodo: 'Los del Biei', colores: ['#1b2a5c', '#22346e'], patron: 'lisa', division: 'A', rep: 68 },
+  { nombre: 'San Luis', corto: 'SLU', codigo: 'U-SLU', ciudad: 'Tolosa', apodo: 'Los Maristas', colores: ['#1f4fa3', '#c62828'], patron: 'aros', division: 'A', rep: 67 },
+  { nombre: 'San Cirano', corto: 'SCI', codigo: 'U-SCI', ciudad: 'Villa Celina', apodo: 'Los de San Cirano', colores: ['#1b2a5c', '#1d7a3a'], patron: 'aros', division: 'A', rep: 66 },
 ];
 
 export const NOMBRES = [
@@ -69,3 +89,6 @@ export const APELLIDOS = [
   'Etchart', 'Frías', 'Giménez', 'Irigoyen', 'Lucero', 'Medina', 'Núñez', 'Oviedo', 'Ponce', 'Romero',
   'Sanz', 'Torres', 'Vera', 'Zárate', 'Albornoz', 'Bravo', 'Cornejo', 'Duarte', 'Espósito', 'Fontana',
 ];
+
+/** El que elige la figura de cada partido (nombre que pidió Luca, sin tilde). */
+export const ELIGE_FIGURA = 'Federico Almejun';

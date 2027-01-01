@@ -82,8 +82,8 @@ export interface TrainingResult {
   lesionados: { playerId: string; semanas: number }[];
 }
 
-/** Una semana de entrenamiento de un club. */
-export function trainClub(club: Club, players: Record<string, Player>, rng: Rng): TrainingResult {
+/** Una semana de entrenamiento de un club. El ritmo baja si la temporada tiene más fechas, para mejorar lo mismo por año. */
+export function trainClub(club: Club, players: Record<string, Player>, rng: Rng, ritmo = 1): TrainingResult {
   const { intensidad } = club.entrenamiento;
   const out: TrainingResult = { mejoras: [], lesionados: [] };
   const gim = club.inst?.gimnasio ?? 0;
@@ -93,12 +93,12 @@ export function trainClub(club: Club, players: Record<string, Player>, rng: Rng)
   const lesionF = Math.max(0.2, 1 - 0.12 * gim - 0.15 * (club.staff?.medico ?? 0));
   for (const id of club.plantel) {
     const p = players[id];
-    if (p.lesion > 0) continue;
+    if (p.lesion > 0 || p.en7 || p.ausente) continue;
     let plan: PlanEntreno = p.entreno ?? club.entrenamiento.foco ?? 'auto';
     if (!(plan in FOCO_ATTRS) && !(plan in p.attrs)) plan = 'auto';
     const grupo = plan in FOCO_ATTRS;
     // Un solo atributo sube más rápido; un grupo reparte; 'auto' reparte según el puesto.
-    const base = BASE[intensidad] * (plan === 'auto' ? 0.9 : grupo ? 1 : 1.1) * staffF;
+    const base = BASE[intensidad] * (plan === 'auto' ? 0.9 : grupo ? 1 : 1.1) * staffF * ritmo;
     if (base > 0 && ratingAs(p.attrs, p.pos) < p.potencial) {
       // 'Según su puesto' trabaja solo lo que pesa en su puesto.
       const attrs: AttrKey[] = plan === 'auto' ? FOCO_ATTRS.auto.filter((k) => (W[p.pos][k] ?? 0) > 0) : grupo ? FOCO_ATTRS[plan as FocoEntreno] : [plan as AttrKey];
@@ -112,7 +112,7 @@ export function trainClub(club: Club, players: Record<string, Player>, rng: Rng)
         out.mejoras.push({ playerId: p.id, attr: k });
       }
       // El gimnasio suma resistencia, dureza y velocidad a todo el plantel, aparte del plan.
-      if (gim > 0 && rng.chance(0.035 * gim * ageFactor(p.edad))) {
+      if (gim > 0 && rng.chance(0.035 * gim * ageFactor(p.edad) * ritmo)) {
         const k: AttrKey = rng.weighted(['resistencia', 'dureza', 'velocidad'] as AttrKey[], [0.45, 0.3, 0.25]);
         if (p.attrs[k] < 97) {
           p.attrs[k] = clamp(p.attrs[k] + 1, 20, 97);
@@ -132,7 +132,7 @@ export function trainClub(club: Club, players: Record<string, Player>, rng: Rng)
 
 export function trainAll(g: GameState, rng: Rng) {
   for (const c of Object.values(g.clubs)) {
-    const r = trainClub(c, g.players, rng);
+    const r = trainClub(c, g.players, rng, 18 / (g.fechas ?? 18));
     if (c.id === g.userClubId) {
       g.ultimasMejoras = r.mejoras;
       if (r.lesionados.length) {

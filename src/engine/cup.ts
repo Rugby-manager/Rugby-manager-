@@ -3,12 +3,12 @@ import { POS_ORDER, assignDorsal, generatePlayer } from './players';
 import type { Fixture, GameState, Player } from './types';
 import { INTL_CHIP, INTL_ETAPA, INTL_NOMBRE, INTL_ROUNDS } from './internacional';
 
-/** Copa por eliminación a mitad de semana, con los 10 de Primera A y los 6 más grandes de Primera B. */
+/** Copa por eliminación a mitad de semana, con todos los del Top 14 y los más grandes de Primera B hasta llegar a 16. */
 export const COPA_NOMBRE = 'Copa del Ñandubay';
 export const CUP_ROUNDS = [4.5, 8.5, 12.5, 16.5];
 export const CUP_ETAPA = ['Octavos de final', 'Cuartos de final', 'Semifinal', 'Final'];
 /** Premio para el usuario por pasar cada ronda (la última = campeón). */
-export const CUP_PREMIO = [3_000_000, 5_000_000, 8_000_000, 20_000_000];
+export const CUP_PREMIO = [1_200_000, 2_000_000, 3_200_000, 8_000_000];
 
 const fid = (g: GameState) => `f${(g.nextId++).toString(36)}`;
 
@@ -23,7 +23,7 @@ function pair(g: GameState, a: string, b: string, rng: Rng): [string, string] {
 export function drawCup(g: GameState, rng: Rng) {
   const clubs = Object.values(g.clubs);
   const a = clubs.filter((c) => c.division === 'A').map((c) => c.id);
-  const b = clubs.filter((c) => c.division === 'B').sort((x, y) => y.reputacion - x.reputacion).slice(0, 6).map((c) => c.id);
+  const b = clubs.filter((c) => c.division === 'B').sort((x, y) => y.reputacion - x.reputacion).slice(0, Math.max(0, 16 - a.length)).map((c) => c.id);
   const all = rng.shuffle([...a, ...b]);
   for (let i = 0; i < all.length; i += 2) {
     const [home, away] = pair(g, all[i], all[i + 1], rng);
@@ -55,18 +55,18 @@ export function advanceCup(g: GameState, finished: number, rng: Rng, winner: (f:
 export const isCupRound = (r: number) => !Number.isInteger(r);
 
 /** Nombre de una fecha para mostrar. */
-export function roundName(r: number) {
+export function roundName(r: number, fechas = 18) {
   if (INTL_ROUNDS.includes(r)) return `${INTL_NOMBRE} · ${INTL_ETAPA[INTL_ROUNDS.indexOf(r)]}`;
   if (isCupRound(r)) return `${COPA_NOMBRE} · ${CUP_ETAPA[CUP_ROUNDS.indexOf(r)] ?? ''}`;
-  if (r <= 18) return `Fecha ${r} de 18`;
-  return r === 19 ? 'Semifinales y repechajes (ida)' : 'Final y repechajes (vuelta)';
+  if (r <= fechas) return `Fecha ${r} de ${fechas}`;
+  return r === fechas + 1 ? 'Semifinales y repechajes (ida)' : 'Final y repechajes (vuelta)';
 }
 
 /** Nombre corto de una fecha para los botones del fixture. */
-export function roundChip(r: number) {
+export function roundChip(r: number, fechas = 18) {
   if (INTL_ROUNDS.includes(r)) return INTL_CHIP[INTL_ROUNDS.indexOf(r)];
   if (isCupRound(r)) return `Copa ${['8vos', '4tos', 'Semi', 'Final'][CUP_ROUNDS.indexOf(r)]}`;
-  return r <= 18 ? `F${r}` : r === 19 ? 'Semis' : 'Final';
+  return r <= fechas ? `F${r}` : r === fechas + 1 ? 'Semis' : 'Final';
 }
 
 // ---------- Juveniles con ojeador ----------
@@ -84,7 +84,7 @@ export function scoutYouth(g: GameState, rng: Rng) {
     // Un buen ojeador encuentra pibes con más techo.
     p.potencial = Math.min(94, Math.round(p.potencial + rng.int(0, 4) + nivel * 3));
     p.clubId = null;
-    p.sueldo = 25_000;
+    p.sueldo = 6_000;
     p.contrato = 3;
     g.players[id] = p;
     g.juveniles.push(id);

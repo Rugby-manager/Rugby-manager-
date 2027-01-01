@@ -42,7 +42,7 @@ describe('ofertas por tus jugadores', () => {
   });
 
   it('de Europa se llevan a tus figuras; si no los dejás ir, se bajonean', () => {
-    const g = createGame({ seed: 35, userClubIndex: 0, modo: 'libre' });
+    const g = createGame({ seed: 36, userClubIndex: 31, modo: 'libre' });
     const rng = new Rng(9);
     let guard = 0;
     while (ofertasVigentes(g).filter((o) => o.exterior).length < 2 && guard++ < 500) generateOffers(g, rng);

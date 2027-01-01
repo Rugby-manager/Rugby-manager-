@@ -9,9 +9,12 @@ export function TableScreen() {
   const club = g.clubs[g.userClubId];
   const [div, setDiv] = useState<DivId>(club.division);
   const rows = standings(g, div);
+  const n = rows.length;
+  // Los dos últimos bajan y los dos de arriba juegan el repechaje.
+  const baja = (i: number) => (i >= n - 2 ? 'z-down' : i >= n - 4 ? 'z-promo' : '');
   const zone = (i: number) => {
-    if (div === 'A') return i < 4 ? 'z-po' : i === 6 || i === 7 ? 'z-promo' : i >= 8 ? 'z-down' : '';
-    if (div === 'B') return i < 2 ? 'z-up' : i < 4 ? 'z-promo' : hasC(g) && (i === 6 || i === 7) ? 'z-promo' : hasC(g) && i >= 8 ? 'z-down' : '';
+    if (div === 'A') return i < 4 ? 'z-po' : baja(i);
+    if (div === 'B') return i < 2 ? 'z-up' : i < 4 ? 'z-promo' : hasC(g) ? baja(i) : '';
     return i < 2 ? 'z-up' : i < 4 ? 'z-promo' : '';
   };
   const scorers = Object.values(g.players)
@@ -80,14 +83,14 @@ export function TableScreen() {
           {div === 'A' ? (
             <>
               <span><i style={{ background: 'var(--zone-po)' }} />Playoffs por el título</span>
-              <span><i style={{ background: 'var(--zone-promo)' }} />Repechaje (7.º y 8.º)</span>
-              <span><i style={{ background: 'var(--zone-down)' }} />Descienden (9.º y 10.º)</span>
+              <span><i style={{ background: 'var(--zone-promo)' }} />Repechaje ({n - 3}.º y {n - 2}.º)</span>
+              <span><i style={{ background: 'var(--zone-down)' }} />Descienden ({n - 1}.º y {n}.º)</span>
             </>
           ) : (
             <>
               <span><i style={{ background: 'var(--zone-up)' }} />Ascienden (1.º y 2.º)</span>
               <span><i style={{ background: 'var(--zone-promo)' }} />Repechaje</span>
-              {div === 'B' && hasC(g) && <span><i style={{ background: 'var(--zone-down)' }} />Descienden (9.º y 10.º)</span>}
+              {div === 'B' && hasC(g) && <span><i style={{ background: 'var(--zone-down)' }} />Descienden ({n - 1}.º y {n}.º)</span>}
             </>
           )}
         </div>

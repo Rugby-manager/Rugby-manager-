@@ -69,7 +69,6 @@ describe('modo carrera', () => {
         playRound(g);
       }
       expect(g.career.despedido).toBe(false);
-      expect(g.career.ofertas).toHaveLength(0);
       startNextSeason(g);
     }
   });

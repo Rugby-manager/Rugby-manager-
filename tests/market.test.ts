@@ -1,19 +1,23 @@
 import { isDerby } from '../src/engine/extras';
+import { PUMAS7 } from '../src/engine/circuito7';
 import { describe, it, expect } from 'vitest';
-import { createGame, playRound, startNextSeason, migrate } from '../src/engine/game';
-import { buyPlayer, canBuy, canSell, freeAgents, sellPlayer, askingPrice, salePrice, MAX_SQUAD } from '../src/engine/market';
+import { createGame, playRound, startNextSeason, startUserMatch, migrate } from '../src/engine/game';
+import { buyPlayer, canBuy, canSell, freeAgents, sellPlayer, askingPrice, salePrice, MAX_SQUAD, MIN_SQUAD } from '../src/engine/market';
 import { marketValue, overall } from '../src/engine/players';
+import { partidaVieja } from './vieja';
 import { trainClub } from '../src/engine/training';
+import { loanOut } from '../src/engine/loans';
+import { acceptOffer } from '../src/engine/offers';
 import { Rng } from '../src/engine/rng';
 import type { GameState } from '../src/engine/types';
 
 describe('mercado de pases', () => {
   it('hay jugadores libres y los precios tienen sentido', () => {
     const g = createGame({ seed: 11 });
-    expect(freeAgents(g).length).toBe(30);
+    expect(freeAgents(g).length).toBe(30 + PUMAS7.length);
     const p = Object.values(g.players).find((x) => x.clubId && overall(x) >= 68 && overall(x) <= 72)!;
-    expect(marketValue(p)).toBeGreaterThan(20_000_000);
-    expect(marketValue(p)).toBeLessThan(90_000_000);
+    expect(marketValue(p)).toBeGreaterThan(5_000_000);
+    expect(marketValue(p)).toBeLessThan(23_000_000);
     expect(salePrice(p)).toBeLessThan(askingPrice(p));
   });
 
@@ -22,7 +26,7 @@ describe('mercado de pases', () => {
     const user = g.clubs[g.userClubId];
     const target = Object.values(g.players).find((p) => p.clubId && p.clubId !== user.id && canBuy(g, p.id).ok)!;
     const before = user.presupuesto;
-    const price = askingPrice(target);
+    const price = askingPrice(target, g);
     const seller = g.clubs[target.clubId!];
     buyPlayer(g, target.id);
     expect(user.presupuesto).toBe(before - price);
@@ -54,12 +58,36 @@ describe('mercado de pases', () => {
     expect(p.clubId).not.toBe(user.id);
   });
 
-  it('no deja quedarse sin jugadores en un puesto', () => {
-    const g = createGame({ seed: 15 });
+  it('podés quedarte sin nadie en un puesto (vendiendo, prestando o por una oferta) y se juega igual', () => {
+    const g = createGame({ seed: 15, userClubIndex: 2, modo: 'libre' });
     const user = g.clubs[g.userClubId];
-    const hookers = user.plantel.filter((id) => g.players[id].pos === 'HOO');
-    sellPlayer(g, hookers[0], new Rng(1));
-    expect(canSell(g, hookers[1]).ok).toBe(false);
+    const de = (pos: string) => user.plantel.filter((id) => g.players[id].pos === pos);
+    for (const id of de('HOO')) sellPlayer(g, id, new Rng(1));
+    for (const id of de('MSC').slice(1)) loanOut(g, id, new Rng(1));
+    const [ful, ...otros] = de('FUL');
+    for (const id of otros) sellPlayer(g, id, new Rng(1));
+    g.ofertas = [{ id: 'x1', playerId: ful, clubId: '', exterior: 'Harrowgate RFC (Inglaterra)', monto: 1e8, max: 1e8, fecha: g.round, contra: true }];
+    acceptOffer(g, 'x1');
+    expect(de('HOO').length + de('FUL').length).toBe(0);
+    // El mínimo total sigue: 15 titulares y 8 suplentes.
+    while (user.plantel.length > MIN_SQUAD) sellPlayer(g, user.plantel.find((id) => g.players[id].pos !== 'MSC')!, new Rng(2));
+    expect(canSell(g, user.plantel[0]).ok).toBe(false);
+    expect(user.xv.every((id) => id && user.plantel.includes(id))).toBe(true);
+    expect(new Set(user.xv).size).toBe(15);
+    const { live } = startUserMatch(g)!;
+    for (let i = 0; i < 800 && !live.finished; i++) {
+      live.step();
+      if (live.pause?.kind === 'penal') live.decidePenalty('palos');
+      else if (live.pause) live.resume();
+    }
+    expect(live.finished).toBe(true);
+    playRound(g, live.result());
+    for (let i = 0; i < 80 && g.phase !== 'fin'; i++) playRound(g);
+    expect(g.phase).toBe('fin');
+    startNextSeason(g);
+    // En la temporada nueva la cantera cubre los puestos vacíos.
+    expect(de('HOO').length).toBeGreaterThan(0);
+    expect(de('FUL').length).toBeGreaterThan(0);
   });
 
   it('entran entradas y cuotas, y salen los sueldos', () => {
@@ -67,7 +95,7 @@ describe('mercado de pases', () => {
     for (let i = 0; i < 4; i++) playRound(g);
     expect(g.caja.some((m) => m.concepto.startsWith('Entradas') && m.monto > 0)).toBe(true);
     expect(g.caja.some((m) => m.concepto.startsWith('Cuotas') && m.monto > 0)).toBe(true);
-    expect(g.caja.some((m) => m.concepto.startsWith('Sueldos') && m.monto < 0)).toBe(true);
+    expect(g.caja.some((m) => m.concepto.startsWith('Viáticos') && m.monto < 0)).toBe(true);
   });
 });
 
@@ -156,7 +184,7 @@ describe('partidas viejas', () => {
     }
     for (const p of Object.values(old.players) as any[]) delete p.ovrInicio;
     const m = migrate(old);
-    expect(m.version).toBe(29);
+    expect(m.version).toBe(36);
     expect(m.libres.length).toBeGreaterThan(0);
     expect(m.clubs[m.userClubId].presupuesto).toBeGreaterThan(0);
     while (m.phase !== 'fin') playRound(m);
@@ -165,7 +193,7 @@ describe('partidas viejas', () => {
   });
 
   it('una partida con dos categorías suma la Primera C la temporada siguiente', () => {
-    const g = createGame({ seed: 34 });
+    const g = partidaVieja(34, 0);
     playRound(g);
     const old = JSON.parse(JSON.stringify(g));
     old.version = 10;
@@ -183,7 +211,7 @@ describe('partidas viejas', () => {
     }
     old.fixtures = old.fixtures.filter((f: any) => f.comp !== 'C');
     const m = migrate(old);
-    expect(m.version).toBe(29);
+    expect(m.version).toBe(36);
     expect(Object.values(m.clubs).filter((c) => c.division === 'C').length).toBe(10);
     expect(m.fixtures.some((f) => f.comp === 'C')).toBe(false);
     // Galera RC quedó en la A y Uvita bajó a la C.
@@ -192,7 +220,7 @@ describe('partidas viejas', () => {
     while (m.phase !== 'fin') playRound(m);
     expect(m.history[0].ascC).toBeUndefined();
     startNextSeason(m);
-    expect(m.fixtures.filter((f) => f.comp === 'C').length).toBe(90);
+    expect(m.fixtures.filter((f) => f.comp === 'C').length).toBe(208);
   });
 
   it('los clubes de Primera A toman los nombres nuevos y siguen siendo clásicos', () => {
@@ -204,7 +232,7 @@ describe('partidas viejas', () => {
     delete old.clubs.c0.codigo;
     delete old.clubs.c4.codigo;
     const m = migrate(old);
-    expect(m.version).toBe(29);
+    expect(m.version).toBe(36);
     expect(m.clubs.c0.nombre).toBe('Club Lobos de Mar');
     expect(m.clubs.c0.corto).toBe('LOB');
     expect(m.clubs.c4.nombre).toBe('Lagartos RC');

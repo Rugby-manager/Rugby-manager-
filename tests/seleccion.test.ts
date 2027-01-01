@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { createGame, playRound, startNextSeason } from '../src/engine/game';
 import { PAISES, tablaTorneo, aceptarSeleccion, jugarJornada, nacional, prestigioPedido, tablaGrupo, toggleConvocado, ventanaActual, ventanaPendiente } from '../src/engine/seleccion';
-import { fechaRonda, fechasJulio, fechasMundial, iso } from '../src/engine/calendario';
+import { fechaRonda, fechasJulio, fechasMundial, fechasRC, iso } from '../src/engine/calendario';
 import { Rng } from '../src/engine/rng';
 
 const jugarHasta = (g: ReturnType<typeof createGame>, cond: () => boolean) => {
@@ -10,18 +10,17 @@ const jugarHasta = (g: ReturnType<typeof createGame>, cond: () => boolean) => {
 };
 
 describe('selecciones', () => {
-  it('dirigiendo Gales: el Seis Naciones frena al club en marzo hasta que lo juegues', () => {
+  it('dirigiendo Gales: el Seis Naciones frena al club hasta que lo juegues', () => {
     const g = createGame({ seed: 23, userClubIndex: 1, modo: 'libre' });
     aceptarSeleccion(g, 'WAL');
-    // La fecha 1 del club es el 6 de marzo: antes van 3 fechas del Seis Naciones (y la 4.ª ese mismo día).
+    // La fecha 1 del club es el 6 de febrero, el mismo día que arranca el Seis Naciones.
     expect(ventanaPendiente(g)).toBe(true);
     const rng = new Rng(5);
-    for (let i = 0; i < 4; i++) jugarJornada(g, rng);
+    for (let i = 0; i < 1; i++) jugarJornada(g, rng);
     expect(ventanaPendiente(g)).toBe(false);
-    expect(nacional(g).pj).toBe(4);
+    expect(nacional(g).pj).toBe(1);
     playRound(g);
-    playRound(g);
-    expect(ventanaPendiente(g)).toBe(true); // 20 de marzo, última fecha
+    expect(ventanaPendiente(g)).toBe(true); // 13 de febrero, segunda fecha
   });
 
   it('están los 24 del Mundial 2027 en 6 grupos de 4', () => {
@@ -35,13 +34,19 @@ describe('selecciones', () => {
     expect(iso(fechaRonda(2027, 16))).toBe('2027-06-19');
     expect(fechasJulio(2027).map(iso)).toEqual(['2027-07-03', '2027-07-10', '2027-07-17']);
     expect(iso(fechaRonda(2027, 17))).toBe('2027-07-24');
+    // Con las 26 fechas del Top 14 arranca en febrero y termina antes del Rugby Championship y el Mundial.
+    expect(iso(fechaRonda(2027, 1, 26))).toBe('2027-02-06');
+    expect(fechasJulio(2027, 26).map(iso)).toEqual(['2027-07-03', '2027-07-10', '2027-07-17']);
+    expect(iso(fechaRonda(2027, 22, 26))).toBe('2027-07-24');
+    expect(iso(fechaRonda(2027, 28, 26))).toBe('2027-09-04');
+    expect(fechasRC(2027, 26).map(iso)).toEqual(['2027-09-11', '2027-09-18', '2027-09-25']);
     expect(iso(fechasMundial(2027)[0])).toBe('2027-10-02');
     expect(iso(fechasMundial(2027)[6])).toBe('2027-11-13');
   });
 
   it('sin selección, Argentina juega sola en julio y el Mundial se completa', () => {
     const g = createGame({ seed: 21, userClubIndex: 3, modo: 'libre' });
-    jugarHasta(g, () => g.round >= 17);
+    jugarHasta(g, () => g.round >= 22);
     const n = nacional(g);
     const jul = n.ventanas.find((v) => v.tipo === 'julio')!;
     expect(jul.terminada).toBe(true);
@@ -70,7 +75,7 @@ describe('selecciones', () => {
     const n = nacional(g);
     expect(n.convocados.length).toBe(23);
     expect(toggleConvocado(g, Object.keys(g.players).find((id) => !n.convocados.includes(id))!)).toMatch(/23/);
-    jugarHasta(g, () => g.round >= 17);
+    jugarHasta(g, () => g.round >= 22);
     expect(ventanaPendiente(g)).toBe(true);
     const rng = new Rng(3);
     jugarJornada(g, rng);
