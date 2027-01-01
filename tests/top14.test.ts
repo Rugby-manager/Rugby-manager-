@@ -120,6 +120,8 @@ it('los puntajes por trayectoria y los otros puestos llegan a la partida guardad
     if (p.joya) continue; // la joya de la M19 llega con la v35: antes no existía
     const d = p.amigo ? 0 : (ajuste.get(`${p.nombre} ${p.apellido}|${p.pos}`) ?? 0);
     const cambio = overall(p) - antes.get(p.id)!;
+    // El CASI cambió después, con el XV de Luca (tests/casi.test.ts).
+    if (p.clubId && m.clubs[p.clubId].codigo === 'U-CASI') continue;
     if (!d) expect(cambio).toBe(0);
     else if (antes.get(p.id)! + d < 84) expect(Math.abs(cambio - d)).toBeLessThanOrEqual(1);
     expect(p.potencial).toBeGreaterThanOrEqual(overall(p) - 1);

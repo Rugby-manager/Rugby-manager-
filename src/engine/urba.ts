@@ -99,32 +99,34 @@ export const PLANTELES_URBA: Record<string, JugadorUrba[]> = {
     ['Santiago', 'Marolda', 'WIN', ['FUL'], 4],
   ],
   CASI: [
-    ['Facundo', 'Scaiano', 'PIL', [], 3],
+    ['Facundo', 'Scaiano', 'PIL', [], 4],
     ['Juan Bautista', 'Torres Obeid', 'HOO', [], 5],
-    ['Joaquín', 'Domínguez Perdigón', 'PIL', [], 1],
-    ['Leo', 'Mazzini', 'SEG', [], 3],
+    ['Joaquín', 'Domínguez Perdigón', 'PIL', [], 8],
+    ['Leo', 'Mazzini', 'SEG', ['TER'], 3],
     ['Ignacio', 'Larrague', 'SEG', [], 1],
-    ['Joaquín', 'Sáenz de Miera', 'TER', [], 3],
-    ['Eugenio', 'Sartori', 'TER', [], 3],
+    ['Joaquín', 'Sáenz de Miera', 'TER', [], 4],
+    ['Eugenio', 'Sartori', 'TER', [], 4],
     ['Luis', 'Briatore', 'TER', [], 3],
-    ['Eliseo', 'Roger', 'MSC', [], 1],
+    ['Eliseo', 'Roger', 'MSC', [], 4],
     ['Felipe', 'Hileman', 'APE', [], 3],
-    ['Tomás', 'Phelan', 'WIN', [], 3],
-    ['Benjamín', 'Belaga', 'CEN', [], 3],
-    ['Jerónimo', 'Solveyra', 'CEN', [], 3],
+    ['Tomás', 'Phelan', 'CEN', ['WIN'], 4],
+    ['Benjamín', 'Belaga', 'CEN', [], 4],
+    ['Jerónimo', 'Solveyra', 'CEN', ['FUL'], 3],
     ['Santiago', 'David', 'WIN', [], 3],
     ['Juan', 'Akemeier', 'FUL', [], 8],
     ['Joaquín', 'Brito', 'PIL', [], -2],
     ['Félix', 'Paolucci', 'PIL', [], 3],
     ['Ignacio', 'Torrado', 'SEG', ['TER'], 5],
-    ['Benjamín', 'Rocca Rivarola', 'TER', [], 1],
+    ['Benjamín', 'Rocca Rivarola', 'TER', [], 4],
     ['Joaquín', 'Sánchez', 'MSC', [], 3],
     ['Juan Ignacio', 'Albareda', 'HOO', [], 1],
     ['Benito', 'Paolucci', 'TER', [], -2],
     ['Matías', 'Phelan', 'CEN', [], -2],
-    ['Martín', 'Roger', 'APE', [], -2],
-    ['Salvador', 'Ochoa', 'SEG', [], -2],
+    ['Martín', 'Roger', 'APE', [], 4],
+    ['Salvador', 'Ochoa', 'SEG', [], 5],
     ['Pedro', 'Repetto', 'WIN', [], -2],
+    ['Alejo', 'Lavayén', 'MSC', ['WIN'], 6],
+    ['Nicanor', 'Castillo', 'WIN', [], 4],
   ],
   SIC: [
     ['Marcos', 'Piccinini', 'PIL', [], -2],
@@ -416,6 +418,17 @@ export const AJUSTE_TRAYECTORIA: Record<string, Record<string, number>> = {
   SLU: { 'Mateo Caffaro': 3, 'Valentino Quattrochi': 4, 'Segundo Blanco Fresco': 5, 'Felipe Hernández': 4, 'Felipe Crispo': 3 },
 };
 
+/** El XV del CASI como lo armó Luca (1 a 15) y los tres que pelean el puesto: van al banco. */
+export const XV_CASI = ['Facundo Scaiano', 'Juan Bautista Torres Obeid', 'Joaquín Domínguez Perdigón', 'Ignacio Torrado', 'Salvador Ochoa',
+  'Joaquín Sáenz de Miera', 'Eugenio Sartori', 'Benjamín Rocca Rivarola', 'Alejo Lavayén', 'Martín Roger', 'Nicanor Castillo', 'Tomás Phelan',
+  'Benjamín Belaga', 'Santiago David', 'Juan Akemeier'];
+export const BANCO_CASI = ['Leo Mazzini', 'Eliseo Roger', 'Jerónimo Solveyra'];
+/** Lo que sube cada uno en las partidas que ya los tenían. */
+export const AJUSTE_CASI: Record<string, number> = {
+  'Facundo Scaiano': 1, 'Joaquín Domínguez Perdigón': 7, 'Salvador Ochoa': 7, 'Joaquín Sáenz de Miera': 1, 'Eugenio Sartori': 1,
+  'Benjamín Rocca Rivarola': 3, 'Eliseo Roger': 3, 'Martín Roger': 6, 'Tomás Phelan': 1, 'Benjamín Belaga': 1,
+};
+
 /**
  * Edades publicadas, a fin de 2026 (It's Rugby, Americas Rugby News, guías de Los Pumitas de la UAR, ESPN, La Nación y diarios locales).
  */
@@ -484,6 +497,7 @@ export const EDADES_URBA: Record<string, Record<string, number>> = {
     'Juan Akemeier': 29,
     'Eugenio Sartori': 29,
     'Juan Bautista Torres Obeid': 26,
+    'Alejo Lavayén': 26,
   },
   SIC: {
     'Lucas Rocha': 37,
@@ -605,6 +619,7 @@ export const EDADES_POR_ANIO: Record<string, Record<string, number>> = {
   CASI: {
     'Felipe Hileman': 25,
     'Tomás Phelan': 22,
+    'Nicanor Castillo': 20,
     'Pedro Repetto': 22,
   },
   SIC: {
