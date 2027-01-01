@@ -69,6 +69,14 @@ export function LiveMatchScreen({ live, fixture, report, onFinish, onDone }: { l
       else live.decideSituacion(d.v, d.tiro);
     });
   };
+  /** En las patadas para salir: quién patea y qué chance tiene de que le salga bien. */
+  const conPateador = (o: Opcion<string>): Opcion<string> => {
+    const tipo = live.pause?.kind === 'situacion' ? live.pause.tipo : null;
+    const touch = o.v === 'despejar' || (tipo === 'salida22' && o.v === 'patear');
+    if (!touch && !(tipo === 'salida22' && (o.v === 'cajon' || o.v === 'alta'))) return o;
+    const { p, pie, chance } = live.pateador(userSide, touch ? 'touch' : 'nueve', tipo === 'lineJuego' ? miTiro : undefined);
+    return { ...o, d: `${o.d.replace(/ Si lo dejás.*/, '')} Patea ${p?.apellido ?? 'un suplente'} (pie ${Math.round(pie)}): ${pct(chance)} de que salga bien.` };
+  };
   const miTiro = tiro ?? tiroDe(me.tactics);
   const nunca = () => {
     live.setTactics(userSide, { preguntar: 'nunca' });
@@ -145,7 +153,7 @@ export function LiveMatchScreen({ live, fixture, report, onFinish, onDone }: { l
         <Decidir
           titulo={pause.ultima ? '¡Última pelota!' : SITUACION[pause.tipo].titulo}
           min={pause.min}
-          ops={SITUACION[pause.tipo].ops.filter((o) => o.v !== 'despejar' || !pause.cerca).map((o) => (o.v === 'drop' ? { ...o, d: `${o.d} Chance: ${Math.round(live.chanceDrop(userSide, pause.cerca) * 100)}%.` } : o.v === 'torre' ? { ...o, d: `${o.d} Chance: ${pct(live.chanceTorre(userSide))}.` } : o.v === 'contra' ? { ...o, d: `${o.d} Chance: ${pct(live.chanceContraRuck(userSide))}.${live.contraRucks[userSide] ? ` Ya te cobraron ${live.contraRucks[userSide]}.` : ''}` } : o.v === 'despejar' ? { ...o, d: o.d.replace(/ Si lo dejás.*/, '') } : o))}
+          ops={SITUACION[pause.tipo].ops.filter((o) => o.v !== 'despejar' || !pause.cerca).map(conPateador).map((o) => (o.v === 'drop' ? { ...o, d: `${o.d} Chance: ${Math.round(live.chanceDrop(userSide, pause.cerca) * 100)}%.` } : o.v === 'torre' ? { ...o, d: `${o.d} Chance: ${pct(live.chanceTorre(userSide))}.` } : o.v === 'contra' ? { ...o, d: `${o.d} Chance: ${pct(live.chanceContraRuck(userSide))}.${live.contraRucks[userSide] ? ` Ya te cobraron ${live.contraRucks[userSide]}.` : ''}` } : o.v === 'despejar' ? { ...o, d: o.d.replace(/ Si lo dejás.*/, '') } : o))}
           plan={planDe(me.tactics, pause.tipo)}
           onPick={(o) => decidir(pause.tipo === 'lineJuego' ? `${o.l}, ${tiroL(miTiro)}` : o.l, () => live.decideSituacion(o.v, pause.tipo === 'lineJuego' ? miTiro : undefined))}
           onNunca={nunca}
