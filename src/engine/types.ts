@@ -159,18 +159,20 @@ export type JugadaScrum = 'normal' | 'empujar' | 'rapida' | 'penal' | 'octavo' |
 /** Qué se hace con el line una vez ganado. */
 export type LineJuego = 'normal' | 'maul' | 'abrir' | 'jugada' | 'despejar';
 export type ScrumDef = 'bancar' | 'empujar' | 'penal';
-export type LineDef = 'saltar' | 'maul';
-export type RuckDef = 'marcar' | 'comprometer';
+export type LineDef = 'saltar' | 'maul' | 'torre';
+export type RuckDef = 'marcar' | 'comprometer' | 'contra';
 export type MaulDef = 'detener' | 'meter' | 'desarmar';
 /** Dónde es el penal a favor: en las 22 propias, mitad de cancha, 22 rivales o a 5 metros del ingoal. */
 export type ZonaPenal = 'propias' | 'mitad' | 'rival22' | 'rival5';
 export type PenalOpcion = 'palos' | 'line' | 'scrum' | 'jugar';
 /** Situaciones en las que el partido en vivo te puede preguntar qué hacer. */
-export type SituacionTipo = 'scrum' | 'lineJuego' | 'scrumDef' | 'lineDef' | 'ruckDef' | 'maulDef' | 'ataque22' | 'salida22';
+export type SituacionTipo = 'scrum' | 'lineJuego' | 'scrumDef' | 'lineDef' | 'ruckDef' | 'maulDef' | 'ataque22' | 'salida22' | 'juego';
 /** Con la pelota cerca del ingoal rival. 'normal': lo deciden ellos en la cancha. */
 export type Ataque22 = 'normal' | 'pick' | 'abrir' | 'cruzada' | 'drop';
 /** Con la pelota en las 22 propias. */
-export type Salida22 = 'normal' | 'patear' | 'alta' | 'jugar';
+export type Salida22 = 'normal' | 'patear' | 'cajon' | 'alta' | 'jugar';
+/** Con la pelota en mitad de cancha. */
+export type JuegoMedio = 'normal' | 'bomba' | 'pick' | 'abrir';
 /** Momentos del partido en los que se cambia la manera de jugar por un rato. */
 export type MomentoTipo = 'rumbo' | 'unoMenos' | 'unoMas' | 'finalArriba' | 'finalAbajo' | 'finalIgual';
 export type CuandoPreguntar = 'pocas' | 'importantes' | 'todas' | 'nunca';
@@ -193,6 +195,7 @@ export interface Tactics {
   maulDef?: MaulDef;
   ataque22?: Ataque22;
   salida22?: Salida22;
+  juego?: JuegoMedio;
   penales?: Partial<Record<ZonaPenal, PenalPolicy>>;
   /** Cuándo te pregunta en vivo por scrums, lines, rucks y mauls (si no está: 'importantes'). */
   preguntar?: CuandoPreguntar;

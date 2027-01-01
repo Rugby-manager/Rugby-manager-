@@ -25,14 +25,14 @@ function correr(t: Partial<Tactics>, n = 300) {
 }
 
 describe('jugadas preparadas', () => {
-  it('el line para el maul da más tries de maul y el line corto pierde menos lines', () => {
+  it('el line para el maul da más tries de maul y el line al medio es el que menos se pierde', () => {
     const base = correr({ line: 'medio' });
     const maul = correr({ line: 'maul' });
     const corto = correr({ line: 'corto' });
     const fondo = correr({ line: 'fondo' });
     expect(maul.maul).toBeGreaterThan(base.maul * 1.3);
-    expect(corto.perdidos).toBeLessThan(base.perdidos);
-    expect(fondo.perdidos).toBeGreaterThan(base.perdidos);
+    expect(base.perdidos).toBeLessThan(corto.perdidos);
+    expect(corto.perdidos).toBeLessThan(fondo.perdidos);
     // Ninguna jugada rompe el partido.
     for (const x of [base, maul, corto, fondo]) expect(x.pts).toBeGreaterThan(10), expect(x.pts).toBeLessThan(45);
   });
