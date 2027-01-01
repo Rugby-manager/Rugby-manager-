@@ -19,7 +19,7 @@ export interface Amigo {
   titular?: boolean;
 }
 
-/** Luca: todos juntos en Deportivo Camet. */
+/** Solo para partidas guardadas: en las nuevas Luca los borró (2027), junto con Deportivo Camet y Galera RC. */
 export const CLUB_AMIGOS = 'LAG';
 
 export const AMIGOS: Amigo[] = [
