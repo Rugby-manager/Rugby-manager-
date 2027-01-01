@@ -1195,3 +1195,6 @@ table.std.noche tr.me td:last-child { border-radius: 0 10px 10px 0; }
 table.std.noche .badge { background: var(--surface-2); color: var(--fg); border: 0; box-shadow: none; border-radius: 8px; }
 table.std.noche .badge.z-up, table.std.noche .badge.z-po, table.std.noche .badge.z-promo, table.std.noche .badge.z-down { color: #fff; }
 .sc-del { font-size: 1rem; min-width: 44px; min-height: 32px; }
+table.std.noche tr.me .badge:not([class*='z-']) { background: var(--accent-fg); color: #fff; }
+.card .notice { background: var(--surface-2); border-radius: 14px; }
+.hub-actions .btn { white-space: nowrap; padding-inline: 8px; }

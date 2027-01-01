@@ -43,6 +43,9 @@ export function LivePitch({ home, away, cur, index, done, label, clock, clima, c
   const x = ballX(cur, index);
   const y = 30 + ((index * 53) % 40);
   const toastTxt = cur && cur.kind !== 'jugada' ? `${SHORT[cur.kind] ?? ''}${cur.side ? ` · ${(cur.side === 'H' ? home : away).corto}` : ''}` : cur ? cur.text : '';
+  // Si los dos clubes tienen el mismo color, el ingoal del visitante va con su segundo color.
+  const rgb = (c: string) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+  const parecidos = rgb(home.colores[0]).reduce((t, v, i) => t + Math.abs(v - rgb(away.colores[0])[i]), 0) < 90;
   const status = done ? 'Terminado' : cur?.kind === 'entretiempo' ? 'Descanso' : 'En juego';
   return (
     <div className="live">
@@ -78,7 +81,7 @@ export function LivePitch({ home, away, cur, index, done, label, clock, clima, c
           ))}
           {/* ingoals con el color de cada uno */}
           <path d="M9 11 H22 V99 H9 Q6 99 6 96 V14 Q6 11 9 11 Z" fill={colorFondo(home.colores[0])} />
-          <path d="M178 11 H191 Q194 11 194 14 V96 Q194 99 191 99 H178 Z" fill={colorFondo(away.colores[0])} />
+          <path d="M178 11 H191 Q194 11 194 14 V96 Q194 99 191 99 H178 Z" fill={colorFondo(away.colores[parecidos ? 1 : 0])} />
           <g stroke="#fff" strokeWidth="0.7" fill="none" opacity="0.9">
             <path d="M22 11 V99 M178 11 V99 M100 11 V99 M57 11 V99 M143 11 V99" />
             <path d="M84 11 V99 M116 11 V99" strokeDasharray="4 4" opacity="0.7" />
