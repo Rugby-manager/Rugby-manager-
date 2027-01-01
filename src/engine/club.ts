@@ -1,6 +1,6 @@
 import { categoria } from './regional';
 import { isDerby } from './extras';
-import { EFECTO, nivelConvenio, AHORRO_COMIDAS, COCINA, comidaGratis } from './convenios';
+import { AHORRO_COMIDAS, COCINA, EFECTO, ICH, ICH_SPONSOR, ahorroFechas, comidaGratis, descuentoObras, nivelConvenio } from './convenios';
 import { TEXTO_SALUD, nombreObraSocial } from './acuerdos';
 import { factorSponsor, sociosPrestigio } from './prestigio';
 import { Rng, clamp } from './rng';
@@ -107,12 +107,12 @@ export function instInicial(rep: number): Instalaciones {
   return { tribunas: t, gimnasio: clamp(Math.round((rep - 52) / 7), 0, 3), campo: clamp(Math.round((rep - 52) / 7), 0, 3), quincho: rep >= 62 ? 1 : 0 };
 }
 
-/** Lo que te sale subirla al nivel n: con una constructora amiga, las obras cuestan menos y tardan menos. */
+/** Lo que te sale subirla al nivel n: con ICH de sponsor o con su convenio, las obras cuestan menos y tardan menos. */
 export function costoObra(c: Club, k: InstKey, n: number): number {
   const x = INST[k].costo(n);
-  return INST[k].fechas ? Math.round((x * (1 - EFECTO.obraDescuento[nivelConvenio(c, 'constructora')])) / 100_000) * 100_000 : x;
+  return INST[k].fechas ? Math.round((x * (1 - descuentoObras(c))) / 100_000) * 100_000 : x;
 }
-export const fechasObra = (c: Club, k: InstKey) => (INST[k].fechas ? Math.max(1, INST[k].fechas - EFECTO.obraFechas[nivelConvenio(c, 'constructora')]) : 0);
+export const fechasObra = (c: Club, k: InstKey) => (INST[k].fechas ? Math.max(1, INST[k].fechas - ahorroFechas(c)) : 0);
 
 export function canBuild(g: GameState, k: InstKey): { ok: boolean; reason?: string; costo: number } {
   const c = g.clubs[g.userClubId];
@@ -139,8 +139,8 @@ export function build(g: GameState, k: InstKey): string {
   }
   const fechas = fechasObra(c, k);
   c.obras.push({ tipo: k, fechas, total: fechas });
-  logMoney(g, `Obra: ${INST[k].nombre} nivel ${n}`, -chk.costo);
-  return `Arrancó la obra: ${INST[k].nombre.toLowerCase()} nivel ${n}. Tarda ${fechas} ${fechas === 1 ? 'fecha' : 'fechas'}.`;
+  logMoney(g, `Obra de ${ICH}: ${INST[k].nombre.toLowerCase()} nivel ${n}`, -chk.costo);
+  return `${ICH} arrancó la obra: ${INST[k].nombre.toLowerCase()} nivel ${n}. Tarda ${fechas} ${fechas === 1 ? 'fecha' : 'fechas'}.`;
 }
 
 // ---------- Empleados ----------
@@ -463,7 +463,7 @@ export function weeklyFinances(g: GameState, userFixture: Fixture | undefined, r
   for (const o of c.obras) o.fechas--;
   for (const o of c.obras.filter((x) => x.fechas <= 0)) {
     c.inst[o.tipo] = nivelInst(c, o.tipo) + 1;
-    addNewsLocal(g, `¡Obra terminada!`, `Se terminó la obra: ${INST[o.tipo].nombre.toLowerCase()} nivel ${c.inst[o.tipo]}.`);
+    addNewsLocal(g, `¡Obra terminada!`, `${ICH} terminó la obra: ${INST[o.tipo].nombre.toLowerCase()} nivel ${c.inst[o.tipo]}.`);
   }
   c.obras = c.obras.filter((x) => x.fechas > 0);
 }
@@ -495,11 +495,6 @@ export function sponsorOffers(rep: number, rng: Rng, club?: Club, renuevaSalud?:
   const r = (x: number) => Math.round(x / 100_000) * 100_000;
   // Además de plata, algunos ofrecen otra cosa: pagan menos al firmar pero suman algo al club.
   const extras: SponsorExtra[] = [];
-  const mejorables = club ? INST_ESTADIO.filter((k) => nivelInst(club, k) < INST[k].max && !club.obras?.some((o) => o.tipo === k)) : [];
-  if (mejorables.length) {
-    const k = rng.pick(mejorables);
-    extras.push({ tipo: 'obra', inst: k, texto: `Te paga la obra de ${INST[k].nombre.toLowerCase()} (nivel ${nivelInst(club!, k) + 1}, vale ${Math.round(INST[k].costo(nivelInst(club!, k) + 1) / 1_000_000)} millones).` });
-  }
   extras.push({ tipo: 'sueldos', texto: 'Paga los sueldos de todos tus empleados durante la temporada.' });
   const premio = r(base * 1.2);
   extras.push({ tipo: 'titulo', monto: premio, texto: `Si salís campeón o ascendés, te da un premio extra de ${Math.round(premio / 1_000_000)} millones.` });
@@ -517,7 +512,29 @@ export function sponsorOffers(rep: number, rng: Rng, club?: Club, renuevaSalud?:
     { nombre: nombre(3, e2), tipo: 'victoria', fijo: r(base * 0.5), porVictoria: r(base * 0.03), extra: e2 },
     // Hollyfood siempre está entre las opciones.
     ofertaCocina(r(base * PARTE_COCINA)),
+    ...(club ? [ofertaICH(club, base, rng)] : []),
   ];
+}
+
+/** ICH siempre se ofrece de sponsor: pone poca plata, pero abarata todas las obras y hace una gratis si no vale más que la camiseta. */
+export function ofertaICH(c: Club, base: number, rng: Rng): SponsorDeal {
+  const costo = (k: InstKey) => INST[k].costo(nivelInst(c, k) + 1);
+  const gratis = INST_ESTADIO.filter((k) => nivelInst(c, k) < INST[k].max && !c.obras?.some((o) => o.tipo === k) && costo(k) <= Math.max(base, 12_000_000));
+  const inst = gratis.length ? rng.pick(gratis) : undefined;
+  const todo = `las obras te salen ${Math.round(ICH_SPONSOR.principal * 100)}% menos y tardan una fecha menos`;
+  return {
+    nombre: ICH,
+    tipo: 'fijo',
+    fijo: Math.round((base * (inst ? 0.3 : 0.55)) / 100_000) * 100_000,
+    porVictoria: 0,
+    extra: {
+      tipo: 'obra',
+      inst,
+      texto: inst
+        ? `Es la constructora del club: te hace gratis la obra de ${INST[inst].nombre.toLowerCase()} (nivel ${nivelInst(c, inst) + 1}, vale ${Math.round(costo(inst) / 1_000_000)} millones) y toda la temporada ${todo}.`
+        : `Es la constructora del club: toda la temporada ${todo}.`,
+    },
+  };
 }
 
 export function signSponsor(g: GameState, i: number): string {
@@ -535,7 +552,8 @@ export function signSponsor(g: GameState, i: number): string {
     return `¡Firmaste con ${d.nombre}! Desde hoy ellos ponen los terceros tiempos y las comidas.`;
   }
   if (x?.tipo === 'obra' && x.inst && nivelInst(c, x.inst) < INST[x.inst].max && !c.obras.some((o) => o.tipo === x.inst)) {
-    c.obras.push({ tipo: x.inst, fechas: INST[x.inst].fechas, total: INST[x.inst].fechas });
+    const fechas = fechasObra(c, x.inst);
+    c.obras.push({ tipo: x.inst, fechas, total: fechas });
     return `Firmaste con ${d.nombre}. Arrancó la obra de ${INST[x.inst].nombre.toLowerCase()}, y la paga el sponsor.`;
   }
   if (x?.tipo === 'socios' && x.monto) {
@@ -560,7 +578,7 @@ export function pierdeSponsor(c: Club): string {
   const t = s.extra?.tipo;
   return [
     s.porVictoria ? 'el premio por cada partido ganado' : '',
-    t === 'sueldos' ? 'los sueldos de los empleados pagos' : t === 'titulo' ? 'el premio por salir campeón' : t === 'salud' ? 'la obra social gratis' : '',
+    t === 'sueldos' ? 'los sueldos de los empleados pagos' : t === 'titulo' ? 'el premio por salir campeón' : t === 'salud' ? 'la obra social gratis' : t === 'obra' && s.nombre === ICH ? 'el descuento en las obras' : '',
   ].filter(Boolean).join(' y ');
 }
 

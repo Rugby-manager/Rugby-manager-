@@ -21,11 +21,22 @@ export const EFECTO = {
   viajes: [0, 0.03, 0.05, 0.08],
 };
 
+/** La constructora que hace todas las obras del club (Luca). También puede ser sponsor. */
+export const ICH = 'ICH';
+/** Lo que baja el precio de las obras si ICH es el sponsor principal o uno de los chicos. */
+export const ICH_SPONSOR = { principal: 0.25, chico: 0.15, fechas: 1 };
+
 export const nivelConvenio = (c: Club | null | undefined, t: ConvenioTipo): number => c?.convenios?.find((x: Convenio) => x.tipo === t)?.nivel ?? 0;
 
 /** El gimnasio del club más lo que suma el convenio. */
 export const nivelGimnasio = (c: Club | null | undefined) => (c?.inst?.gimnasio ?? 0) + nivelConvenio(c, 'gimnasio');
 
+/** ICH como sponsor: cuánto descuenta (0 = no es sponsor). */
+export const ichSponsor = (c: Club): number =>
+  c.sponsor?.extra?.tipo === 'obra' && c.sponsor.nombre === ICH ? ICH_SPONSOR.principal : c.sponsorsChicos?.some((s) => s.extra?.tipo === 'obras') ? ICH_SPONSOR.chico : 0;
+/** Descuento en las obras: vale el mejor entre el sponsor y el convenio, no se suman. */
+export const descuentoObras = (c: Club) => Math.max(ichSponsor(c), EFECTO.obraDescuento[nivelConvenio(c, 'constructora')]);
+export const ahorroFechas = (c: Club) => Math.max(ichSponsor(c) ? ICH_SPONSOR.fechas : 0, EFECTO.obraFechas[nivelConvenio(c, 'constructora')]);
 /** Los que cocinan en los terceros tiempos grandes, y que también pueden ser tu sponsor (nombre puesto por Luca: se escribe así). */
 export const COCINA = 'Hollyfood';
 /** Lo que bajan los viajes y gastos del plantel si ellos ponen las comidas de después de los partidos. */

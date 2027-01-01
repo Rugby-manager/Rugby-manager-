@@ -3,7 +3,7 @@ import { Rng, clamp } from './rng';
 import { logMoney } from './market';
 import { matchWinner } from './game';
 import { moverPrestigio, prestigioClub } from './prestigio';
-import { INST, nivelInst } from './club';
+import { costoObra, nivelInst } from './club';
 import { COCINA, comidaGratis } from './convenios';
 import type { Club, Fixture, GameState, Player } from './types';
 
@@ -42,7 +42,7 @@ export function proximoTercer(c: Club): string | null {
   const nombre = `"${sig.texto}"`;
   const obra = c.obras.find((o) => o.tipo === 'quincho');
   if (obra) return `Cuando termine la obra del quincho (${obra.fechas === 1 ? 'falta 1 fecha' : `faltan ${obra.fechas} fechas`}) se abre ${nombre}.`;
-  return `Con el quincho nivel ${sig.nivel} se abre ${nombre}. Se hace en Club > Ampliación y cuesta ${millones(INST.quincho.costo(sig.nivel))}.`;
+  return `Con el quincho nivel ${sig.nivel} se abre ${nombre}. Se hace en Club > Ampliación y cuesta ${millones(costoObra(c, 'quincho', sig.nivel))}.`;
 }
 
 /** La línea que explica tu quincho en la ventana del tercer tiempo (solo cuando jugaste en tu club). */

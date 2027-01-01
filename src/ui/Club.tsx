@@ -8,6 +8,7 @@ import { isLeague, userFixture } from '../engine/game';
 import { ANIO, formatMoney, porAnio } from './common';
 import { IcoBanco, IcoCaja, IcoContrato, IcoEntrada, IcoEstadio, IcoMerch, IcoPelota, IcoSilbato } from './icons';
 import { Juveniles } from './Cantera';
+import { ICH, descuentoObras, ichSponsor } from '../engine/convenios';
 import { Banco } from './Banco';
 import { PateadoresBox } from './Pateadores';
 import { Sponsors } from './Sponsors';
@@ -246,6 +247,10 @@ function Ampliacion() {
       <section className="card stack">
         <h3>Estadio y entrenamiento</h3>
         <p className="small muted" style={{ margin: 0 }}>Entran {capacidad(c).toLocaleString('es-AR')} personas. Podés tener hasta dos obras a la vez.</p>
+        <p className="small" style={{ margin: 0 }}>
+          🏗️ Todas las obras las hace <b>{ICH}</b>, la constructora del club.{' '}
+          {descuentoObras(c) ? `Hoy te cobra ${Math.round(descuentoObras(c) * 100)}% menos por ${ichSponsor(c) ? 'ser tu sponsor' : 'el convenio'}.` : 'Si es tu sponsor o firmás un convenio, te salen menos.'}
+        </p>
       </section>
       {INST_ESTADIO.map((k) => <Mejora key={k} k={k} />)}
     </>
@@ -282,7 +287,7 @@ function Mejora({ k }: { k: InstKey }) {
       <div className="small muted">Nivel {lvl} de {info.max}{lvl ? ` · Mantenimiento ${porAnio(Math.round(info.mant * lvl * costoDiv(c)))}` : ''}</div>
       {obra ? (
         <div>
-          <div className="small">En obra: nivel {lvl + 1}. Faltan {obra.fechas} {obra.fechas === 1 ? 'fecha' : 'fechas'}.</div>
+          <div className="small">🏗️ {ICH} está trabajando: nivel {lvl + 1}. Faltan {obra.fechas} {obra.fechas === 1 ? 'fecha' : 'fechas'}.</div>
           <div className="fillbar"><span style={{ width: `${((obra.total - obra.fechas) / obra.total) * 100}%` }} /></div>
         </div>
       ) : lvl < info.max ? (
@@ -298,7 +303,7 @@ function Mejora({ k }: { k: InstKey }) {
             }
           }}
         >
-          Mejorar a nivel {lvl + 1} · {formatMoney(chk.costo)}{info.fechas ? ` · ${fechasObra(c, k)} ${fechasObra(c, k) === 1 ? 'fecha' : 'fechas'}` : ' · Al instante'}
+          {info.fechas ? `Contratar a ${ICH}: nivel ` : 'Mejorar a nivel '}{lvl + 1} · {formatMoney(chk.costo)}{info.fechas ? ` · ${fechasObra(c, k)} ${fechasObra(c, k) === 1 ? 'fecha' : 'fechas'}` : ' · Al instante'}
         </button>
       ) : (
         <div className="small muted">Está al máximo.</div>

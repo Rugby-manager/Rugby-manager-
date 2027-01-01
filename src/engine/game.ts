@@ -43,14 +43,14 @@ import { INTL_NOMBRE, INTL_PREMIO, avanzarIntl, elegirRivales, fixturesGrupo } f
 import { rematarCamisetas, renovarMarca, venderMerch } from './merch';
 import { asistencia, cobrarTemporada, pasarAAmateur, initClubBusiness, saldarGastos, ofrecerCocina, signSponsor, sponsorOffers, weeklyFinances } from './club';
 import { cobrarCuotasBanco } from './banco';
-import { acuerdosTrasPartido, iniciarAcuerdos, nuevaTemporadaAcuerdos, vencerGracia } from './acuerdos';
-import { EFECTO, nivelConvenio, nivelGimnasio } from './convenios';
+import { acuerdosTrasPartido, iniciarAcuerdos, nuevaTemporadaAcuerdos, presentarICH, vencerGracia } from './acuerdos';
+import { EFECTO, ICH, nivelConvenio, nivelGimnasio } from './convenios';
 import { afterUserMatch, closeCareerSeason, generarPropuesta, makeObjective, newCareer, startCareerSeason } from './career';
 import type {
   Club, Comp, DivId, Fixture, GameState, MatchResult, Player, Pos, SeasonRecord, StandingRow, Tactics,
 } from './types';
 
-export const SAVE_VERSION = 48;
+export const SAVE_VERSION = 49;
 /** Cuántas fechas tiene la liga esta temporada (26 con el Top 14; las temporadas viejas, 18). */
 export const fechasLiga = (g: Pick<GameState, 'fechas'>) => g.fechas ?? 18;
 /** La última ronda del año: la Final de Campeones (o las finales, si en esa temporada no se jugó el Pampeano). */
@@ -1551,8 +1551,16 @@ export function migrate(g: GameState): GameState {
     // Luca: Hollyfood puede ser el sponsor de la camiseta y pagar los terceros tiempos.
     ofrecerCocina(g);
   }
+  if (g.version < 49) {
+    // Luca: ICH es la constructora del club y también puede ser sponsor.
+    presentarICH(g, new Rng((g.rng ^ 0x49494949) >>> 0 || 49));
+    addNews(g, '🏗️ ICH, la constructora del club', 'Desde ahora ICH hace todas las obras. Si es tu sponsor o firmás un convenio, las obras te salen más baratas y alguna puede ser gratis.');
+    g.version = 49;
+  }
   // Luca: los pilares son izquierdos o derechos (no cambia nada si ya tienen lado).
   if (ponerLados(g)) addNews(g, '💪 Pilares izquierdos y derechos', 'Cada pilar ahora tiene su lado: el izquierdo usa la 1 y el derecho la 3. Del otro lado rinden menos. Algunos juegan de los dos lados y valen más. Además, los pilares se cansan más que el resto: conviene cambiarlos en el segundo tiempo.');
+  // Luca: la constructora del club es ICH (los convenios firmados antes de la 117 tenían otro nombre).
+  for (const x of [...(g.clubs[g.userClubId].convenios ?? []), ...(g.acuerdos?.ofertas ?? []).map((o) => o.convenio)]) if (x?.tipo === 'constructora') x.nombre = ICH;
   // Presupuesto anual: las partidas viejas arman el presupuesto de lo que queda de la temporada.
   saldarGastos(g);
   g.clubs[g.userClubId].hinchada ??= HINCHADA_INICIAL;

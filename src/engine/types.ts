@@ -137,7 +137,7 @@ export interface SponsorChico {
   nombre: string;
   lugar: 'manga' | 'short' | 'cartel';
   fijo: number;
-  extra?: { tipo: 'trabajo' | 'ropa' | 'hinchada' | 'socios' | 'salud'; monto?: number; texto: string };
+  extra?: { tipo: 'trabajo' | 'ropa' | 'hinchada' | 'socios' | 'salud' | 'obras'; monto?: number; texto: string };
 }
 
 export type ConvenioTipo = 'clinica' | 'gimnasio' | 'constructora' | 'universidad' | 'mutual' | 'micros' | 'colegio';

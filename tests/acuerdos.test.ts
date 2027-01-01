@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createGame, migrate, startNextSeason, playRound, SAVE_VERSION } from '../src/engine/game';
 import { acuerdosTrasPartido, firmarAcuerdo, interesEmpresas, iniciarAcuerdos, lugaresConvenio, lugaresSponsor, CONVENIOS } from '../src/engine/acuerdos';
-import { baseSponsor, canBuild, gastosFecha, INST, saldarGastos } from '../src/engine/club';
-import { nivelConvenio, nivelGimnasio } from '../src/engine/convenios';
+import { baseSponsor, canBuild, gastosFecha, INST, saldarGastos, signSponsor } from '../src/engine/club';
+import { ICH, nivelConvenio, nivelGimnasio } from '../src/engine/convenios';
 import { contactos, costoBen, cupos, saludParaTodos, sugerir, trabaBen } from '../src/engine/propuesta';
 import { switchClub } from '../src/engine/career';
 import { Rng } from '../src/engine/rng';
@@ -79,9 +79,50 @@ describe('varios sponsors y convenios', () => {
     c.obras = [];
     const antes = canBuild(g, 'tribunas').costo;
     conConvenio(g, 'constructora', 3, 'quincho');
-    expect(c.obras).toEqual([{ tipo: 'quincho', fechas: INST.quincho.fechas, total: INST.quincho.fechas }]);
+    expect(c.obras).toEqual([{ tipo: 'quincho', fechas: INST.quincho.fechas - 2, total: INST.quincho.fechas - 2 }]);
     expect(canBuild(g, 'tribunas').costo).toBeLessThan(antes);
     for (const t of Object.keys(CONVENIOS) as ConvenioTipo[]) for (const n of [1, 2, 3]) expect(CONVENIOS[t].efecto(n, c)).not.toMatch(/undefined|NaN/);
+  });
+
+  it('ICH siempre se ofrece de sponsor, y mientras dura abarata las obras', () => {
+    for (let s = 1; s < 8; s++) {
+      const g = nueva(s);
+      const c = mio(g);
+      c.presupuesto = 5e8;
+      const i = g.sponsorOfertas.findIndex((o) => o.nombre === ICH);
+      const o = g.sponsorOfertas[i];
+      const gratis = o.extra!.inst;
+      // No rinde más del doble que el que paga todo en plata.
+      const valor = o.fijo + (gratis ? canBuild(g, gratis).costo : 0);
+      expect(valor).toBeLessThan(g.sponsorOfertas[0].fijo * 2.2);
+      const k = gratis === 'campo' ? 'quincho' : 'campo';
+      const antes = canBuild(g, k).costo;
+      const caja = c.presupuesto;
+      signSponsor(g, i);
+      expect(c.presupuesto).toBe(caja + o.fijo);
+      if (gratis) expect(c.obras.map((x) => x.tipo)).toEqual([gratis]);
+      expect(canBuild(g, k).costo).toBe(Math.round((antes * 0.75) / 1e5) * 1e5);
+      // El convenio no se suma al sponsor: vale el mejor.
+      c.convenios = [{ tipo: 'constructora', nombre: ICH, nivel: 3, hasta: g.temporada }];
+      expect(canBuild(g, k).costo).toBe(Math.round((antes * 0.75) / 1e5) * 1e5);
+      c.convenios = [];
+      c.sponsor = null;
+      expect(canBuild(g, k).costo).toBe(antes);
+    }
+  });
+
+  it('en una partida guardada, la constructora pasa a ser ICH', () => {
+    const g = nueva(2);
+    mio(g).convenios = [{ tipo: 'constructora', nombre: 'Hormigones El Tala', nivel: 2, hasta: 2028 }];
+    expect(mio(migrate(JSON.parse(JSON.stringify(g)))).convenios![0].nombre).toBe(ICH);
+    // Y con la temporada en marcha, ICH se presenta con un convenio.
+    signSponsor(g, 0);
+    mio(g).convenios = [];
+    g.acuerdos = { ofertas: [] };
+    g.version = 48;
+    const m = migrate(JSON.parse(JSON.stringify(g)));
+    expect(m.acuerdos!.ofertas.map((o) => o.convenio?.nombre)).toEqual([ICH]);
+    expect(m.acuerdos!.vista).toBe(false);
   });
 
   it('con la clínica, los lesionados vuelven antes', () => {
