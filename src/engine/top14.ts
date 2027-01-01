@@ -39,7 +39,10 @@ export function plantelUrba(g: GameState, rng: Rng, club: Club, nuevoId: () => s
   // Los pilares sin lado publicado, recién al final: cubren el que falta.
   for (const p of sinLado) equilibrarLado(club, g.players, p);
   if (clave === 'CASI') asegurarXVCasi(g, club);
-  if (clave === 'SPR') asegurarPilarSporting(g, club);
+  if (clave === 'SPR') {
+    asegurarPilarSporting(g, club);
+    asegurarGarciaFierro(g);
+  }
   return cuenta;
 }
 
@@ -102,6 +105,30 @@ function asegurarPilarSporting(g: GameState, club: Club) {
   const reales = new Set(PLANTELES_PAMPEANO.SPR.filter((j) => j[2] === 'PIL').map(([n, a]) => `${n} ${a}`));
   const pilares = club.plantel.map((id) => g.players[id]).filter((p) => p?.pos === 'PIL' && reales.has(nombreDe(p)));
   superar(pilares.find((p) => nombreDe(p) === PILAR_SPORTING), pilares);
+}
+
+/** Un buen titular del Top 14 en la segunda o la tercera línea: las figuras andan por los 83 a 87. */
+const NIVEL_GARCIA_FIERRO = 79;
+
+/**
+ * Luca: Tomás García Fierro (Sporting) tiene nivel de Top 14 y juega de segunda o de tercera línea.
+ * Sirve para partidas nuevas y guardadas: si ya era mejor, no lo baja. Devuelve su club.
+ */
+export function asegurarGarciaFierro(g: GameState): string | undefined {
+  const p = Object.values(g.players).find((x) => nombreDe(x) === 'Tomás García Fierro' && !x.amigo);
+  if (!p) return undefined;
+  if (p.pos !== 'TER' && !p.pos2.includes('TER')) p.pos2 = [...p.pos2, 'TER'];
+  for (let i = 0; i < 40 && overall(p) < NIVEL_GARCIA_FIERRO; i++) subirNivel(p, 1);
+  // Lo que pide la tercera línea y no cuenta en la segunda: sube de a uno, siempre lo más flojo.
+  const deTercera = ['velocidad', 'penetracion', 'recepcion'] as const;
+  for (let i = 0; i < 150 && ratingAs(p.attrs, 'TER') < NIVEL_GARCIA_FIERRO - 2; i++) {
+    const k = deTercera.reduce((x, y) => (p.attrs[y] < p.attrs[x] ? y : x));
+    p.attrs[k] = Math.min(88, p.attrs[k] + 1);
+    if (p.attrsInicio && p.attrsInicio !== p.attrs) p.attrsInicio[k] = Math.min(88, p.attrsInicio[k] + 1);
+  }
+  // Buen nivel, pero no de los mejores.
+  p.potencial = Math.max(overall(p), Math.min(p.potencial, 84));
+  return p.clubId ?? undefined;
 }
 
 /** Partidas guardadas: Josué Ballesteros llega a Sporting. Devuelve si es tu club. */
