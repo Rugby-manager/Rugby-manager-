@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createGame, migrate, startNextSeason, playRound, SAVE_VERSION } from '../src/engine/game';
 import { acuerdosTrasPartido, firmarAcuerdo, interesEmpresas, iniciarAcuerdos, lugaresConvenio, lugaresSponsor, CONVENIOS } from '../src/engine/acuerdos';
 import { baseSponsor, canBuild, gastosFecha, INST, saldarGastos, signSponsor } from '../src/engine/club';
-import { ICH, nivelConvenio, nivelGimnasio } from '../src/engine/convenios';
+import { ICH, KAMPA, nivelConvenio, nivelGimnasio, nivelKampa } from '../src/engine/convenios';
 import { contactos, costoBen, cupos, saludParaTodos, sugerir, trabaBen } from '../src/engine/propuesta';
 import { switchClub } from '../src/engine/career';
 import { Rng } from '../src/engine/rng';
@@ -111,6 +111,40 @@ describe('varios sponsors y convenios', () => {
     }
   });
 
+  it('Kampa siempre se ofrece, y con la comida saludable llegan con más energía', () => {
+    const g = nueva(4);
+    const i = g.sponsorOfertas.findIndex((o) => o.nombre === KAMPA);
+    expect(g.sponsorOfertas[i].fijo).toBeLessThan(g.sponsorOfertas[0].fijo * 0.5);
+    const media = (con: number) => {
+      const h = structuredClone(g);
+      mio(h).entrenamiento.intensidad = 'intenso';
+      mio(h).staff.nutricionista = 0;
+      if (con === 1) mio(h).sponsorsChicos = [{ nombre: KAMPA, lugar: 'manga', fijo: 0, extra: { tipo: 'sano', texto: '' } }];
+      signSponsor(h, con === 2 ? i : 0);
+      expect(nivelKampa(mio(h))).toBe(con);
+      for (const id of mio(h).plantel) h.players[id].energia = 30;
+      playRound(h);
+      const xs = mio(h).plantel.map((id) => h.players[id].energia);
+      return xs.reduce((a, b) => a + b, 0) / xs.length;
+    };
+    const [a, b, c] = [media(0), media(1), media(2)];
+    expect(b).toBeGreaterThan(a + 1);
+    expect(c).toBeGreaterThan(b + 1);
+    expect(c).toBeLessThan(a + 8);
+  });
+
+  it('una partida empezada recibe la oferta de Kampa', () => {
+    const g = nueva(4);
+    signSponsor(g, 0);
+    mio(g).interes = 90;
+    g.acuerdos = { ofertas: [] };
+    g.version = 49;
+    const m = migrate(JSON.parse(JSON.stringify(g)));
+    const o = m.acuerdos!.ofertas.find((x) => x.sponsor?.nombre === KAMPA)!;
+    firmarAcuerdo(m, o.id);
+    expect(nivelKampa(mio(m))).toBe(1);
+  });
+
   it('en una partida guardada, la constructora pasa a ser ICH', () => {
     const g = nueva(2);
     mio(g).convenios = [{ tipo: 'constructora', nombre: 'Hormigones El Tala', nivel: 2, hasta: 2028 }];
@@ -121,7 +155,7 @@ describe('varios sponsors y convenios', () => {
     g.acuerdos = { ofertas: [] };
     g.version = 48;
     const m = migrate(JSON.parse(JSON.stringify(g)));
-    expect(m.acuerdos!.ofertas.map((o) => o.convenio?.nombre)).toEqual([ICH]);
+    expect(m.acuerdos!.ofertas.filter((o) => o.convenio).map((o) => o.convenio!.nombre)).toEqual([ICH]);
     expect(m.acuerdos!.vista).toBe(false);
   });
 

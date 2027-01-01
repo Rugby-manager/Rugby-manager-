@@ -44,5 +44,23 @@ export const AHORRO_COMIDAS = 0.05;
 /** ¿Hollyfood es tu sponsor? Entonces los terceros tiempos y las comidas no cuestan nada. */
 export const comidaGratis = (c: Club | null | undefined) => c?.sponsor?.extra?.tipo === 'comida';
 
+/** Sponsor de comida saludable (nombre puesto por Luca). Índice: 0 = no es sponsor, 1 = sponsor chico, 2 = el principal. */
+export const KAMPA = 'Kampa';
+export const SANO = {
+  /** Energía de más que recuperan por fecha. */
+  energia: [0, 2, 4],
+  /** Cuánto menos se cansan en el partido. */
+  cansancio: [0, 0.03, 0.06],
+  /** Menos lesiones, en el partido y entrenando. */
+  lesion: [0, 0.05, 0.1],
+  /** Chance por semana de que un jugador joven suba un punto de resistencia, dureza o velocidad. */
+  fisico: [0, 0.015, 0.03],
+};
+/** Con nutricionista y Kampa juntos, como mucho se cansan esto menos. */
+export const TOPE_CANSANCIO = 0.18;
+export const nivelKampa = (c: Club | null | undefined): 0 | 1 | 2 => (c?.sponsor?.extra?.tipo === 'sano' ? 2 : c?.sponsorsChicos?.some((s) => s.extra?.tipo === 'sano') ? 1 : 0);
+export const textoKampa = (n: 1 | 2) =>
+  `Comida saludable para el plantel: recuperan ${SANO.energia[n]} de energía más por fecha, se cansan ${Math.round(SANO.cansancio[n] * 100)}% menos en los partidos, se lesionan ${Math.round(SANO.lesion[n] * 100)}% menos y mejoran ${n === 2 ? '' : 'un poco '}el físico.`;
+
 /** ¿Un sponsor tuyo es una obra social? Entonces la de los jugadores no cuesta nada. */
 export const saludGratis = (c: Club) => c.sponsor?.extra?.tipo === 'salud' || !!c.sponsorsChicos?.some((s) => s.extra?.tipo === 'salud') || !!c.saludGracia;
