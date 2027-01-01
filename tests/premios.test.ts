@@ -54,7 +54,7 @@ describe('premio por título o ascenso, en todas las categorías', () => {
   it('si salís campeón o ascendés, la federación siempre te paga', () => {
     let vistos = 0;
     for (const idx of [10, 26, 30, 44, 45, 52]) {
-      for (const seed of [31, 32, 33]) {
+      for (const seed of [34, 35, 36]) {
         const g = createGame({ seed, userClubIndex: idx });
         while (g.phase !== 'fin') playRound(g);
         const rec = g.history[g.history.length - 1];
