@@ -338,7 +338,7 @@ export function closeCareerSeason(g: GameState, rec: SeasonRecord, rng: Rng) {
   }
   if (rec.campeonCopa === me) {
     dp += 6;
-    logro = logro ? `${logro} y Copa del Ñandubay` : `Campeón de la Copa del Ñandubay ${g.temporada}`;
+    logro = logro ? `${logro} y Copa Juan Manuel Durán` : `Campeón de la Copa Juan Manuel Durán ${g.temporada}`;
   }
   c.prestigio = clamp(c.prestigio + dp, 0, 100);
   c.confianza = clamp(c.confianza + (cumplido ? 20 : -25), 0, 100);
@@ -403,6 +403,7 @@ export function switchClub(g: GameState, clubId: string) {
   directivaDe(g);
   c.objetivo = makeObjective(g, g.clubs[clubId]);
   const nuevo = g.clubs[clubId];
+  delete g.cambioSponsor;
   if (!nuevo.sponsor) {
     const rng = new Rng(g.rng);
     g.sponsorOfertas = sponsorOffers(nuevo.reputacion, rng, nuevo);

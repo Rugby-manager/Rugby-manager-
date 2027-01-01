@@ -115,6 +115,14 @@ describe('varios sponsors y convenios', () => {
     const g = nueva(2);
     mio(g).convenios = [{ tipo: 'constructora', nombre: 'Hormigones El Tala', nivel: 2, hasta: 2028 }];
     expect(mio(migrate(JSON.parse(JSON.stringify(g)))).convenios![0].nombre).toBe(ICH);
+    // Y con la temporada en marcha, ICH se presenta con un convenio.
+    signSponsor(g, 0);
+    mio(g).convenios = [];
+    g.acuerdos = { ofertas: [] };
+    g.version = 48;
+    const m = migrate(JSON.parse(JSON.stringify(g)));
+    expect(m.acuerdos!.ofertas.map((o) => o.convenio?.nombre)).toEqual([ICH]);
+    expect(m.acuerdos!.vista).toBe(false);
   });
 
   it('con la clínica, los lesionados vuelven antes', () => {

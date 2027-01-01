@@ -4,6 +4,7 @@ import { logMoney } from './market';
 import { matchWinner } from './game';
 import { moverPrestigio, prestigioClub } from './prestigio';
 import { costoObra, nivelInst } from './club';
+import { COCINA, comidaGratis } from './convenios';
 import type { Club, Fixture, GameState, Player } from './types';
 
 export interface OpcionTercer {
@@ -109,14 +110,16 @@ export function plataChori(g: GameState) {
 
 export function opcionesTercer(g: GameState, f: Fixture): OpcionTercer[] {
   const cansa = `más de la mitad puede perder entre ${CANSANCIO_EXTENDIDO.min} y ${CANSANCIO_EXTENDIDO.max} de energía para el próximo partido`;
+  const gratis = comidaGratis(g.clubs[g.userClubId]);
+  const pagan = `Gratis: lo pone ${COCINA}, tu sponsor.`;
   const extendido: OpcionTercer = {
     id: 'extendido',
     texto: 'Tercer tiempo extendido',
-    efecto: `Hasta que salga el sol. Cuesta ${millones(COSTO_EXTENDIDO.visitante)}. El plantel suma +6 de moral, pero ${cansa}. El prestigio del club sube 3 (hasta ${TOPE_VISITANTE.extendido}).`,
+    efecto: `Hasta que salga el sol. ${gratis ? pagan : `Cuesta ${millones(COSTO_EXTENDIDO.visitante)}.`} El plantel suma +6 de moral, pero ${cansa}. El prestigio del club sube 3 (hasta ${TOPE_VISITANTE.extendido}).`,
   };
   if (!enTuClub(g, f))
     return [
-      { id: 'compartir', texto: 'Compartir con el rival', efecto: `Cuesta $150.000. El plantel se integra (+3 de moral) y el prestigio del club sube 2 (hasta ${TOPE_VISITANTE.compartir}).` },
+      { id: 'compartir', texto: 'Compartir con el rival', efecto: `${gratis ? pagan : 'Cuesta $150.000.'} El plantel se integra (+3 de moral) y el prestigio del club sube 2 (hasta ${TOPE_VISITANTE.compartir}).` },
       extendido,
       { id: 'nada', texto: 'Directo al micro', efecto: 'Gratis, pero dejar plantado al rival queda feo: el prestigio del club baja 1.' },
     ];
@@ -124,7 +127,7 @@ export function opcionesTercer(g: GameState, f: Fixture): OpcionTercer[] {
     ...tercerPermitidos(quincho(g.clubs[g.userClubId])).map((t) => ({
       id: t.id,
       texto: t.texto,
-      efecto: `Cuesta ${t.costo < 1_000_000 ? `$${t.costo.toLocaleString('es-AR')}` : millones(t.costo)}. Moral +${t.moral}, hinchada +${t.hinchada}, prestigio +${t.prestigio}${t.tope < 100 ? ` (hasta ${t.tope})` : ''}.${t.cansa ? ` Pero ${cansa}.` : ''}`,
+      efecto: `${gratis ? pagan : `${t.cansa ? `Contratás a ${COCINA} para la comida. ` : ''}Cuesta ${t.costo < 1_000_000 ? `$${t.costo.toLocaleString('es-AR')}` : millones(t.costo)}.`} Moral +${t.moral}, hinchada +${t.hinchada}, prestigio +${t.prestigio}${t.tope < 100 ? ` (hasta ${t.tope})` : ''}.${t.cansa ? ` Pero ${cansa}.` : ''}`,
     })),
     { id: 'chori', texto: 'Choripaneada para la gente', efecto: `Se venden choris y bebida: entran unos ${millones(plataChori(g))} y la hinchada suma +2. El prestigio queda igual.` },
     { id: 'nada', texto: 'Cada uno a su casa', efecto: 'Gratis, pero no atendiste al rival: el prestigio del club baja 1.' },
@@ -141,6 +144,12 @@ export function hacerTercer(g: GameState, id: OpcionTercer['id']): string {
   g.tercerTiempo = { fixtureId: f.id };
   const gano = matchWinner(f) === c.id;
   const rival = g.clubs[f.home === c.id ? f.away : f.home].nombre;
+  // Si Hollyfood es tu sponsor, no pagás nada.
+  const pagar = (concepto: string, costo: number) => {
+    if (comidaGratis(c)) return;
+    c.presupuesto -= costo;
+    logMoney(g, concepto, -costo);
+  };
   const mov = (d: number) => {
     for (const pid of c.plantel) {
       const p = g.players[pid];
@@ -163,13 +172,12 @@ export function hacerTercer(g: GameState, id: OpcionTercer['id']): string {
   };
   const inicioExtendido = gano ? '¡Festejo hasta que salió el sol!' : 'La noche fue larga y el grupo salió más unido.';
   if (plan) {
-    c.presupuesto -= plan.costo;
-    logMoney(g, `Tercer tiempo: ${plan.texto.charAt(0).toLowerCase()}${plan.texto.slice(1)}`, -plan.costo);
+    pagar(`Tercer tiempo: ${plan.texto.charAt(0).toLowerCase()}${plan.texto.slice(1)}`, plan.costo);
     mov(plan.moral);
     hin(plan.hinchada);
     prest(plan.prestigio, plan.tope, `${plan.texto}, con ${rival}`);
-    if (plan.id === 'fiesta') return nocheLarga(gano ? '¡Una fiesta que se va a recordar años!' : `Nadie se acordó del resultado: ${rival} se fue hablando maravillas de tu club.`);
-    if (plan.id === 'extendido') return nocheLarga(inicioExtendido);
+    if (plan.id === 'fiesta') return nocheLarga(gano ? `¡Una fiesta que se va a recordar años! La comida de ${COCINA} voló.` : `Nadie se acordó del resultado: ${rival} se fue hablando maravillas de tu club y de la comida de ${COCINA}.`);
+    if (plan.id === 'extendido') return nocheLarga(`${inicioExtendido} La comida de ${COCINA} no falló.`);
     if (plan.id === 'picada') return 'Fiambre, queso y unas gaseosas. Sencillo, pero el rival se fue bien atendido.';
     return gano ? '¡Asado de campeones! El vestuario está unido.' : 'El asado ayudó a pasar el mal trago.';
   }
@@ -181,15 +189,13 @@ export function hacerTercer(g: GameState, id: OpcionTercer['id']): string {
     return `La choripaneada fue un éxito${monto ? `: entraron ${millones(monto)}` : ''}.`;
   }
   if (id === 'extendido') {
-    c.presupuesto -= COSTO_EXTENDIDO.visitante;
-    logMoney(g, 'Tercer tiempo extendido', -COSTO_EXTENDIDO.visitante);
+    pagar('Tercer tiempo extendido', COSTO_EXTENDIDO.visitante);
     mov(6);
     prest(3, TOPE_VISITANTE.extendido, `Tercer tiempo extendido con ${rival}`);
     return nocheLarga(inicioExtendido);
   }
   if (id === 'compartir') {
-    c.presupuesto -= 150_000;
-    logMoney(g, 'Tercer tiempo con el rival', -150_000);
+    pagar('Tercer tiempo con el rival', 150_000);
     mov(3);
     prest(2, TOPE_VISITANTE.compartir, `Tercer tiempo con ${rival}`);
     return 'Buen tercer tiempo con el rival. Así es el rugby.';

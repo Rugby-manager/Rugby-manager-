@@ -5,7 +5,7 @@ import type { Fixture, GameState, Player } from './types';
 import { INTL_CHIP, INTL_ETAPA, INTL_NOMBRE, INTL_ROUNDS } from './internacional';
 
 /** Copa por eliminación a mitad de semana, con los 14 del Top 14 y dos del Pampeano A: los finalistas del año anterior (o los dos más grandes). */
-export const COPA_NOMBRE = 'Copa del Ñandubay';
+export const COPA_NOMBRE = 'Copa Juan Manuel Durán';
 export const CUP_ROUNDS = [4.5, 8.5, 12.5, 16.5];
 export const CUP_ETAPA = ['Octavos de final', 'Cuartos de final', 'Semifinal', 'Final'];
 /** Premio para el usuario por pasar cada ronda (la última = campeón). */

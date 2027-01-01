@@ -37,6 +37,12 @@ export const ichSponsor = (c: Club): number =>
 /** Descuento en las obras: vale el mejor entre el sponsor y el convenio, no se suman. */
 export const descuentoObras = (c: Club) => Math.max(ichSponsor(c), EFECTO.obraDescuento[nivelConvenio(c, 'constructora')]);
 export const ahorroFechas = (c: Club) => Math.max(ichSponsor(c) ? ICH_SPONSOR.fechas : 0, EFECTO.obraFechas[nivelConvenio(c, 'constructora')]);
+/** Los que cocinan en los terceros tiempos grandes, y que también pueden ser tu sponsor (nombre puesto por Luca: se escribe así). */
+export const COCINA = 'Hollyfood';
+/** Lo que bajan los viajes y gastos del plantel si ellos ponen las comidas de después de los partidos. */
+export const AHORRO_COMIDAS = 0.05;
+/** ¿Hollyfood es tu sponsor? Entonces los terceros tiempos y las comidas no cuestan nada. */
+export const comidaGratis = (c: Club | null | undefined) => c?.sponsor?.extra?.tipo === 'comida';
 
 /** ¿Un sponsor tuyo es una obra social? Entonces la de los jugadores no cuesta nada. */
 export const saludGratis = (c: Club) => c.sponsor?.extra?.tipo === 'salud' || !!c.sponsorsChicos?.some((s) => s.extra?.tipo === 'salud') || !!c.saludGracia;

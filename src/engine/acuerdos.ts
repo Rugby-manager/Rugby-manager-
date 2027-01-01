@@ -1,5 +1,5 @@
 // Más de un sponsor y convenios (Luca): cuanto mejor anda el equipo, más empresas se acercan, y no todo es plata.
-import { INST, INST_ESTADIO, costoDiv, fechasObra, fechasRestantes, nivelInst, saldarGastos, SPONSOR_NOMBRES, baseSponsor } from './club';
+import { INST, INST_ESTADIO, costoDiv, fechasObra, fechasRestantes, nivelInst, ofertaICH, saldarGastos, SPONSOR_NOMBRES, baseSponsor } from './club';
 import { EFECTO, ICH, ICH_SPONSOR, ichSponsor, nivelConvenio } from './convenios';
 import { isDerby } from './extras';
 import { addNews } from './game';
@@ -208,6 +208,21 @@ export function iniciarAcuerdos(g: GameState, rng: Rng) {
   }
   g.acuerdos = { ofertas: [], avisado: [lugaresSponsor(c), lugaresConvenio(c)] };
   if (g.phase === 'regular') buscarOfertas(g, rng, true);
+}
+
+/** Partidas ya empezadas: ICH se presenta ahora, de sponsor si todavía no elegiste o con un convenio si tenés lugar. */
+export function presentarICH(g: GameState, rng: Rng) {
+  const c = g.clubs[g.userClubId];
+  if (g.phase !== 'regular' || g.career?.despedido) return;
+  if (g.sponsorOfertas.length) {
+    if (!g.sponsorOfertas.some((o) => o.nombre === ICH)) g.sponsorOfertas.push(ofertaICH(c, baseSponsor(c), rng));
+    return;
+  }
+  const ac = (g.acuerdos ??= { ofertas: [] });
+  if (nivelConvenio(c, 'constructora') || (c.convenios?.length ?? 0) >= lugaresConvenio(c)) return;
+  ac.ofertas = ac.ofertas.filter((o) => o.convenio?.tipo !== 'constructora');
+  ac.ofertas.push(ofertaConvenio(g, rng, 'constructora', nivelQueOfrecen(c, rng)));
+  ac.vista = false;
 }
 
 /** El club que dejás: las empresas ya no tratan con vos. */

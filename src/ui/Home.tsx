@@ -975,7 +975,7 @@ function PressConference() {
   const f = conferenciaPendiente(g)!;
   const club = g.clubs[g.userClubId];
   const rival = g.clubs[f.home === club.id ? f.away : f.home];
-  const motivo = isDerby(g.clubs[f.home], g.clubs[f.away]) ? `del clásico contra ${rival.nombre}` : `${f.comp === 'A' ? 'del Top 14' : f.comp === 'P' || f.comp === 'Q' || f.comp === 'CLA' ? `del ${COMP_NAME[f.comp]}` : `de la ${COMP_NAME[f.comp].toLowerCase()}`} contra ${rival.nombre}`;
+  const motivo = isDerby(g.clubs[f.home], g.clubs[f.away]) ? `del clásico contra ${rival.nombre}` : `${f.comp === 'A' ? 'del Top 14' : f.comp === 'P' || f.comp === 'Q' || f.comp === 'CLA' ? `del ${COMP_NAME[f.comp]}` : `de la ${f.comp === 'COPA' || f.comp === 'INTL' ? COMP_NAME[f.comp] : COMP_NAME[f.comp].toLowerCase()}`} contra ${rival.nombre}`;
   return (
     <section className="card stack press">
       <h3>🎤 Conferencia de prensa</h3>
