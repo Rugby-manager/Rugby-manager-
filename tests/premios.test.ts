@@ -53,8 +53,10 @@ describe('premios, ayuda de la federación y sponsors con regalos', () => {
 describe('premio por título o ascenso, en todas las categorías', () => {
   it('si salís campeón o ascendés, la federación siempre te paga', () => {
     let vistos = 0;
-    for (const idx of [10, 26, 30, 44, 45, 52]) {
-      for (const seed of [34, 35, 36]) {
+    // Sale campeón o asciende más o menos 1 de cada 8: se prueban temporadas hasta ver dos.
+    busca: for (let seed = 34; seed < 44; seed++) {
+      for (const idx of [10, 26, 30, 44, 45, 52]) {
+        if (vistos >= 2) break busca;
         const g = createGame({ seed, userClubIndex: idx });
         while (g.phase !== 'fin') playRound(g);
         const rec = g.history[g.history.length - 1];
