@@ -374,6 +374,7 @@ export function switchClub(g: GameState, clubId: string) {
   old.entrenamiento = { foco: 'auto', intensidad: 'normal' };
   for (const id of old.plantel) g.players[id].entreno = null;
   delete old.hinchada;
+  delete old.pateadores;
   dejarAcuerdos(g, old);
   // Luca: la estrella de la ayuda inicial es del club. Si te vas, se queda ahí como un jugador más.
   for (const id of old.plantel) {

@@ -1,4 +1,5 @@
 import { EFECTO, nivelConvenio, nivelGimnasio } from './convenios';
+import { entrenarPateadores } from './pateo';
 import { lesionNombre } from './players';
 import { Rng, clamp } from './rng';
 import { ATTR_LABEL, W, actitudMult, overall, ratingAs } from './players';
@@ -183,6 +184,7 @@ export function trainAll(g: GameState, rng: Rng) {
   for (const c of Object.values(g.clubs)) {
     const r = trainClub(c, g.players, rng, (18 / (g.fechas ?? 18)) * RITMO_RIVAL[trabajo.get(c.id) ?? 'normal']);
     if (c.id === g.userClubId) {
+      r.mejoras.push(...entrenarPateadores(c, g.players, rng, 18 / (g.fechas ?? 18), r.mejoras));
       g.ultimasMejoras = r.mejoras;
       if (r.lesionados.length) {
         const names = r.lesionados.map((l) => `${g.players[l.playerId].nombre} ${g.players[l.playerId].apellido} (${l.semanas} sem.)`).join(', ');

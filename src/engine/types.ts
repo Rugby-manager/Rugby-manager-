@@ -122,7 +122,7 @@ export type InstContacto = 'bolsa' | 'casa' | 'convenio' | 'marcas';
 export type InstKey = InstBase | InstContacto;
 /** Las partidas viejas no tienen las de contactos: leer siempre con nivelInst(). */
 export type Instalaciones = Record<InstBase, number> & Partial<Record<InstContacto, number>>;
-export type StaffKey = 'nutricionista' | 'kinesiologo' | 'medico' | 'ayudante' | 'ojeador' | 'juveniles';
+export type StaffKey = 'nutricionista' | 'kinesiologo' | 'medico' | 'ayudante' | 'ojeador' | 'juveniles' | 'pateo';
 export type Staff = Record<StaffKey, number>;
 
 export interface Obra {
@@ -274,6 +274,8 @@ export interface Club {
   staff: Staff;
   /** Quién ocupa cada puesto de empleado (nombre y estrellas de 1 a 5). */
   staffPersonas?: Partial<Record<StaffKey, { nombre: string; estrellas: number; idolo?: boolean }>>;
+  /** Jugadores (hasta 3) que trabajan aparte con el entrenador de patadas. */
+  pateadores?: string[];
   obras: Obra[];
   sponsor: SponsorDeal | null;
   /** Los otros sponsors (manga, short, cartel). */
