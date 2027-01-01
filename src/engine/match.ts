@@ -118,6 +118,8 @@ export interface MatchInput {
   clima?: Clima;
   /** Clásico: más tarjetas y partido más impredecible. */
   clasico?: boolean;
+  /** La hinchada que bancaste para el clásico: cuánto empuja y a quién. */
+  aliento?: { side: SideKey; pts: number };
   /** Árbitro del partido: cuánto cobra (penales) y cuántas tarjetas saca. */
   arbitro?: { nombre: string; estilo: string; pen: number; amarilla: number };
 }
@@ -660,7 +662,8 @@ export class LiveMatch {
 
     // Rosario y La Plata: más fuertes en casa (atacando y defendiendo) y un poco menos cuando viajan.
     const zona = this.input.neutral ? { casa: 0, viaje: 0 } : localiaDeZona(H.club, A.club);
-    const extra = zona.casa + zona.viaje;
+    const al = this.input.aliento;
+    const extra = zona.casa + zona.viaje + (al ? (al.side === 'H' ? al.pts : -al.pts) : 0);
     const home = att === H ? (this.input.neutral ? 0 : TUNING.localia) + extra / 2 : -extra / 2;
     // En el último cuarto se nota quién deja todo: la actitud pesa más con el cansancio.
     const garra = (s: LiveSide) => (s.ratings.act - 66) * (this.t >= 60 ? 0.12 : 0.04);

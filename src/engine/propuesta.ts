@@ -1,5 +1,6 @@
 // Fichar en un club amateur (Luca): la plata es poca, así que a los jugadores se los convence con
 // trabajo, departamento, facultad o una marca que los vista. Cada club tiene sus contactos y cada jugador busca algo distinto.
+import { atractivoClub } from './prestigio';
 import { categoria } from './regional';
 import { fechasRestantes, costoDiv, nivelInst } from './club';
 import { clamp } from './rng';
@@ -131,7 +132,7 @@ export function interesBase(g: GameState, p: Player): number {
     // Los de casa se quedan con el viático normal, salvo que estén mal o les quede chico el club.
     return 92 + (p.moral - 60) * 0.6 - Math.max(0, diff) * 3 + (p.personalidad === 'declub' ? 20 : 0) + (p.amigo || p.estrella ? 60 : 0);
   }
-  let v = 70 - diff * 3.2 + (p.amigo ? 20 : 0) + (p.pumas7 ? 15 : 0); // los Pumas 7 se van seguido: piden menos
+  let v = 70 + atractivoClub(yo) - diff * 3.2 + (p.amigo ? 20 : 0) + (p.pumas7 ? 15 : 0); // los Pumas 7 se van seguido: piden menos
   const el = p.clubId ? g.clubs[p.clubId] : null;
   if (el) {
     v -= p.transferible ? 2 : 14;
