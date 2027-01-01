@@ -14,7 +14,7 @@ describe('los empleados con nombre propio', () => {
       medico: { 5: 'Franco Porini' },
       ojeador: { 5: 'Tomás Oliveti' },
       juveniles: { 5: 'Hugo Cecive' },
-      pateo: { 5: 'Marcos García' },
+      pateo: { 5: 'Marcos Agustín García' },
     });
   });
 
