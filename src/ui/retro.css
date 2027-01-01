@@ -1046,3 +1046,7 @@ input.text, textarea.text { border-radius: 13px; padding: 12px 14px; }
 .campo-nombre input.text { font-size: 16px; min-height: 48px; }
 .ficha-dt .fd-nombre { min-width: 0; min-height: 44px; padding: 0; border: 0; background: none; box-shadow: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .fd-nombre b span { font-size: 0.8rem; }
+
+/* Dibujo del club: ocupa todo el ancho de la tarjeta */
+.club-dibujo { margin: 0 -16px; }
+.club-dibujo .stadium { border: 0; border-radius: 0; }
