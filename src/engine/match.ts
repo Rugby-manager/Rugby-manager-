@@ -523,7 +523,8 @@ export class LiveMatch {
     else {
       tipo = !att.auto ? 'lineJuego' : 'lineDef';
       // A veces, en vez del salto, te toca decidir cómo defender el maul que ya armaron.
-      if (!def.auto && rng.chance(0.5)) {
+      const arma = lineJuegoDe(att.tactics);
+      if (!def.auto && rng.chance(arma === 'maul' ? 0.5 : arma === 'normal' ? 0.3 : 0)) {
         pel.line = this.tirarLine(att, def);
         tipo = pel.line.gano && pel.line.maul ? 'maulDef' : null;
       }
