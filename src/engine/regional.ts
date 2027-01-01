@@ -2,7 +2,7 @@
 // Es otra liga, aparte del Top 14: no se sube ni se baja de una a la otra. Primero el Clasificatorio por zonas y después el Pampeano A y el B.
 import { addClub, divisionClubs, makeLeagueFixtures, tablaDeZona } from './game';
 import { bestXV } from './players';
-import { CLUB_SEEDS, CLUB_SEEDS_C, CLUB_SEEDS_PAMPEANO } from './names';
+import { CLUB_SEEDS_PAMPEANO } from './names';
 import { isDerby } from './extras';
 import type { Rng } from './rng';
 import type { Club, DivId, Fixture, GameState, SeasonRecord } from './types';
@@ -53,8 +53,6 @@ export function sumarPampeano(g: GameState, rng: Rng, enJuego = true): string {
   return desdeCero ? texto : `${texto} Empieza en la fecha ${FECHAS_CLASIF + 1}.`;
 }
 
-/** Luca: los clubes inventados que siguen, con él y sus amigos. Los demás se fueron con la Primera B y la C. */
-const SIGUEN = [...CLUB_SEEDS, ...CLUB_SEEDS_C].filter((s) => esRegional(s.division)).map((s) => s.codigo ?? s.corto);
 const esReal = (c: Club) => /^[UP]-/.test(c.codigo ?? '');
 /** Quedan clubes en la Primera B o la C: la temporada en marcha termina como arrancó. */
 export const hayByC = (g: GameState) => Object.values(g.clubs).some((c) => c.division === 'B' || c.division === 'C');
@@ -75,7 +73,7 @@ function disolver(g: GameState, c: Club) {
       p.clubId = dueno.id;
       dueno.plantel.push(id);
       if (p.contrato <= 1) p.contrato = 2;
-    } else if (p.amigo || p.pumas7 || p.puma) {
+    } else if (p.pumas7 || p.puma) {
       delete p.prestamo;
       libre(id);
     } else delete g.players[id];
@@ -96,35 +94,63 @@ function disolver(g: GameState, c: Club) {
   c.disuelto = true;
 }
 
+/** Si dirigís a un club inventado, siguen él y un rival: así los clubes del Pampeano son pares. */
+function tuyoYRival(user: Club, inventados: Club[]): Club[] {
+  if (esReal(user)) return [];
+  const resto = inventados.filter((c) => c !== user);
+  const rival = resto.find((c) => isDerby(c, user)) ?? resto.sort((a, b) => Math.abs(a.reputacion - user.reputacion) - Math.abs(b.reputacion - user.reputacion))[0];
+  return rival ? [user, rival] : [user];
+}
+
+function disolverVarios(g: GameState, clubes: Club[]) {
+  for (const c of clubes) disolver(g, c);
+  for (const c of Object.values(g.clubs)) if (!c.disuelto) c.xv = bestXV(c, g.players, c.id === g.userClubId ? c.xv : []);
+  g.ofertas = (g.ofertas ?? []).filter((o) => !g.clubs[o.clubId]?.disuelto);
+  if (g.career) g.career.propuestas = (g.career.propuestas ?? []).filter((o) => !g.clubs[o.clubId]?.disuelto);
+}
+
+/** Los clubes inventados del Pampeano que ya no tienen por qué seguir (los dirigía alguien, o vienen de la versión 92). */
+export function inventadosDeMas(g: GameState): Club[] {
+  if (hayByC(g)) return [];
+  const inv = Object.values(g.clubs).filter((c) => esRegional(c.division) && !esReal(c));
+  const quedan = tuyoYRival(g.clubs[g.userClubId], inv);
+  return inv.filter((c) => !quedan.includes(c));
+}
+
+/**
+ * Luca: Galera RC y Deportivo Camet dejan de existir, salvo en las partidas donde alguien los dirige.
+ * Se llama con la temporada sin empezar; después hay que armar el fixture. Devuelve la noticia, o '' si no cambió nada.
+ */
+export function sacarInventados(g: GameState): string {
+  const seVan = inventadosDeMas(g);
+  if (!seVan.length) return '';
+  const nombres = seVan.map((c) => c.nombre);
+  disolverVarios(g, seVan);
+  // El Pampeano A queda con 8 clubes o más, siempre pares: si falta uno, sube el más fuerte del B.
+  for (let a = divisionClubs(g, 'P').length; a < 8 || a % 2; a++) {
+    const sube = divisionClubs(g, 'Q').sort((x, y) => y.reputacion - x.reputacion)[0];
+    if (!sube) break;
+    sube.division = 'P';
+  }
+  return `${nombres.length > 1 ? `${nombres.slice(0, -1).join(', ')} y ${nombres[nombres.length - 1]} dejan` : `${nombres[0]} deja`} de existir, con todos sus jugadores.`;
+}
+
 /**
  * Luca: se borran la Primera B y la C, y el Top 14 y el Pampeano quedan como ligas separadas.
- * Los 14 de la URBA van al Top 14. Galera RC y Deportivo Camet, al Pampeano B. Si dirigís a otro club inventado,
- * sigue: va al Pampeano con un rival, para que los clubes sean pares. Los demás se disuelven.
+ * Los 14 de la URBA van al Top 14. Si dirigís a un club inventado, sigue: va al Pampeano con un rival, para que
+ * los clubes sean pares. Los demás se disuelven (también Galera RC y Deportivo Camet).
  * Se llama con la temporada sin empezar; después hay que armar el fixture.
  */
 export function dejarTop14YPampeano(g: GameState): string {
   const user = g.clubs[g.userClubId];
   const antes = user.division;
   const inventados = Object.values(g.clubs).filter((c) => c.division !== 'X' && !esReal(c));
-  const quedan = inventados.filter((c) => SIGUEN.includes(c.codigo ?? c.corto));
-  for (const c of quedan) c.division = 'Q';
-  if (!esReal(user) && !quedan.includes(user)) {
-    const d: DivId = user.reputacion >= 57 ? 'P' : 'Q';
-    const resto = inventados.filter((c) => c !== user && !quedan.includes(c));
-    const rival = resto.find((c) => isDerby(c, user)) ?? resto.sort((a, b) => Math.abs(a.reputacion - user.reputacion) - Math.abs(b.reputacion - user.reputacion))[0];
-    for (const c of [user, rival]) {
-      if (!c) continue;
-      c.division = d;
-      quedan.push(c);
-    }
-  }
+  const quedan = tuyoYRival(user, inventados);
+  const d: DivId = user.reputacion >= 57 && !['LAG', 'MIS'].includes(user.codigo ?? '') ? 'P' : 'Q';
+  for (const c of quedan) c.division = d;
   // Los que subieron o bajaron en las temporadas viejas vuelven a su liga.
   for (const c of Object.values(g.clubs)) if (c.codigo?.startsWith('U-')) c.division = 'A';
-  const seVan = inventados.filter((c) => !quedan.includes(c));
-  for (const c of seVan) disolver(g, c);
-  for (const c of Object.values(g.clubs)) if (!c.disuelto) c.xv = bestXV(c, g.players, c.id === user.id ? c.xv : []);
-  g.ofertas = (g.ofertas ?? []).filter((o) => !g.clubs[o.clubId]?.disuelto);
-  if (g.career) g.career.propuestas = (g.career.propuestas ?? []).filter((o) => !g.clubs[o.clubId]?.disuelto);
+  disolverVarios(g, inventados.filter((c) => !quedan.includes(c)));
   const tuyo = user.division === antes ? '' : user.division === 'A' ? ` ${user.nombre} juega el Top 14.` : ` ${user.nombre} juega el ${user.division === 'P' ? 'Pampeano A' : 'Pampeano B'}, con el mismo plantel y la misma plata.`;
   return `Quedan dos ligas separadas: el Top 14 y el Regional Pampeano. No se sube ni se baja de una a la otra, pero a fin de año los dos campeones juegan la Final de Campeones.${tuyo}`;
 }
