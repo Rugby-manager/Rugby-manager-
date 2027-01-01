@@ -25,7 +25,7 @@ import { pumasQueVuelven } from './pumas';
 import { actualizarCircuito7, sumarPumas7 } from './circuito7';
 import { describirVida, generarVida, limpiarVida, pasarFechaVida, vencerVida } from './vida';
 import { equilibrarLado, pilaresDe, ponerLados } from './lados';
-import { corregirCasi, corregirEdades, corregirEdadesPampeano, corregirTrayectorias, FECHAS_TOP14, pasarATop14, plantelUrba, ponerXVCasi } from './top14';
+import { corregirCasi, corregirEdades, corregirEdadesPampeano, corregirTrayectorias, FECHAS_TOP14, pasarATop14, plantelUrba, ponerXVCasi, sumarPilarSporting } from './top14';
 import { sumarRealesV89 } from './pampeano';
 import { bajo as bajoDeDivision, categoria, clubesZona, esRegional, FECHAS_CLASIF, ganadoresClasif, hayRegional, sumarPampeano, subio as subioDeDivision, zonaDe, ZONA_NOMBRE, type Zona, dejarTop14YPampeano, hayByC, inventadosDeMas, sacarInventados } from './regional';
 import { Rng, clamp } from './rng';
@@ -46,7 +46,7 @@ import type {
   Club, Comp, DivId, Fixture, GameState, MatchResult, Player, Pos, SeasonRecord, StandingRow, Tactics,
 } from './types';
 
-export const SAVE_VERSION = 43;
+export const SAVE_VERSION = 44;
 /** Cuántas fechas tiene la liga esta temporada (26 con el Top 14; las temporadas viejas, 18). */
 export const fechasLiga = (g: Pick<GameState, 'fechas'>) => g.fechas ?? 18;
 /** La última ronda del año: la Final de Campeones (o las finales, si en esa temporada no se jugó el Pampeano). */
@@ -1473,6 +1473,11 @@ export function migrate(g: GameState): GameState {
     // Luca: las edades del Pampeano A estaban mal (salían al azar).
     corregirEdadesPampeano(g);
     g.version = 43;
+  }
+  if (g.version < 44) {
+    // Luca: Josué Ballesteros, el mejor pilar de Sporting, juega de los dos lados.
+    if (sumarPilarSporting(g, new Rng((g.rng ^ 0x44444444) >>> 0 || 44), () => newId(g, 'p'))) addNews(g, '💪 Llegó Josué Ballesteros', 'Es el mejor pilar de Sporting y juega de izquierdo y de derecho. Ya está en tu plantel: ponelo en XV.');
+    g.version = 44;
   }
   // Luca: los pilares son izquierdos o derechos (no cambia nada si ya tienen lado).
   if (ponerLados(g)) addNews(g, '💪 Pilares izquierdos y derechos', 'Cada pilar ahora tiene su lado: el izquierdo usa la 1 y el derecho la 3. Del otro lado rinden menos. Algunos juegan de los dos lados y valen más. Además, los pilares se cansan más que el resto: conviene cambiarlos en el segundo tiempo.');

@@ -39,6 +39,7 @@ export function plantelUrba(g: GameState, rng: Rng, club: Club, nuevoId: () => s
   // Los pilares sin lado publicado, recién al final: cubren el que falta.
   for (const p of sinLado) equilibrarLado(club, g.players, p);
   if (clave === 'CASI') asegurarXVCasi(g, club);
+  if (clave === 'SPR') asegurarPilarSporting(g, club);
   return cuenta;
 }
 
@@ -89,6 +90,37 @@ function subirNivel(p: Player, delta: number) {
 
 const nombreDe = (p: Player) => `${p.nombre} ${p.apellido}`;
 
+/** Sube a un jugador hasta que ninguno de los otros lo iguale. */
+function superar(p: Player | undefined, otros: Player[]) {
+  for (let i = 0; p && i < 20 && otros.some((o) => o !== p && overall(o) >= overall(p)); i++) subirNivel(p, 1);
+}
+
+const PILAR_SPORTING = 'Josué Ballesteros';
+
+/** Luca: Josué Ballesteros es el mejor pilar de Sporting. Se compara con los pilares reales del club, no con los que fichaste. */
+function asegurarPilarSporting(g: GameState, club: Club) {
+  const reales = new Set(PLANTELES_PAMPEANO.SPR.filter((j) => j[2] === 'PIL').map(([n, a]) => `${n} ${a}`));
+  const pilares = club.plantel.map((id) => g.players[id]).filter((p) => p?.pos === 'PIL' && reales.has(nombreDe(p)));
+  superar(pilares.find((p) => nombreDe(p) === PILAR_SPORTING), pilares);
+}
+
+/** Partidas guardadas: Josué Ballesteros llega a Sporting. Devuelve si es tu club. */
+export function sumarPilarSporting(g: GameState, rng: Rng, nuevoId: () => string): boolean {
+  const club = Object.values(g.clubs).find((c) => c.codigo === 'P-SPR');
+  if (!club || Object.values(g.players).some((p) => nombreDe(p) === PILAR_SPORTING)) return false;
+  const [nombre, apellido, pos, pos2, nivel] = PLANTELES_PAMPEANO.SPR.find(([n, a]) => `${n} ${a}` === PILAR_SPORTING)!;
+  const p = generatePlayer(rng, nuevoId(), pos, club.reputacion + nivel, edadPampeano('SPR', PILAR_SPORTING));
+  Object.assign(p, { nombre, apellido, pos2: [...pos2], clubId: club.id });
+  ponerLadoReal(p);
+  g.players[p.id] = p;
+  club.plantel.push(p.id);
+  assignDorsal(club, g.players, p);
+  asegurarPilarSporting(g, club);
+  const mio = club.id === g.userClubId;
+  if (!mio) club.xv = bestXV(club, g.players);
+  return mio;
+}
+
 /**
  * El XV del CASI es el que armó Luca: cada titular queda apenas mejor que los otros del club en su puesto.
  * Solo compara entre los jugadores reales del CASI: los que fichaste no cuentan.
@@ -98,9 +130,6 @@ function asegurarXVCasi(g: GameState, club: Club) {
   const suyos = club.plantel.map((id) => g.players[id]).filter((p) => p && !p.amigo && reales.has(nombreDe(p)));
   const de = (n: string) => suyos.find((p) => nombreDe(p) === n);
   const titulares = XV_CASI.map(de).filter((p): p is Player => !!p);
-  const superar = (p: Player | undefined, otros: Player[]) => {
-    for (let i = 0; p && i < 20 && otros.some((o) => o !== p && overall(o) >= overall(p)); i++) subirNivel(p, 1);
-  };
   const pilar = de('Joaquín Domínguez Perdigón');
   superar(pilar, suyos.filter((p) => p.pos === 'PIL'));
   for (let i = 0; i < 20; i++) {
