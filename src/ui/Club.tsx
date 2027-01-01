@@ -12,6 +12,7 @@ import { Banco } from './Banco';
 import { Sheet, Stars } from './common';
 import { cupos, usados } from '../engine/propuesta';
 import type { Club, InstKey, StaffKey } from '../engine/types';
+import { TERCER_LOCAL } from '../engine/tercer';
 import { estadoHinchada, humor } from '../engine/hinchada';
 import { atractivoClub, estadoPrestigio, factorSponsor, prestigioClub } from '../engine/prestigio';
 
@@ -261,6 +262,15 @@ function Mejora({ k }: { k: InstKey }) {
         </span>
       </div>
       <p className="small" style={{ margin: 0 }}>{info.efecto}</p>
+      {k === 'quincho' && (
+        <div className="small stack" style={{ gap: 2 }}>
+          {TERCER_LOCAL.map((t) => (
+            <div key={t.id} style={{ opacity: t.nivel <= lvl ? 1 : 0.65 }}>
+              {t.nivel <= lvl ? '✅' : '🔒'} {t.nivel ? `Nivel ${t.nivel}` : 'Sin quincho'}: <b>{t.texto}</b>
+            </div>
+          ))}
+        </div>
+      )}
       <div className="small muted">Nivel {lvl} de {info.max}{lvl ? ` · Mantenimiento ${porAnio(Math.round(info.mant * lvl * costoDiv(c)))}` : ''}</div>
       {obra ? (
         <div>

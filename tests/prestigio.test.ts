@@ -39,6 +39,7 @@ describe('prestigio del club', () => {
       const g = nueva();
       playRound(g);
       const f = tercerPendiente(g)!;
+      yo(g).inst.quincho = 2;
       const antes = prestigioClub(yo(g));
       hacerTercer(g, op === 'bueno' ? (f.home === g.userClubId ? 'asado' : 'compartir') : op);
       expect(prestigioClub(yo(g))).toBeCloseTo(antes + d);
