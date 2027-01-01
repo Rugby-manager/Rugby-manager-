@@ -1,9 +1,16 @@
 // Planteles del Regional Pampeano, armados con las formaciones publicadas en 2026
 // (La Nueva, La Capital de Mar del Plata, El Eco de Tandil, Democracia de Junín).
 // Los nombres son los publicados. El nivel es estimado, y también el puesto de los suplentes.
-// De San Ignacio, Comercial y Biguá se publicaron pocos nombres; de Pueyrredón, Unión del Sur y Estudiantes, ninguno.
-import type { Pos } from './types';
-import type { JugadorUrba } from './urba';
+// La versión 89 sumó nombres de temporadas anteriores (ver SUMADOS_V89): Comercial, final del Clasificatorio 2026;
+// San Ignacio, formación de julio de 2023; Pueyrredón, campeón del B 2022; Biguá y Unión del Sur, goleadores de 2023 y 2024
+// (Unión de Rugby de Mar del Plata), y Estudiantes, preselección de UROBA para el Seven de la República 2026.
+// Cuando solo se publicó el nombre, el puesto también es estimado.
+import { AMIGOS } from './amigos';
+import { assignDorsal, bestXV, generatePlayer } from './players';
+import { PUMAS } from './pumas';
+import type { Rng } from './rng';
+import type { GameState, Pos } from './types';
+import { PLANTELES_URBA, type JugadorUrba } from './urba';
 
 /** "Nombre Apellido", con _ si el nombre es compuesto. "+5" es el nivel contra la media del club, "/CEN" otro puesto, "(c)" capitán. */
 type Lista = Partial<Record<Pos, string>>;
@@ -54,11 +61,15 @@ const LISTAS: Record<string, Lista> = {
     FUL: 'Gonzalo Acuña +3',
   },
   COM: {
-    SEG: 'Salvador Rugo +3',
-    TER: 'Gaspar Jecklen +3, Felipe Jecklen +3, Joaquín Picasso +3',
+    PIL: 'Joaquín Picasso +3, Valentino Di_Filippo +1',
+    HOO: 'Kevin Polarolo +1, Rubén Ordoñez -1',
+    SEG: 'Salvador Rugo +3, Juan_Manuel Roldán +1',
+    TER: 'Gonzalo Mora +2, Emanuel Potis +1, Francisco Santos +2, Benjamín Vázquez -1',
+    MSC: 'Felipe Jeckeln +3',
     APE: 'Rodrigo Oliver +4',
-    CEN: 'Gonzalo Jáuregui +4',
-    WIN: 'Juan_Ignacio Kaspin +6',
+    CEN: 'Gonzalo Jáuregui +4 /FUL, Gaspar Jeckeln +3, Lorenzo Kloberdanz +2, Franco Cutrera +0, Ignacio Carea +0',
+    WIN: 'Juan_Ignacio Kaspin +6, Jeremías Commins +1, Lucas Pérez +0',
+    FUL: 'Matías Puebla +0',
   },
   CAR: {
     PIL: 'Facundo Sansot +2, Matías Olivera Aguirre +2, Benjamín Elissondo +1',
@@ -71,8 +82,52 @@ const LISTAS: Record<string, Lista> = {
     WIN: 'Marcos Migliore +2, Federico Sassou +1, Fernando Navarro +1, Fermín Adem +1',
     FUL: 'Ignacio Migliore +2, Braian Zar +1 /WIN, Agustín Schatz +0',
   },
-  SIG: { MSC: 'Felipe Forte +8' },
-  BIG: { CEN: 'Felipe Poli +5', WIN: 'Joaquín Elgueta +5' },
+  SIG: {
+    PIL: 'Brandon Allamanda +2, Tobías Balcedo +1',
+    HOO: 'Francisco Paklayan +3',
+    SEG: 'Juan Elvira +2, Thomás Helguera +2',
+    TER: 'Ezequiel Martínez Peralta +3, Pablo Bourdal +3, Manuel Riego +1',
+    MSC: 'Felipe Forte +8, Mariano Puglia +0',
+    APE: 'Emanuel Contino +4',
+    CEN: 'Ignacio Costales +1, Valentín Delgado +2, Joaquín Delgado +2, Gonzalo Delgado +0',
+    WIN: 'Fermín Pérez +4, Lautaro García +2, Juan Estavillo +1, Agustín Mías Amestoy +0',
+    FUL: 'Elías Fernández +1',
+  },
+  BIG: {
+    PIL: 'Ezequiel Bertino +0, Federico García +0',
+    SEG: 'Gonzalo Correa +0, Marcos Quiroga +0',
+    TER: 'Ezequiel Brischetto +2, Rodrigo Brischetto +2, Franco Elgueta +1',
+    MSC: 'Hernán Eberett +2',
+    APE: 'Raúl Brischetto +3, Alan González +0',
+    CEN: 'Felipe Poli +5, Valentino Poli +2, Jeremías Valenzise +1',
+    WIN: 'Joaquín Elgueta +5',
+    FUL: 'Felipe Bruno +3',
+  },
+  PUE: {
+    PIL: "Franco Núñez +2, Franco Pechia D'Orso +2, Facundo Galasso +0, Nicolás Poveda -1",
+    HOO: 'Marcos Etchegoin +3 (c), Franco Appathie -1',
+    SEG: 'Diego Furlán +2, Nicolás Salomón +2, Tomás Etchechury -1, Octavio Vicente +1',
+    TER: 'Luciano Testini +4, Emanuel Iani +3, Tomás Cafiero +3, Agustín Simón +1',
+    MSC: 'Martín Manzo +2',
+    APE: 'Tomás Bianco +5 /FUL, Francisco Pedrosa +2',
+    CEN: 'Julián Núñez +2, Tomás Quinteros Roura +2, Miguel Valenzuela +0',
+    WIN: 'Santiago Juárez +2, Joaquín Zanini +1, Luca Gravelloni +2',
+    FUL: 'Manuel Vaccaro +2, Dalmiro Alfonso -1',
+  },
+  UDS: {
+    SEG: 'Aaron Hernández +1',
+    TER: 'Martín Pelaez +2, Lucas Jury +2, Dino Almandoz +1',
+    MSC: 'Ignacio Maiorana +1',
+    APE: 'Ramiro Barco +3',
+    CEN: 'Juan_Manuel Torres +3, Agustín Pirosanto +1',
+    WIN: 'Ramiro Sagrado +2, Thiago Fuiji +1',
+  },
+  EST: {
+    TER: 'Pedro Seveso +3',
+    MSC: 'Simón Ressia +3',
+    CEN: 'Valentino Giorgio +3, Juan Urrutia +1',
+    WIN: 'Francisco Cooper +3, Agustín Fernández +3',
+  },
   ARG: {
     PIL: 'Facundo Aristimuño +2, Pablo Cerlijenko +2, Manuel Otero +1, Guido Ermiaga -1, Braian Cardozo -2',
     HOO: 'Francisco Ramírez +2, Valentín Infante -1, Mauricio Centeno -2',
@@ -85,26 +140,26 @@ const LISTAS: Record<string, Lista> = {
     FUL: 'Baltazar Montero +3, Tomás Expósito +2 /APE',
   },
   L50: {
-    PIL: 'Benjamín Ferrari +2, Luis Schiaratura +2, Cristian Passarelli +3 /HOO',
+    PIL: 'Benjamín Ferrari +2, Luis Schiaratura +2, Cristian Passarelli +3 /HOO, Mateo Bellido +0',
     HOO: 'Fermín Tellechea +2',
-    SEG: 'Hugo Oxoby +2, José Jiménez +2 /TER, Marcos Torrisi +2 /TER',
+    SEG: 'Hugo Oxoby +2, José Jiménez +2 /TER, Marcos Torrisi +2 /TER, Facundo Ferrari +1 /PIL, Leonardo Canale -1',
     TER: 'Matías Cabral +3, Enzo Fezembeck +3, Santiago Centurión +0',
-    MSC: 'Nicolás Di_Fonzo +3',
+    MSC: 'Nicolás Di_Fonzo +3, Gregorio Bazterrica -1',
     APE: 'Jacinto Arrondo +2, Alejandro Benedetto +2',
-    CEN: 'Nahuel Botto +3, Santiago Albornoz +2, Facundo Albornoz +1',
-    WIN: "Agustín D'Andrea +3, Emiliano Haffner +1, Mateo Mauro +2 /FUL",
-    FUL: 'Lautaro Bazterrica +2, Segundo Haffner +0',
+    CEN: 'Nahuel Botto +3, Santiago Albornoz +2, Facundo Albornoz +1, Jerónimo Arrondo +0',
+    WIN: "Agustín D'Andrea +3, Emiliano Haffner +1, Mateo Mauro +2 /FUL, Juan_Manuel Garra +1 /CEN",
+    FUL: 'Lautaro Bazterrica +2, Segundo Haffner +0, Santiago Jiménez +2',
   },
   UNC: {
-    PIL: 'Maximiliano Figueroa +2, David Marcelo +1, Nathanael Algañaraz +1',
-    HOO: 'Federico Costantino +2',
-    SEG: 'Julián Nacaratti +2, Mauro Carlomagno +2',
-    TER: 'Mateo Rodríguez +2, Emiliano Constanzo +3, Valentín Fravoli +1, Juan_Ignacio Conforti +1',
+    PIL: 'Maximiliano Figueroa +2, David Marcelo +1, Nathanael Algañaraz +1, Iñaki Goñi +0',
+    HOO: 'Federico Costantino +2, Yoshua Casco +0',
+    SEG: 'Julián Nacaratti +2, Mauro Carlomagno +2, Tomás Domínguez +0',
+    TER: 'Mateo Rodríguez +2, Emiliano Constanzo +3, Valentín Fravoli +1, Juan_Ignacio Conforti +1, Nicolás Loidi +1, Franco Frías -1',
     MSC: 'Federico Aroztegui +2, Agustín Collado +2 /WIN',
     APE: 'Mikel Figueroa +2',
     CEN: 'Franco Huarte +3, Mateo Mores +2, Román Domínguez +0',
-    WIN: "Tomás Simi +2, Juan_Cruz D'Andrea +1, Felipe Jaureguiber +1",
-    FUL: 'Luca Scanone +3 /APE',
+    WIN: "Tomás Simi +2, Juan_Cruz D'Andrea +1, Felipe Jaureguiber +1, Martín Luján +0",
+    FUL: 'Luca Scanone +3 /APE, Mateo Beneitez +0 /MSC',
   },
   UBB: {
     PIL: 'Michel Aquino +3, Juan_Ignacio Gil +2, Julio Nill +1, Ignacio Aguilera +0',
@@ -141,3 +196,50 @@ function leer(l: Lista): JugadorUrba[] {
 }
 
 export const PLANTELES_PAMPEANO: Record<string, JugadorUrba[]> = Object.fromEntries(Object.entries(LISTAS).map(([k, l]) => [k, leer(l)]));
+
+/** Los que se sumaron en la versión 89: en las partidas viejas ocupan el lugar de un inventado del mismo club y puesto. */
+export const SUMADOS_V89: Record<string, string[]> = {
+  COM: ['Valentino Di Filippo', 'Kevin Polarolo', 'Rubén Ordoñez', 'Juan Manuel Roldán', 'Gonzalo Mora', 'Emanuel Potis', 'Francisco Santos', 'Benjamín Vázquez', 'Felipe Jeckeln', 'Gaspar Jeckeln', 'Lorenzo Kloberdanz', 'Franco Cutrera', 'Ignacio Carea', 'Jeremías Commins', 'Lucas Pérez', 'Matías Puebla', 'Joaquín Picasso'],
+  SIG: ['Brandon Allamanda', 'Tobías Balcedo', 'Francisco Paklayan', 'Juan Elvira', 'Thomás Helguera', 'Ezequiel Martínez Peralta', 'Pablo Bourdal', 'Manuel Riego', 'Mariano Puglia', 'Emanuel Contino', 'Ignacio Costales', 'Valentín Delgado', 'Joaquín Delgado', 'Gonzalo Delgado', 'Fermín Pérez', 'Lautaro García', 'Juan Estavillo', 'Agustín Mías Amestoy', 'Elías Fernández'],
+  BIG: ['Ezequiel Bertino', 'Federico García', 'Gonzalo Correa', 'Marcos Quiroga', 'Ezequiel Brischetto', 'Rodrigo Brischetto', 'Franco Elgueta', 'Hernán Eberett', 'Raúl Brischetto', 'Alan González', 'Valentino Poli', 'Jeremías Valenzise', 'Felipe Bruno'],
+  PUE: ['Franco Núñez', "Franco Pechia D'Orso", 'Facundo Galasso', 'Nicolás Poveda', 'Marcos Etchegoin', 'Franco Appathie', 'Diego Furlán', 'Nicolás Salomón', 'Tomás Etchechury', 'Octavio Vicente', 'Luciano Testini', 'Emanuel Iani', 'Tomás Cafiero', 'Agustín Simón', 'Martín Manzo', 'Tomás Bianco', 'Francisco Pedrosa', 'Julián Núñez', 'Tomás Quinteros Roura', 'Miguel Valenzuela', 'Santiago Juárez', 'Joaquín Zanini', 'Luca Gravelloni', 'Manuel Vaccaro', 'Dalmiro Alfonso'],
+  UDS: ['Aaron Hernández', 'Martín Pelaez', 'Lucas Jury', 'Dino Almandoz', 'Ignacio Maiorana', 'Ramiro Barco', 'Juan Manuel Torres', 'Agustín Pirosanto', 'Ramiro Sagrado', 'Thiago Fuiji'],
+  EST: ['Pedro Seveso', 'Simón Ressia', 'Valentino Giorgio', 'Juan Urrutia', 'Francisco Cooper', 'Agustín Fernández'],
+  L50: ['Mateo Bellido', 'Facundo Ferrari', 'Leonardo Canale', 'Gregorio Bazterrica', 'Jerónimo Arrondo', 'Juan Manuel Garra', 'Santiago Jiménez'],
+  UNC: ['Iñaki Goñi', 'Yoshua Casco', 'Tomás Domínguez', 'Nicolás Loidi', 'Franco Frías', 'Martín Luján', 'Mateo Beneitez'],
+};
+
+/**
+ * Los nuevos nombres reales entran en una partida ya empezada. Cada uno toma el lugar de un inventado de su club y su puesto:
+ * sigue el mismo jugador (nivel, contrato, partidos), con el nombre verdadero. Si ya no queda ninguno, se suma al plantel.
+ * No toca a los reales, a la estrella ni a los que se fueron a otro club.
+ */
+export function sumarRealesV89(g: GameState, rng: Rng, nuevoId: () => string) {
+  const nombre = (p: { nombre: string; apellido: string }) => `${p.nombre} ${p.apellido}`;
+  const reales = new Set([...Object.values(PLANTELES_URBA), ...Object.values(PLANTELES_PAMPEANO), PUMAS].flat().map(([n, a]) => `${n} ${a}`));
+  for (const a of AMIGOS) reales.add(nombre(a));
+  for (const [clave, sumados] of Object.entries(SUMADOS_V89)) {
+    const club = Object.values(g.clubs).find((c) => c.codigo === `P-${clave}`);
+    if (!club) continue;
+    const plantel = () => club.plantel.map((id) => g.players[id]);
+    // En la 87 estos tres de Comercial estaban en otro puesto: dejan su lugar a los que de verdad juegan ahí.
+    const corridos = new Set(clave === 'COM' ? plantel().filter((p) => p.pos === 'TER' && ['Gaspar Jecklen', 'Felipe Jecklen', 'Joaquín Picasso'].includes(nombre(p))).map((p) => p.id) : []);
+    const faltan = PLANTELES_PAMPEANO[clave].filter(([n, a]) => sumados.includes(`${n} ${a}`) && !plantel().some((p) => nombre(p) === `${n} ${a}` && !corridos.has(p.id)));
+    for (const [n, a, pos, pos2, nivel] of faltan) {
+      const lugar = plantel()
+        .filter((p) => p.pos === pos && !p.estrella && !p.joya && !p.amigo && !p.prestamo && (corridos.has(p.id) || !reales.has(nombre(p))))
+        .sort((x, y) => Number(corridos.has(y.id)) - Number(corridos.has(x.id)) || y.ovrInicio - x.ovrInicio)[0];
+      if (lugar) {
+        corridos.delete(lugar.id);
+        Object.assign(lugar, { nombre: n, apellido: a, pos2: [...new Set([...(lugar.pos2 ?? []), ...pos2])] });
+      } else if (club.id !== g.userClubId && club.plantel.length < 36) {
+        const p = generatePlayer(rng, nuevoId(), pos, club.reputacion + nivel + rng.normal(0, 2));
+        Object.assign(p, { nombre: n, apellido: a, pos2: [...pos2], clubId: club.id });
+        g.players[p.id] = p;
+        club.plantel.push(p.id);
+        assignDorsal(club, g.players, p);
+      }
+    }
+    if (club.id !== g.userClubId) club.xv = bestXV(club, g.players);
+  }
+}
