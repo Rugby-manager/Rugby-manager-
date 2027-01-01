@@ -3,7 +3,7 @@ import { useGame } from './App';
 import { ClubDibujo } from './ClubDibujo';
 import {
   INST, INST_CONTACTOS, INST_ESTADIO, VIEJOS, ingresoViejos, nivelInst, STAFF, STAFF_ORDER, asistencia, build, canBuild, fechasObra, candidatosStaff, capacidad, contratarStaff, cuotaSocio,
-  costoDiv, despedirStaff, puestoStaff, fechasRestantes, fechasPorJugar, staffSueldo, gastosFecha, nombreStaff, precioReferencia, staffEstrellas,
+  costoDiv, despedirStaff, puestoStaff, fechasRestantes, fechasPorJugar, staffSueldo, parteStaff, gastosFecha, nombreStaff, precioReferencia, staffEstrellas,
 } from '../engine/club';
 import { isLeague, userFixture } from '../engine/game';
 import { ANIO, formatMoney, porAnio } from './common';
@@ -375,7 +375,7 @@ function Empleados() {
                   <div className="name">{nombreStaff(c, k)}{c.staffPersonas?.[k]?.idolo && <span className="pers pers-declub"> ⭐ Ídolo del club</span>}</div>
                   <Stars n={e} />
                 </div>
-                <div className="small muted" style={{ textAlign: 'right' }}>Cobra {formatMoney(staffSueldo(e, c) * ANIO)}<br />por año</div>
+                <div className="small muted" style={{ textAlign: 'right' }}>Cobra {formatMoney(staffSueldo(e, c) * ANIO)}<br />por año{parteStaff(c, k) < 1 && <><br />{parteStaff(c, k) ? `El sponsor paga el ${Math.round((1 - parteStaff(c, k)) * 100)}%` : 'Lo paga el sponsor'}</>}</div>
               </div>
             ) : (
               <div className="small muted">No tenés {STAFF[k].nombre.toLowerCase()}.</div>

@@ -1,6 +1,6 @@
 import { categoria } from './regional';
 import { isDerby } from './extras';
-import { AHORRO_COMIDAS, COCINA, EFECTO, ICH, ICH_SPONSOR, KAMPA, ahorroFechas, comidaGratis, descuentoObras, nivelConvenio, textoKampa, INMOBILIARIAS, LAS_INMOBILIARIAS, textoInmobiliaria, type Inmobiliaria, CRIMINAL, textoGimnasio } from './convenios';
+import { AHORRO_COMIDAS, COCINA, EFECTO, ICH, ICH_SPONSOR, KAMPA, ahorroFechas, comidaGratis, descuentoObras, nivelConvenio, textoKampa, INMOBILIARIAS, LAS_INMOBILIARIAS, textoInmobiliaria, type Inmobiliaria, CRIMINAL, textoGimnasio, CLINICAS, CLINICA_PAGA, EQUIPO_MEDICO, clinicaSponsor, textoClinica } from './convenios';
 import { TEXTO_SALUD, nombreObraSocial } from './acuerdos';
 import { PRESTIGIO_VIEJOS, factorSponsor, moverPrestigio, sociosPrestigio } from './prestigio';
 import { Rng, clamp } from './rng';
@@ -205,6 +205,9 @@ export const COSTO_DIVISION: Record<string, number> = { A: 1, B: 0.75, C: 0.5 };
 export const costoDiv = (c: Club) => COSTO_DIVISION[categoria(c.division)] ?? 1;
 export const staffSueldo = (estrellas: number, c?: Club) => Math.round(((SUELDO_ESTRELLAS[estrellas] ?? 0) * (c ? costoDiv(c) : 1)) / 1000) * 1000;
 
+/** Qué parte del sueldo de un empleado paga el club: el sponsor puede pagar todo, o una clínica parte del equipo médico. */
+export const parteStaff = (c: Club, k: StaffKey) => (c.sponsor?.extra?.tipo === 'sueldos' ? 0 : EQUIPO_MEDICO.includes(k) ? 1 - CLINICA_PAGA[clinicaSponsor(c)] : 1);
+
 function hashStr(s: string) {
   let h = 2166136261;
   for (const ch of s) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
@@ -263,8 +266,9 @@ export function candidatosStaff(g: GameState, k: StaffKey): CandidatoStaff[] {
     while (estrellas > 1 && usados.has(conNombre[estrellas])) estrellas--;
     if (conNombre[estrellas]) nombre = conNombre[estrellas];
     usados.add(nombre);
-    const sueldo = staffSueldo(estrellas, club);
-    return { nombre, estrellas, sueldo, prima: sueldo * 2 };
+    const entero = staffSueldo(estrellas, club);
+    const sueldo = Math.round(entero * parteStaff(club, k));
+    return { nombre, estrellas, sueldo, prima: entero * 2 };
   }).sort((x, y) => y.estrellas - x.estrellas);
 }
 
@@ -360,7 +364,7 @@ export function gastosFecha(g: GameState, c: Club) {
   const sueldos = c.plantel.reduce((s, id) => s + (g.players[id]?.sueldo ?? 0), 0);
   // Si el sponsor paga los sueldos de los empleados, al club no le cuestan nada.
   // Un ídolo del club que vuelve como empleado cobra un 30% menos.
-  const empleados = c.sponsor?.extra?.tipo === 'sueldos' ? 0 : STAFF_ORDER.reduce((s, k) => s + Math.round(staffSueldo(staffEstrellas(c, k), c) * (c.staffPersonas?.[k]?.idolo ? 0.7 : 1)), 0);
+  const empleados = STAFF_ORDER.reduce((s, k) => s + Math.round(staffSueldo(staffEstrellas(c, k), c) * parteStaff(c, k) * (c.staffPersonas?.[k]?.idolo ? 0.7 : 1)), 0);
   const mant = Math.round(INST_ORDER.reduce((s, k) => s + INST[k].mant * nivelInst(c, k), 0) * costoDiv(c));
   const cantera = c.id === g.userClubId ? costoCantera(g) : 0;
   const beneficios = c.plantel.reduce((s, id) => s + costoBenFecha(c, g.players[id]?.beneficios), 0);
@@ -559,6 +563,8 @@ export function sponsorOffers(rep: number, rng: Rng, club?: Club, renuevaSalud?:
     // Una de las dos inmobiliarias; la otra puede llegar como sponsor chico.
     ofertaInmobiliaria(rng.pick(LAS_INMOBILIARIAS), base),
     ofertaCriminal(base),
+    // Con su propio azar, para no cambiar el resto de la temporada.
+    ofertaClinica(new Rng((rng.s ^ 0xc11c11c1) >>> 0 || 11).pick(CLINICAS), base),
   ];
 }
 
@@ -602,6 +608,9 @@ export const ofertaInmobiliaria = (k: Inmobiliaria, base: number): SponsorDeal =
 
 /** El gimnasio Criminal siempre se ofrece: presta dos niveles de gimnasio mientras sea tu sponsor. */
 export const ofertaCriminal = (base: number): SponsorDeal => ({ nombre: CRIMINAL, tipo: 'fijo', fijo: Math.round((base * 0.5) / 100_000) * 100_000, porVictoria: 0, extra: { tipo: 'gimnasio', texto: textoGimnasio(2) } });
+
+/** Siempre se ofrece una clínica u hospital: menos plata, pero atienden al plantel y pagan parte del equipo médico. */
+export const ofertaClinica = (nombre: string, base: number): SponsorDeal => ({ nombre, tipo: 'fijo', fijo: Math.round((base * 0.4) / 100_000) * 100_000, porVictoria: 0, extra: { tipo: 'clinica', texto: textoClinica(2) } });
 
 /** Kampa siempre se ofrece: menos plata, pero el plantel come sano y llega mejor físicamente. */
 export const ofertaKampa = (base: number): SponsorDeal => ({ nombre: KAMPA, tipo: 'fijo', fijo: Math.round((base * 0.4) / 100_000) * 100_000, porVictoria: 0, extra: { tipo: 'sano', texto: textoKampa(2) } });
@@ -668,7 +677,7 @@ export function pierdeSponsor(c: Club): string {
   const t = s.extra?.tipo;
   return [
     s.porVictoria ? 'el premio por cada partido ganado' : '',
-    t === 'sueldos' ? 'los sueldos de los empleados pagos' : t === 'titulo' ? 'el premio por salir campeón' : t === 'salud' ? 'la obra social gratis' : t === 'obra' && s.nombre === ICH ? 'el descuento en las obras' : t === 'sano' ? 'la comida saludable' : t === 'gimnasio' ? 'los niveles de más del gimnasio' : t === 'deptos' ? 'los deptos más baratos' : '',
+    t === 'sueldos' ? 'los sueldos de los empleados pagos' : t === 'titulo' ? 'el premio por salir campeón' : t === 'salud' ? 'la obra social gratis' : t === 'obra' && s.nombre === ICH ? 'el descuento en las obras' : t === 'sano' ? 'la comida saludable' : t === 'clinica' ? 'la atención de la clínica' : t === 'gimnasio' ? 'los niveles de más del gimnasio' : t === 'deptos' ? 'los deptos más baratos' : '',
   ].filter(Boolean).join(' y ');
 }
 
