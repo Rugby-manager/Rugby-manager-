@@ -26,6 +26,12 @@ export function Jersey({ colors, color3, patron, number, size = 40, title }: { c
             <rect x="0" y="31" width="32" height="33" fill={b} />
           </>
         )}
+        {patron === 'franjas' && (
+          <>
+            <rect x="0" y="23" width="64" height="18" fill={b} />
+            <rect x="0" y="41" width="64" height="23" fill={color3 ?? a} />
+          </>
+        )}
         {patron === 'cuadros' &&
           [0, 1, 2, 3, 4].flatMap((r) => [0, 1, 2, 3].filter((c) => (r + c) % 2 === 1).map((c) => <rect key={`${r}-${c}`} x={c * 16} y={r * 13} width="16" height="13" fill={b} />))}
       </g>

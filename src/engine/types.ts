@@ -162,7 +162,7 @@ export interface Tactics {
   salida?: JugadaSalida;
 }
 
-export type Patron = 'lisa' | 'rayas' | 'aros' | 'banda' | 'mitades' | 'cuartos' | 'cuadros';
+export type Patron = 'lisa' | 'rayas' | 'aros' | 'banda' | 'mitades' | 'cuartos' | 'cuadros' | 'franjas';
 
 export interface Club {
   id: string;

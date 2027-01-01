@@ -76,21 +76,21 @@ export const CLUB_SEEDS_URBA: ClubSeed[] = [
  * Los colores de Sportiva, Sporting y Estudiantes son los publicados; los demás están puestos a ojo.
  */
 export const CLUB_SEEDS_PAMPEANO: ClubSeed[] = [
-  { nombre: 'Mar del Plata Club', corto: 'MDP', codigo: 'P-MDP', ciudad: 'Mar del Plata', apodo: '', colores: ['#1b2a5c', '#c62828'], patron: 'aros', division: 'P', rep: 66 },
+  { nombre: 'Mar del Plata Club', corto: 'MDP', codigo: 'P-MDP', ciudad: 'Mar del Plata', apodo: '', colores: ['#1d6b35', '#6b3f1d'], patron: 'aros', division: 'P', rep: 66 },
   { nombre: 'Sociedad Sportiva', corto: 'SPO', codigo: 'P-SPO', ciudad: 'Bahía Blanca', apodo: '', colores: ['#ffffff', '#f2f2f2'], patron: 'lisa', division: 'P', rep: 66 },
-  { nombre: 'Sporting', corto: 'SPR', codigo: 'P-SPR', ciudad: 'Mar del Plata', apodo: '', colores: ['#151515', '#ffffff'], patron: 'cuartos', division: 'P', rep: 65 },
+  { nombre: 'Sporting', corto: 'SPR', codigo: 'P-SPR', ciudad: 'Mar del Plata', apodo: '', colores: ['#151515', '#ffffff'], patron: 'aros', division: 'P', rep: 65 },
   { nombre: 'Universitario MdP', corto: 'UMP', codigo: 'P-UMP', ciudad: 'Mar del Plata', apodo: '', colores: ['#6cb4e4', '#1b2a5c'], patron: 'aros', division: 'P', rep: 64 },
-  { nombre: 'Comercial', corto: 'COM', codigo: 'P-COM', ciudad: 'Sierra de los Padres', apodo: '', colores: ['#1d7a3a', '#ffffff'], patron: 'aros', division: 'P', rep: 62 },
-  { nombre: 'Los Cardos', corto: 'CAR', codigo: 'P-CAR', ciudad: 'Tandil', apodo: '', colores: ['#5a2d82', '#1d7a3a'], patron: 'aros', division: 'P', rep: 58 },
-  { nombre: 'San Ignacio', corto: 'SIG', codigo: 'P-SIG', ciudad: 'Mar del Plata', apodo: '', colores: ['#1f4fa3', '#f2c230'], patron: 'banda', division: 'P', rep: 57 },
-  { nombre: 'Biguá', corto: 'BIG', codigo: 'P-BIG', ciudad: 'Mar del Plata', apodo: '', colores: ['#151515', '#f2c230'], patron: 'aros', division: 'P', rep: 55 },
-  { nombre: 'Unión del Sur', corto: 'UDS', codigo: 'P-UDS', ciudad: 'Mar del Plata', apodo: '', colores: ['#1f4fa3', '#ffffff'], patron: 'aros', division: 'Q', rep: 54 },
-  { nombre: 'Argentino BB', corto: 'ARG', codigo: 'P-ARG', ciudad: 'Bahía Blanca', apodo: '', colores: ['#8cc8ec', '#ffffff'], patron: 'aros', division: 'Q', rep: 53 },
-  { nombre: 'Los 50', corto: 'L50', codigo: 'P-L50', ciudad: 'Tandil', apodo: '', colores: ['#c62828', '#151515'], patron: 'cuartos', division: 'Q', rep: 53 },
-  { nombre: 'Pueyrredón', corto: 'PUE', codigo: 'P-PUE', ciudad: 'Mar del Plata', apodo: '', colores: ['#c62828', '#ffffff'], patron: 'aros', division: 'Q', rep: 51 },
-  { nombre: 'Uncas', corto: 'UNC', codigo: 'P-UNC', ciudad: 'Tandil', apodo: '', colores: ['#d35400', '#151515'], patron: 'banda', division: 'Q', rep: 50 },
+  { nombre: 'Comercial', corto: 'COM', codigo: 'P-COM', ciudad: 'Sierra de los Padres', apodo: '', colores: ['#6cb4e4', '#ffffff'], patron: 'lisa', division: 'P', rep: 62 },
+  { nombre: 'Los Cardos', corto: 'CAR', codigo: 'P-CAR', ciudad: 'Tandil', apodo: '', colores: ['#14652f', '#ffffff'], patron: 'lisa', division: 'P', rep: 58 },
+  { nombre: 'San Ignacio', corto: 'SIG', codigo: 'P-SIG', ciudad: 'Mar del Plata', apodo: '', colores: ['#2e9e4f', '#ffffff'], patron: 'lisa', division: 'P', rep: 57 },
+  { nombre: 'Biguá', corto: 'BIG', codigo: 'P-BIG', ciudad: 'Mar del Plata', apodo: '', colores: ['#1f4fa3', '#c62828'], color3: '#ffffff', patron: 'aros', division: 'P', rep: 55 },
+  { nombre: 'Unión del Sur', corto: 'UDS', codigo: 'P-UDS', ciudad: 'Mar del Plata', apodo: '', colores: ['#1f4fa3', '#ffffff'], color3: '#c62828', patron: 'franjas', division: 'Q', rep: 54 },
+  { nombre: 'Argentino BB', corto: 'ARG', codigo: 'P-ARG', ciudad: 'Bahía Blanca', apodo: '', colores: ['#1f4fa3', '#1a4288'], patron: 'lisa', division: 'Q', rep: 53 },
+  { nombre: 'Los 50', corto: 'L50', codigo: 'P-L50', ciudad: 'Tandil', apodo: '', colores: ['#1f4fa3', '#ffffff'], patron: 'cuartos', division: 'Q', rep: 53 },
+  { nombre: 'Pueyrredón', corto: 'PUE', codigo: 'P-PUE', ciudad: 'Mar del Plata', apodo: '', colores: ['#ffffff', '#f2f2f2'], patron: 'lisa', division: 'Q', rep: 51 },
+  { nombre: 'Uncas', corto: 'UNC', codigo: 'P-UNC', ciudad: 'Tandil', apodo: '', colores: ['#f2c230', '#151515'], patron: 'aros', division: 'Q', rep: 50 },
   { nombre: 'Los Miuras', corto: 'MIU', codigo: 'P-MIU', ciudad: 'Junín', apodo: '', colores: ['#7a1730', '#151515'], patron: 'lisa', division: 'Q', rep: 49 },
-  { nombre: 'Universitario BB', corto: 'UBB', codigo: 'P-UBB', ciudad: 'Bahía Blanca', apodo: '', colores: ['#1b2a5c', '#ffffff'], patron: 'banda', division: 'Q', rep: 48 },
+  { nombre: 'Universitario BB', corto: 'UBB', codigo: 'P-UBB', ciudad: 'Bahía Blanca', apodo: '', colores: ['#c62828', '#ffffff'], patron: 'aros', division: 'Q', rep: 48 },
   { nombre: 'Estudiantes (O)', corto: 'EST', codigo: 'P-EST', ciudad: 'Olavarría', apodo: '', colores: ['#ffffff', '#151515'], patron: 'aros', division: 'Q', rep: 46 },
 ];
 
