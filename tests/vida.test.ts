@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { createGame, playRound, startNextSeason, startUserMatch } from '../src/engine/game';
 import { bancoEfectivo, isAvailable, readyXV } from '../src/engine/players';
-import { carreraDe, describirVida, resolverVida, type TipoVida, type VidaEvento } from '../src/engine/vida';
+import { Rng } from '../src/engine/rng';
+import { carreraDe, describirVida, generarVida, resolverVida, type TipoVida, type VidaEvento } from '../src/engine/vida';
 import type { GameState } from '../src/engine/types';
 
 const nueva = (seed = 5) => {
