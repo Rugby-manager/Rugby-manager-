@@ -4,7 +4,7 @@ import { saveGame } from '../store/saves';
 import { completarXV } from '../engine/players';
 import { saldarGastos } from '../engine/club';
 import { DIV_NAME, COMP_NAME, userFixture, fechasLiga, ultimaRonda } from '../engine/game';
-import { ClubJersey } from './common';
+import { ClubJersey, coloresClub } from './common';
 import { IcoCalendario, IcoCamisetas, IcoContrato, IcoFormacion, IcoPelota, IcoTabla } from './icons';
 import { StartScreen } from './Start';
 import { HomeScreen } from './Home';
@@ -94,6 +94,21 @@ function GameShell({ g, saveId, onExit }: { g: GameState; saveId: string; onExit
   }, [tab, sub]);
 
   const club = g.clubs[g.userClubId];
+  // Toda la pantalla toma los colores del club que dirigís.
+  const col = coloresClub(club);
+  useEffect(() => {
+    const r = document.documentElement.style;
+    r.setProperty('--club', col.club);
+    r.setProperty('--club-2', col.club2);
+    const barra = document.querySelector('meta[name="theme-color"]');
+    const antes = barra?.getAttribute('content');
+    barra?.setAttribute('content', col.club);
+    return () => {
+      r.removeProperty('--club');
+      r.removeProperty('--club-2');
+      if (antes) barra?.setAttribute('content', antes);
+    };
+  }, [col.club, col.club2]);
   const fx = userFixture(g);
   const pre = g.pretemporada && !g.pretemporada.terminada;
   const status = pre
@@ -124,7 +139,7 @@ function GameShell({ g, saveId, onExit }: { g: GameState; saveId: string; onExit
     <GameCtx.Provider value={ctx}>
       <div className="app">
         <header className="topbar">
-          <ClubJersey club={club} size={38} />
+          <ClubJersey club={club} size={46} />
           <div className="club">
             <strong>{club.nombre}</strong>
             <span>

@@ -66,7 +66,7 @@ export function Escudo({ club, size = 48 }: { club: Club; size?: number }) {
       </g>
       <path d="M6 6 H54 V34 C54 50 42 60 30 66 C18 60 6 50 6 34 Z" fill="none" stroke="#000" strokeWidth="3" />
       <path d="M9 9 H51 V34 C51 48 41 57 30 62 C19 57 9 48 9 34 Z" fill="none" stroke="#ffd34d" strokeWidth="1.2" />
-      <text x="30" y="17.5" textAnchor="middle" fontFamily="Teko, sans-serif" fontSize="11" fill="#ffd34d" letterSpacing="1">
+      <text x="30" y="17.5" textAnchor="middle" fontFamily="'RM Rotulo', sans-serif" fontSize="11" fill="#ffd34d" letterSpacing="1">
         {club.corto}
       </text>
       <ellipse cx="30" cy="40" rx="9" ry="5.5" fill="#7a3b14" stroke="#000" strokeWidth="1.2" transform="rotate(-25 30 40)" />
@@ -75,7 +75,7 @@ export function Escudo({ club, size = 48 }: { club: Club; size?: number }) {
         x="30"
         y="56"
         textAnchor="middle"
-        fontFamily="Teko, sans-serif"
+        fontFamily="'RM Rotulo', sans-serif"
         fontSize="7.5"
         fill={txt}
         opacity="0.9"

@@ -13,6 +13,11 @@ export function Jersey({ colors, color3, patron, number, size = 40, title }: { c
         <clipPath id={id}>
           <path d={body} />
         </clipPath>
+        <linearGradient id={`${id}-l`}>
+          <stop offset="0.2" stopColor="#fff" stopOpacity="0.2" />
+          <stop offset="0.5" stopColor="#fff" stopOpacity="0" />
+          <stop offset="0.8" stopColor="#000" stopOpacity="0.28" />
+        </linearGradient>
       </defs>
       <path d={body} fill={a} />
       <g clipPath={`url(#${id})`}>
@@ -35,10 +40,17 @@ export function Jersey({ colors, color3, patron, number, size = 40, title }: { c
         {patron === 'cuadros' &&
           [0, 1, 2, 3, 4].flatMap((r) => [0, 1, 2, 3].filter((c) => (r + c) % 2 === 1).map((c) => <rect key={`${r}-${c}`} x={c * 16} y={r * 13} width="16" height="13" fill={b} />))}
       </g>
-      <path d="M24 3 Q32 13 40 3" fill="none" stroke={b} strokeWidth="2.5" />
-      <path d={body} fill="none" stroke="rgba(0,0,0,0.35)" strokeWidth="1.2" />
+      {/* volumen: luz de un lado, sombra del otro, mangas marcadas y dobladillo */}
+      <g clipPath={`url(#${id})`}>
+        <path d="M14 20 L2 18 L10 28 L14 24 Z M50 20 L62 18 L54 28 L50 24 Z" fill="#000" opacity="0.16" />
+        <rect width="64" height="64" fill={`url(#${id}-l)`} />
+        <path d="M14 57.5 H50 V60 H14 Z" fill="#000" opacity="0.2" />
+      </g>
+      <path d="M24 3 Q32 9 40 3 L38.5 2.4 Q32 6.5 25.5 2.4 Z" fill="#000" opacity="0.35" />
+      <path d="M24 3 Q32 13 40 3" fill="none" stroke={b} strokeWidth="3" />
+      <path d={body} fill="none" stroke="rgba(0,0,0,0.3)" strokeWidth="1" strokeLinejoin="round" />
       {number !== undefined && (
-        <text x="32" y="44" textAnchor="middle" fontFamily="'Barlow Condensed', 'Arial Narrow', sans-serif" fontWeight="700" fontSize="22" fill={dark ? '#fff' : '#111'} stroke={dark ? 'rgba(0,0,0,0.6)' : 'rgba(255,255,255,0.7)'} strokeWidth="2.5" paintOrder="stroke">
+        <text x="32" y="44" textAnchor="middle" fontFamily="'RM Rotulo', 'Arial Narrow', sans-serif" fontWeight="700" fontSize="22" fill={dark ? '#fff' : '#111'} stroke={dark ? 'rgba(0,0,0,0.6)' : 'rgba(255,255,255,0.7)'} strokeWidth="2.5" paintOrder="stroke">
           {number}
         </text>
       )}
@@ -52,6 +64,27 @@ export const porAnio = (porFecha: number) => `${formatMoney(porFecha * ANIO)} po
 
 export function ClubJersey({ club, size = 40, number }: { club: Club; size?: number; number?: number | string }) {
   return <Jersey colors={club.colores} color3={club.color3} patron={club.patron} size={size} number={number} title={club.nombre} />;
+}
+
+/** El color del club, oscurecido lo justo para que se lea letra blanca encima. */
+export function colorFondo(hex: string): string {
+  const n = parseInt(hex.slice(1), 16);
+  let c = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  const luz = () => c.map((v) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4)).reduce((t, v, i) => t + v * [0.2126, 0.7152, 0.0722][i], 0);
+  while (1.05 / (luz() + 0.05) < 5.2) c = c.map((v) => v * 0.94);
+  return `rgb(${c.map(Math.round).join(', ')})`;
+}
+
+/** Colores de la pantalla según la camiseta: el primero que tenga color de verdad (ni blanco ni negro) manda. */
+export function coloresClub(club: Pick<Club, 'colores' | 'color3'>): { club: string; club2: string } {
+  const cs = [...club.colores, ...(club.color3 ? [club.color3] : [])];
+  const viveza = (h: string) => {
+    const n = parseInt(h.slice(1), 16);
+    const v = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    return Math.max(...v) - Math.min(...v);
+  };
+  const base = cs.find((c) => viveza(c) > 40) ?? '#2a2d36';
+  return { club: colorFondo(base), club2: cs.find((c) => c !== base) ?? '#ffffff' };
 }
 
 function isDark(hex: string) {
