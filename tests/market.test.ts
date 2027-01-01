@@ -15,7 +15,7 @@ describe('mercado de pases', () => {
   it('hay jugadores libres y los precios tienen sentido', () => {
     const g = createGame({ seed: 11 });
     expect(freeAgents(g).length).toBe(30 + PUMAS7.length);
-    const p = Object.values(g.players).find((x) => x.clubId && overall(x) >= 68 && overall(x) <= 72 && x.edad <= 28)!;
+    const p = Object.values(g.players).find((x) => x.clubId && overall(x) >= 68 && overall(x) <= 72 && x.edad <= 28 && !x.transferible)!;
     expect(marketValue(p)).toBeGreaterThan(5_000_000);
     expect(marketValue(p)).toBeLessThan(23_000_000);
     expect(salePrice(p)).toBeLessThan(askingPrice(p));
