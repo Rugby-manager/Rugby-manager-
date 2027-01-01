@@ -347,7 +347,7 @@ export function startUserMatch(g: GameState): { fixture: Fixture; live: LiveMatc
   const away = g.clubs[f.away];
   const side = home.id === g.userClubId ? 'H' : 'A';
   const live = new LiveMatch(
-    { home, away, homeXV: readyXV(home, g.players).xv, awayXV: readyXV(away, g.players).xv, players: g.players, neutral: f.comp === 'SUPER', detailed: true, usuario: g.userClubId, interactive: side, clima: climaDe(f, g.temporada), clasico: isDerby(home, away), arbitro: arbitroInput(f, g.temporada) },
+    { home, away, homeXV: readyXV(home, g.players).xv, awayXV: readyXV(away, g.players).xv, players: g.players, neutral: f.comp === 'SUPER', amistoso: f.comp === 'AMISTOSO', detailed: true, usuario: g.userClubId, interactive: side, clima: climaDe(f, g.temporada), clasico: isDerby(home, away), arbitro: arbitroInput(f, g.temporada) },
     new Rng((g.rng ^ 0x5bd1e995) >>> 0 || 1),
   );
   return { fixture: f, live };
@@ -484,9 +484,11 @@ function applyMatchEffects(g: GameState, f: Fixture, rng: Rng) {
   }
   for (const l of r.lesionados) {
     const pl = g.players[l.playerId];
-    if (pl.lesion <= l.semanas) pl.lesionTipo = lesionNombre(l.semanas + 1, pl.id + f.id);
+    if (pl.lesion <= l.semanas) pl.lesionTipo = l.tipo ?? lesionNombre(l.semanas, pl.id + f.id);
+    // Una más, porque al terminar la fecha ya se descuenta una.
     pl.lesion = Math.max(pl.lesion, l.semanas + 1);
   }
+  avisarLesionados(g, r);
   for (const t of chequearRecaidas(g, f, rng)) addNews(g, '🩹 Recaída', t);
   const winner = matchWinner(f);
   for (const side of ['H', 'A'] as const) {
@@ -498,6 +500,14 @@ function applyMatchEffects(g: GameState, f: Fixture, rng: Rng) {
       p.moral = clamp(p.moral + delta + (p.moral > 60 ? -1 : 1), 20, 100);
     }
   }
+}
+
+/** Noticia con los jugadores tuyos que se rompieron en el partido y cuánto se pierden. */
+function avisarLesionados(g: GameState, r: MatchResult) {
+  const mios = r.lesionados.filter((l) => g.players[l.playerId]?.clubId === g.userClubId);
+  if (!mios.length) return;
+  const txt = mios.map((l) => `${g.players[l.playerId].nombre} ${g.players[l.playerId].apellido} (${(l.tipo ?? 'lesión').toLowerCase()}, ${l.semanas} ${l.semanas === 1 ? 'fecha' : 'fechas'})`).join(', ');
+  addNews(g, mios.length === 1 ? '🚑 Un lesionado en el partido' : `🚑 ${mios.length} lesionados en el partido`, `No ${mios.length === 1 ? 'va' : 'van'} a poder jugar: ${txt}. Revisá El XV antes de la próxima fecha.`);
 }
 
 /** Ganador del partido (en eliminación, el empate se define por tries y después por localía). */
@@ -1462,7 +1472,7 @@ function playFriendly(g: GameState, userResult?: MatchResult): RoundReport {
   const ax = readyXV(away, g.players);
   const res =
     userResult ??
-    simulateMatch({ home, away, homeXV: hx.xv, awayXV: ax.xv, players: g.players, neutral: false, detailed: true, usuario: g.userClubId, clima: climaDe(f, g.temporada), arbitro: arbitroInput(f, g.temporada) }, rng);
+    simulateMatch({ home, away, homeXV: hx.xv, awayXV: ax.xv, players: g.players, neutral: false, amistoso: true, detailed: true, usuario: g.userClubId, clima: climaDe(f, g.temporada), arbitro: arbitroInput(f, g.temporada) }, rng);
   f.result = res;
   const me = g.userClubId;
   for (const id of res.jugaron) {
@@ -1471,14 +1481,15 @@ function playFriendly(g: GameState, userResult?: MatchResult): RoundReport {
     const share = res.minutos ? clamp((res.minutos[id] ?? 0) / 80, 0.15, 1) : 1;
     pl.energia = Math.round(clamp(pl.energia - (22 - pl.attrs.resistencia / 10) * share * (pl.pos === 'PIL' ? CANSANCIO_PILAR : 1), 5, 100));
   }
-  // En los amistosos se cuida a los jugadores: las lesiones duran la mitad.
+  // En los amistosos las lesiones duran la mitad (ya viene descontado del partido).
   for (const l of res.lesionados) {
     const pl = g.players[l.playerId];
     if (pl) {
-      pl.lesion = Math.max(pl.lesion, Math.ceil(l.semanas / 2));
-      pl.lesionTipo = lesionNombre(pl.lesion, pl.id + f.id);
+      pl.lesion = Math.max(pl.lesion, l.semanas + 1);
+      pl.lesionTipo = l.tipo ?? lesionNombre(l.semanas, pl.id + f.id);
     }
   }
+  avisarLesionados(g, res);
   const w = matchWinner({ ...f, comp: 'A' });
   const prop = p.propuestas[p.elegida];
   const delta = w === null ? 0 : w === me ? (prop.tipo === 'gira' ? 4 : 3) : prop.tipo === 'fuerte' ? -3 : -2;

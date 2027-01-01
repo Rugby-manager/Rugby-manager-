@@ -1,5 +1,5 @@
 import { Rng, clamp } from './rng';
-import { SHIRT_POS, actitudMult, condition, encaje, CANSANCIO_PILAR, ratingAs, isForward, benchOf } from './players';
+import { SHIRT_POS, actitudMult, condition, encaje, CANSANCIO_PILAR, ratingAs, isForward, benchOf, lesionNombre } from './players';
 import { captainOf, type Charla, type Clima } from './extras';
 import { localiaDeZona } from './viajes';
 import { conIA, lineJuegoDe, SIT_DEFAULT } from './situaciones';
@@ -17,7 +17,8 @@ export const TUNING = {
   forma: 2.6,
   amarilla: 0.016,
   roja: 0.0011,
-  lesion: 0.0035,
+  /** Por equipo y por posesión: una lesión cada 2 o 3 partidos (menos con un buen médico). */
+  lesion: 0.012,
   /** Cuánta energía pierde por minuto un jugador en cancha (antes del físico). */
   desgaste: 0.42,
   tmo: 0.12,
@@ -73,7 +74,11 @@ export type Pause =
   | { kind: 'previa' }
   | { kind: 'entretiempo' }
   | { kind: 'penal'; side: SideKey; zona: ZonaPenal; dist: number; min: number; falta: string }
-  | { kind: 'situacion'; side: SideKey; tipo: SituacionTipo; cerca: boolean; min: number };
+  | { kind: 'situacion'; side: SideKey; tipo: SituacionTipo; cerca: boolean; min: number }
+  | LesionPendiente;
+
+/** Un jugador tuyo lesionado que pide el cambio. */
+export interface LesionPendiente { kind: 'lesion'; side: SideKey; slot: number; pid: string; semanas: number; tipo: string; min: number }
 
 type Origen = 'scrum' | 'line' | 'ruck';
 /** Una pelota que se está por jugar (queda esperando si te preguntan qué hacer). */
@@ -118,6 +123,8 @@ export interface MatchInput {
   clima?: Clima;
   /** Clásico: más tarjetas y partido más impredecible. */
   clasico?: boolean;
+  /** Amistoso: se cuida a los jugadores y las lesiones duran la mitad. */
+  amistoso?: boolean;
   /** Árbitro del partido: cuánto cobra (penales) y cuántas tarjetas saca. */
   arbitro?: { nombre: string; estilo: string; pen: number; amarilla: number };
 }
@@ -151,7 +158,9 @@ export class LiveMatch {
   private readonly mins = new Map<string, number>();
   private readonly jugaron = new Set<string>();
   private readonly scorers = new Map<string, ScoringEntry>();
-  private readonly lesionados: { playerId: string; semanas: number }[] = [];
+  private readonly lesionados: MatchResult['lesionados'] = [];
+  /** Lesionados tuyos que todavía esperan el cambio. */
+  private esperanCambio: LesionPendiente[] = [];
   private readonly formaciones: Record<SideKey, Formacion>;
 
   constructor(input: MatchInput, rng: Rng) {
@@ -361,6 +370,7 @@ export class LiveMatch {
     if (out) s.salieron.push(out.id);
     s.xv[slot] = sub;
     this.jugaron.add(sub.id);
+    if (out) this.yaSalio(out.id);
     this.push(this.min, 'cambio', s, (out ? `Cambio en ${s.club.corto}: sale ${full(out)}, entra ${full(sub)} con la ${slot + 1}.` : `Entra ${full(sub)} con la camiseta ${slot + 1}.`) + (motivo ? ` ${motivo}` : ''), { pid: sub.id, slot, out: out?.id });
     s.ratings = this.computeRatings(s);
     return null;
@@ -375,6 +385,7 @@ export class LiveMatch {
   resume() {
     if (this.pause?.kind === 'entretiempo' || this.pause?.kind === 'previa') this.pause = null;
     else if (this.pause?.kind === 'situacion') this.decideSituacion();
+    else if (this.pause?.kind === 'lesion') this.reemplazarLesionado(this.side(this.pause.side), this.pause.slot);
   }
 
   /** El usuario decide qué hacer en esta pelota (sin nada: lo que ya tenía elegido). Vale solo para esta jugada. */
@@ -408,6 +419,8 @@ export class LiveMatch {
   /** Juega una posesión. Devuelve los eventos nuevos. */
   step(): MatchEvent[] {
     if (this.finished || this.pause) return [];
+    // Si se lesionó uno justo cuando tenías que decidir otra cosa, ahora pide el cambio.
+    if (this.pedirCambio()) return [];
     const from = this.events.length;
     const rng = this.rng;
     const prev = this.t;
@@ -972,31 +985,54 @@ export class LiveMatch {
 
   private injure(s: LiveSide, min: number) {
     const rng = this.rng;
-    const slots = this.activeSlots(s);
+    const slots = this.activeSlots(s).filter((i) => !this.esperanCambio.some((l) => l.pid === s.xv[i]!.id));
     if (!slots.length) return;
-    const slot = rng.pick(slots);
+    // Los que están fundidos se rompen más.
+    const slot = rng.weighted(slots, slots.map((i) => 1 + (100 - (this.energia.get(s.xv[i]!.id) ?? 100)) / 50));
     const p = s.xv[slot]!;
     let semanas = rng.weighted([1, 2, 3, 4, 6, 10], [40, 25, 15, 10, 7, 3]);
     // Un buen médico acorta las lesiones.
     if ((s.club.staff?.medico ?? 0) >= 2 && semanas > 1) semanas--;
-    this.lesionados.push({ playerId: p.id, semanas });
-    this.push(min, 'lesion', s, `🚑 Se lesiona ${full(p)} (${s.club.corto}). Estará afuera ${semanas === 1 ? 'una semana' : `${semanas} semanas`}.`, { pid: p.id, slot });
-    // Entra el mejor suplente disponible para esa camiseta.
-    let best = -1;
-    let bestR = -1;
-    s.bench.forEach((b, i) => {
-      if (this.noLlego(b)) return;
-      const r = this.liveRating(b, slot);
-      if (r > bestR) {
-        bestR = r;
-        best = i;
-      }
-    });
-    if (best >= 0) {
-      this.substitute(s.key, slot, s.bench[best].id);
-    } else {
+    if (this.input.amistoso) semanas = Math.ceil(semanas / 2);
+    const tipo = lesionNombre(semanas, `${p.id}${min}`);
+    this.lesionados.push({ playerId: p.id, semanas, tipo });
+    this.push(min, 'lesion', s, `🚑 Se lesiona ${full(p)} (${s.club.corto}) y pide el cambio. ${tipo}: se pierde ${semanas === 1 ? 'la próxima fecha' : `${semanas} fechas`}.`, { pid: p.id, slot });
+    if (s.auto) this.reemplazarLesionado(s, slot);
+    else {
+      this.esperanCambio.push({ kind: 'lesion', side: s.key, slot, pid: p.id, semanas, tipo, min });
+      this.pedirCambio();
+    }
+  }
+
+  /** Para el partido para que elijas quién entra por el lesionado. */
+  private pedirCambio(): boolean {
+    if (this.pause || !this.esperanCambio.length) return false;
+    this.pause = this.esperanCambio[0];
+    return true;
+  }
+
+  /** Salió un jugador: si era el lesionado que pedía el cambio, ya está resuelto. */
+  private yaSalio(id: string) {
+    this.esperanCambio = this.esperanCambio.filter((l) => l.pid !== id);
+    if (this.pause?.kind === 'lesion' && this.pause.pid === id) this.pause = null;
+  }
+
+  /** Los suplentes que pueden entrar con esa camiseta, del que más rinde ahí al que menos. */
+  suplentesPara(k: SideKey, slot: number): Player[] {
+    return this.side(k).bench.filter((b) => !this.noLlego(b)).sort((a, b) => this.liveRating(b, slot) - this.liveRating(a, slot));
+  }
+
+  /** Entra el mejor suplente para esa camiseta; si no queda ninguno, se juega con uno menos. */
+  private reemplazarLesionado(s: LiveSide, slot: number) {
+    const p = s.xv[slot];
+    if (!p) return;
+    const mejor = this.suplentesPara(s.key, slot)[0];
+    if (mejor) this.substitute(s.key, slot, mejor.id, '(por lesión)');
+    else {
       s.salieron.push(p.id);
       s.xv[slot] = null;
+      this.yaSalio(p.id);
+      this.push(this.min, 'jugada', s, `No quedan suplentes: ${s.club.nombre} sigue con ${this.activeSlots(s).length}.`);
     }
     s.ratings = this.computeRatings(s);
   }
