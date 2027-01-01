@@ -3,7 +3,7 @@ import { ELIGE_FIGURA } from '../engine/names';
 import { ofertasVigentes } from '../engine/offers';
 import { describirVida, iconoVida, textoVida } from '../engine/vida';
 import { describirEvento, resolverEvento } from '../engine/vestuario';
-import { DIARIO_NOMBRE, RESPUESTAS_PRENSA, conferenciaPendiente, responderPrensa } from '../engine/diario';
+import { DIARIO_DIRECTOR, DIARIO_NOMBRE, RESPUESTAS_PRENSA, conferenciaPendiente, responderPrensa } from '../engine/diario';
 import { preseasonPending, skipPreseason } from '../engine/preseason';
 import { etapaActual, vuelta } from '../engine/circuito7';
 import { hacerTercer, opcionesTercer, tercerPendiente } from '../engine/tercer';
@@ -982,10 +982,12 @@ function Diario() {
         <span>{DIARIO_NOMBRE}</span>
         <button className="btn small" onClick={() => setTodas(true)}>Anteriores</button>
       </div>
+      <div className="paper-director">Director: <b>{DIARIO_DIRECTOR}</b></div>
       <Ed e={ed} />
       {todas && (
         <Sheet title={DIARIO_NOMBRE} onClose={() => setTodas(false)}>
           <div className="stack">
+            <div className="paper-director">Director: <b>{DIARIO_DIRECTOR}</b></div>
             {(g.diario ?? []).map((e, i) => (
               <section key={i} className="paper">
                 <Ed e={e} />

@@ -408,6 +408,8 @@ button.lu-row:disabled { cursor: default; opacity: 1; }
 .paper-sub { margin: 0 0 6px; font-size: 0.95rem; }
 .paper-item { border-top: 1px solid #b9b2a0; padding-top: 5px; margin-top: 5px; font-size: 0.88rem; }
 .paper-item b { font-family: var(--font-display); font-size: 1.05rem; text-transform: uppercase; font-weight: 400; margin-right: 4px; }
+.paper-director { font-size: 0.82rem; margin-bottom: 6px; }
+.sheet .stack > .paper-director { color: var(--on-bg); margin-bottom: 0; }
 .press { border-color: #ffcc1a; }
 
 /* Hinchada (debajo de la confianza) */
