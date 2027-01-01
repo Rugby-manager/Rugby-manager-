@@ -4,6 +4,9 @@ import { logMoney } from './market';
 import { userFixture } from './game';
 import type { Club, Fixture, GameState } from './types';
 
+/** El nombre lo eligió Luca. */
+export const HOTEL_NOMBRE = 'Nuevo Ostende';
+
 export const HOTEL = {
   /** Energía que recupera cada jugador (hasta 100). */
   energia: 15,
@@ -40,10 +43,10 @@ export function decidirHotel(g: GameState, va: boolean): string {
     return 'Cada uno duerme en su casa y se encuentran en la cancha.';
   }
   const costo = costoHotel(c);
-  if (c.presupuesto < costo) throw new Error('No alcanza la plata de la caja para el hotel.');
+  if (c.presupuesto < costo) throw new Error(`No alcanza la plata de la caja para el hotel ${HOTEL_NOMBRE}.`);
   g.hotel = { fixtureId: f.id, va };
   c.presupuesto -= costo;
-  logMoney(g, 'Hotel 5 estrellas para el plantel', -costo);
+  logMoney(g, `Hotel ${HOTEL_NOMBRE} para el plantel`, -costo);
   for (const id of c.plantel) {
     const p = g.players[id];
     // Los que están de viaje no van al hotel.
@@ -51,7 +54,7 @@ export function decidirHotel(g: GameState, va: boolean): string {
     p.energia = Math.min(100, p.energia + HOTEL.energia);
     p.moral = Math.max(p.moral, HOTEL.moral);
   }
-  return 'Pileta, buena comida y a dormir temprano. El plantel descansó bárbaro y está con la moral por las nubes.';
+  return `Pileta, buena comida y a dormir temprano en el ${HOTEL_NOMBRE}. El plantel descansó bárbaro y está con la moral por las nubes.`;
 }
 
 /** Lo que suma haber concentrado en ese partido, para el simulador. */
