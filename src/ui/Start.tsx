@@ -8,6 +8,7 @@ import { AYUDAS, type AyudaInicial } from '../engine/ayuda';
 import { deleteGame, listSaves, loadGame, newSaveId, parseBackup, saveGame, storageOk, type SaveMeta } from '../store/saves';
 import { teamAverage } from '../engine/players';
 import { CloudBadge, Jersey, Ovr } from './common';
+import { IcoPelota } from './icons';
 import { VerPlantel } from './VerPlantel';
 import { CampoNombre, limpiarNombre } from './Nombre';
 
@@ -40,7 +41,7 @@ export function StartScreen({ onOpen }: { onOpen: (g: GameState, id: string) => 
           <>
             <button className="btn primary block start-new" onClick={() => setMode('new')}>
               <span className="sn-ball" aria-hidden="true">
-                <Ball size={30} />
+                <IcoPelota size={30} />
               </span>
               Nueva partida
             </button>
@@ -52,7 +53,7 @@ export function StartScreen({ onOpen }: { onOpen: (g: GameState, id: string) => 
               {saves === null && <p className="savebox-empty">Buscando partidas…</p>}
               {saves?.length === 0 && (
                 <div className="savebox-empty">
-                  <Ball size={44} />
+                  <IcoPelota size={44} />
                   <p>Todavía no tenés partidas. Empezá una nueva o cargá una copia de respaldo.</p>
                 </div>
               )}
@@ -319,90 +320,89 @@ function cuando(t: number) {
   return `el ${new Date(t).toLocaleDateString('es-AR')}`;
 }
 
-function Ball({ size = 32 }: { size?: number }) {
-  return (
-    <svg width={size} height={size * 0.66} viewBox="0 0 60 40" aria-hidden="true">
-      <ellipse cx="30" cy="20" rx="28" ry="17" fill="#7a3b14" stroke="#000" strokeWidth="2" transform="rotate(-18 30 20)" />
-      <ellipse cx="30" cy="20" rx="28" ry="17" fill="none" stroke="#a85a26" strokeWidth="2" transform="rotate(-18 30 20) scale(0.9) translate(3 2)" />
-      <path d="M17 25 Q30 12 43 15" stroke="#fff" strokeWidth="2" fill="none" />
-      <g stroke="#fff" strokeWidth="1.6">
-        <path d="M23 18 l2 4 M27 16 l2 4 M31 14.6 l1.6 4 M35 14 l1.2 4" />
-      </g>
-    </svg>
-  );
-}
+/** La gente de la tribuna del fondo: x, y y color (claros, con algunas luces). */
+const GENTE = Array.from({ length: 7 * 66 }, (_, k) => {
+  const fila = Math.floor(k / 66);
+  return [(k % 66) * 6.1 + (fila % 2) * 3, 147 + fila * 6.4, (k * 31 + fila * 17) % 23] as const;
+});
 
-/** Estadio de noche: cielo, torres de luz, tribuna, palos y cancha. Dibujo propio. */
+/** Estadio de noche visto desde el ingoal: reflectores, tribuna llena, palos y cancha en perspectiva. Dibujo propio. */
 function StadiumArt() {
-  const estrellas = [
-    [22, 18], [64, 40], [110, 12], [150, 52], [196, 22], [248, 10], [292, 44], [336, 16], [372, 50], [88, 70], [318, 76], [40, 92],
-  ];
   return (
     <svg className="stadium" viewBox="0 0 400 260" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
       <defs>
-        <linearGradient id="st-sky" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#070b26" />
-          <stop offset="0.6" stopColor="#1b2366" />
-          <stop offset="1" stopColor="#2c3a9a" />
+        <linearGradient id="st-sky" x2="0" y2="1">
+          <stop stopColor="#060a1d" />
+          <stop offset="0.6" stopColor="#13235c" />
         </linearGradient>
-        <linearGradient id="st-beam" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#fff6c8" stopOpacity="0.55" />
-          <stop offset="1" stopColor="#fff6c8" stopOpacity="0" />
+        <linearGradient id="st-trib" x2="0" y2="1">
+          <stop stopColor="#1a2c69" />
+          <stop offset="1" stopColor="#0a1230" />
         </linearGradient>
-        <linearGradient id="st-grass" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#2f8f3a" />
-          <stop offset="1" stopColor="#0f4a1c" />
+        <linearGradient id="st-pasto" x2="0" y2="1">
+          <stop stopColor="#38a457" />
+          <stop offset="1" stopColor="#175c30" />
         </linearGradient>
-        <radialGradient id="st-lamp">
-          <stop offset="0" stopColor="#fff" />
-          <stop offset="0.4" stopColor="#fff3a0" stopOpacity="0.9" />
-          <stop offset="1" stopColor="#fff3a0" stopOpacity="0" />
+        <linearGradient id="st-haz" x2="0" y2="1">
+          <stop stopColor="#dfe9ff" stopOpacity="0.34" />
+          <stop offset="1" stopColor="#dfe9ff" stopOpacity="0" />
+        </linearGradient>
+        <radialGradient id="st-luz">
+          <stop stopColor="#fff" stopOpacity="0.95" />
+          <stop offset="0.25" stopColor="#dfe9ff" stopOpacity="0.5" />
+          <stop offset="1" stopColor="#dfe9ff" stopOpacity="0" />
         </radialGradient>
+        <linearGradient id="st-palo">
+          <stop stopColor="#fff" />
+          <stop offset="1" stopColor="#b9c4de" />
+        </linearGradient>
+        <clipPath id="st-cancha">
+          <rect y="199" width="400" height="61" />
+        </clipPath>
       </defs>
       <rect width="400" height="260" fill="url(#st-sky)" />
-      {estrellas.map(([x, y], i) => (
-        <rect key={i} x={x} y={y} width="2" height="2" fill="#fff" opacity={0.35 + (i % 3) * 0.2} />
+      {/* techo y tribuna */}
+      <path d="M0 128 Q200 108 400 128 V200 H0 Z" fill="url(#st-trib)" />
+      {GENTE.map(([x, y, c], k) => (
+        <circle key={k} cx={x} cy={y - 5 * Math.sin((x / 400) * Math.PI)} r="1.7" fill={c < 3 ? '#fff' : c < 7 ? '#8fb0ff' : c < 11 ? '#5673c4' : '#34498f'} opacity={c < 3 ? 0.9 : 0.75} />
       ))}
-      {/* haces de luz */}
-      <path d="M40 40 L-40 260 L180 260 Z" fill="url(#st-beam)" />
-      <path d="M360 40 L220 260 L440 260 Z" fill="url(#st-beam)" />
-      {/* tribunas */}
-      <path d="M0 196 L0 168 L70 158 L70 150 L330 150 L330 158 L400 168 L400 196 Z" fill="#0b1033" />
-      <g fill="#ffcc1a" opacity="0.5">
-        {Array.from({ length: 34 }, (_, i) => (
-          <rect key={i} x={8 + i * 11.5} y={162 + (i % 3) * 7} width="3" height="2" />
-        ))}
-      </g>
-      <rect x="0" y="194" width="400" height="4" fill="#ffcc1a" />
-      {/* torres */}
-      {[40, 360].map((x) => (
-        <g key={x}>
-          <path d={`M${x - 3} 196 L${x - 1.5} 46 L${x + 1.5} 46 L${x + 3} 196 Z`} fill="#05081c" />
-          <rect x={x - 16} y="30" width="32" height="16" fill="#05081c" />
-          <g fill="#fffbe0">
-            {[0, 1, 2, 3].map((k) => (
-              <rect key={k} x={x - 13 + k * 7} y="33" width="5" height="4" />
-            ))}
-            {[0, 1, 2, 3].map((k) => (
-              <rect key={k} x={x - 13 + k * 7} y="39" width="5" height="4" />
-            ))}
+      <path d="M0 114 Q200 92 400 114 V131 Q200 110 0 131 Z" fill="#0a1233" />
+      <path d="M0 131 Q200 110 400 131" fill="none" stroke="#7f9cf0" strokeWidth="1.2" opacity="0.7" />
+      {/* reflectores */}
+      {[52, 132, 268, 348].map((x) => {
+        const y = 113 - 9 * Math.sin((x / 400) * Math.PI);
+        return (
+          <g key={x}>
+            <path d={`M${x - 8} ${y} L${x - 60} 262 H${x + 60} L${x + 8} ${y} Z`} fill="url(#st-haz)" />
+            <rect x={x - 12} y={y - 3} width="24" height="5" rx="2.5" fill="#fff" />
+            <circle cx={x} cy={y} r="30" fill="url(#st-luz)" />
           </g>
-          <circle cx={x} cy="38" r="34" fill="url(#st-lamp)" opacity="0.6" />
+        );
+      })}
+      {/* cartelería y cancha en perspectiva */}
+      <rect y="191" width="400" height="9" fill="#0a1233" />
+      <rect y="191" width="400" height="1.4" fill="#c8f04b" />
+      <g clipPath="url(#st-cancha)">
+        <rect y="199" width="400" height="61" fill="url(#st-pasto)" />
+        {[-5, -3, -1, 1, 3, 5].map((k) => (
+          <path key={k} d={`M${200 + k * 22} 199 H${200 + (k + 1) * 22} L${200 + (k + 1) * 74} 262 H${200 + k * 74} Z`} fill="#fff" opacity="0.06" />
+        ))}
+        <g stroke="#fff" fill="none">
+          <path d="M0 207 H400" strokeWidth="1.2" opacity="0.8" />
+          <path d="M0 219 H400" strokeWidth="1.3" strokeDasharray="14 10" opacity="0.5" />
+          <path d="M0 241 H400" strokeWidth="1.8" opacity="0.7" />
         </g>
-      ))}
-      {/* cancha */}
-      <path d="M0 198 H400 V260 H0 Z" fill="url(#st-grass)" />
-      <g stroke="#fff" strokeOpacity="0.55" strokeWidth="1.5" fill="none">
-        <path d="M0 212 H400" />
-        <path d="M0 236 H400" strokeDasharray="8 6" />
+        <ellipse cx="200" cy="208" rx="40" ry="2.6" fill="#000" opacity="0.28" />
       </g>
       {/* palos en H */}
-      <g stroke="#fff" strokeWidth="5" strokeLinecap="square">
-        <path d="M176 214 V138 M224 214 V138 M176 176 H224" />
+      <g fill="url(#st-palo)">
+        <rect x="169" y="122" width="4" height="86" rx="2" />
+        <rect x="227" y="122" width="4" height="86" rx="2" />
+        <rect x="171" y="173" width="58" height="3.6" />
       </g>
-      <g fill="#e2231a">
-        <rect x="172.5" y="194" width="7" height="22" />
-        <rect x="220.5" y="194" width="7" height="22" />
+      <g fill="#c8f04b">
+        <rect x="167" y="186" width="8" height="22" rx="3" />
+        <rect x="225" y="186" width="8" height="22" rx="3" />
       </g>
     </svg>
   );

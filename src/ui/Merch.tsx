@@ -110,7 +110,7 @@ export function MerchTienda() {
           const dura = Math.round(hay / Math.max(0.1, ventaEstimada(g, c, k, an)));
           return (
             <div key={k} className="offer">
-              <span style={{ width: 44, textAlign: 'center', fontSize: 32, lineHeight: 1 }}>
+              <span className={k === 'camiseta' ? undefined : 'merch-ico'}>
                 {k === 'camiseta' ? <Jersey colors={c.colores} color3={c.color3} patron={c.patron} number={dorsal} size={44} /> : MERCH[k].icono}
               </span>
               <div style={{ flex: 1, minWidth: 0 }}>

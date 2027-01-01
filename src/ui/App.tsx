@@ -5,7 +5,7 @@ import { completarXV } from '../engine/players';
 import { saldarGastos } from '../engine/club';
 import { DIV_NAME, COMP_NAME, userFixture, fechasLiga, ultimaRonda } from '../engine/game';
 import { ClubJersey, coloresClub } from './common';
-import { IcoCalendario, IcoCamisetas, IcoContrato, IcoFormacion, IcoPelota, IcoTabla } from './icons';
+import { IcoCalendario, IcoCamisetas, IcoMercado, IcoFormacion, IcoPelota, IcoTabla } from './icons';
 import { StartScreen } from './Start';
 import { HomeScreen } from './Home';
 import { SquadScreen } from './Squad';
@@ -130,7 +130,7 @@ function GameShell({ g, saveId, onExit }: { g: GameState; saveId: string; onExit
     { id: 'inicio', l: 'Inicio', i: <IcoPelota size={26} /> },
     { id: 'plantel', l: 'Plantel', i: <IcoCamisetas size={26} /> },
     { id: 'equipo', l: 'XV', i: <IcoFormacion size={26} /> },
-    { id: 'mercado', l: 'Mercado', i: <IcoContrato size={26} /> },
+    { id: 'mercado', l: 'Mercado', i: <IcoMercado size={26} /> },
     { id: 'fixture', l: 'Fixture', i: <IcoCalendario size={26} /> },
     { id: 'tabla', l: 'Tabla', i: <IcoTabla size={26} /> },
   ];

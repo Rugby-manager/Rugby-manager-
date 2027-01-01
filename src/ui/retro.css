@@ -40,10 +40,10 @@
   --q-fin: #c9760a;
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.12), 0 8px 24px rgba(0, 0, 0, 0.16);
   --shadow-s: 0 1px 2px rgba(20, 23, 31, 0.1);
-  --font-title: 'Kanit', 'Arial Black', sans-serif;
-  --font-display: 'RM Rotulo', 'Arial Narrow', sans-serif;
-  --font-body: 'Barlow', 'Helvetica Neue', sans-serif;
-  --font-lcd: 'RM Numeros', 'Arial Narrow', sans-serif;
+  --font-title: 'Kanit', 'RM Iconos', 'Arial Black', sans-serif;
+  --font-display: 'RM Rotulo', 'RM Iconos', 'Arial Narrow', sans-serif;
+  --font-body: 'Barlow', 'RM Iconos', 'Helvetica Neue', sans-serif;
+  --font-lcd: 'RM Numeros', 'RM Iconos', 'Arial Narrow', sans-serif;
   --radius: 18px;
   --r-s: 10px;
   --tab-h: 64px;
@@ -1038,11 +1038,10 @@ input.text, textarea.text { border-radius: 13px; padding: 12px 14px; }
 .clubpick .verjug { color: var(--club); }
 .savebox-hd p { font-style: normal; font-weight: 500; font-size: 0.82rem; }
 .modes button b { text-transform: none; }
-.marca.on { background: #ffe680; border-color: #000; }
 
 /* Nombre del manager */
 .campo-nombre { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: center; }
-.campo-nombre svg { display: block; border: 2px solid var(--line); border-radius: var(--radius); }
+.campo-nombre svg { display: block; }
 .campo-nombre input.text { font-size: 16px; min-height: 48px; }
 .ficha-dt .fd-nombre { min-width: 0; min-height: 44px; padding: 0; border: 0; background: none; box-shadow: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .fd-nombre b span { font-size: 0.8rem; }
@@ -1080,6 +1079,114 @@ span.fo-j { justify-content: center; }
 button.btn.block.rapido:not(:disabled) { background: var(--club); color: #fff; }
 .btn.rapido { position: relative; overflow: hidden; min-height: 76px; }
 button.btn.block.rapido:disabled { background: var(--surface-2); color: var(--muted); opacity: 1; }
-.rapido-barra { position: absolute; inset: 0; background: #e0472e; transform-origin: left; animation: rapido linear forwards; }
+.rapido-barra { position: absolute; inset: 0; background: var(--loss); transform-origin: left; animation: rapido linear forwards; }
 .rapido-txt { position: relative; font-size: 1.35rem; }
 @keyframes rapido { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
+/* ---------- Mismo estilo en todo el juego (v135) ---------- */
+/* Íconos: una sola letra para todos (ui/iconos). Toman el color del texto. */
+.ico { display: inline-grid; place-items: center; line-height: 1; flex: none; font-family: 'RM Iconos', sans-serif; font-style: normal; font-weight: 400; }
+.tab .ico { opacity: 0.72; transition: transform 0.15s; }
+.tab[aria-current='page'] .ico { opacity: 1; color: var(--accent); transform: translateY(-1px) scale(1.08); }
+.hub-items button .ico { width: 50px !important; height: 50px !important; border-radius: 16px; background: color-mix(in srgb, var(--club) 11%, #fff); color: var(--club); }
+.hub-items button:disabled .ico { background: var(--surface-2); color: var(--muted); opacity: 0.6; }
+.clubnav .ico { font-size: 25px; height: 29px; color: var(--club); }
+.clubnav button[aria-selected='true'] .ico { color: inherit; }
+.merch-ico { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; font-size: 25px; line-height: 1; background: color-mix(in srgb, var(--club) 11%, #fff); color: var(--club); }
+
+/* Avisos que saltan: cabecera con los colores del club, escudo e ícono */
+.pop { padding: 0 18px 18px; }
+.pop-hd { position: relative; margin: 0 -18px 46px; padding: 14px 18px 40px; color: #fff; background: linear-gradient(104deg, var(--club) 62%, color-mix(in srgb, var(--club) 72%, #000) 62.3%); border-bottom: 4px solid var(--club-2); }
+.pop-banda { display: block; margin: 0; padding: 0; text-align: center; font-family: var(--font-body); font-style: normal; font-weight: 700; font-size: 0.95rem; background: none; }
+.pop-dib { position: absolute; left: 0; right: 0; bottom: -36px; display: flex; justify-content: center; align-items: center; }
+.pop-dib svg { filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.28)); }
+.pop-ico { display: grid; place-items: center; width: 68px; height: 68px; border-radius: 22px; font-size: 36px; line-height: 1; background: var(--accent); color: var(--accent-fg); box-shadow: 0 0 0 4px #fff, 0 6px 14px rgba(0, 0, 0, 0.2); }
+.pop-dib svg + .pop-ico { width: 38px; height: 38px; border-radius: 13px; font-size: 21px; margin: 36px 0 0 -18px; box-shadow: 0 0 0 3px #fff; z-index: 1; }
+.pop-tit { margin: 0 0 6px; text-wrap: balance; }
+.pop-txt { color: #3b404c; text-wrap: pretty; }
+.pop-txt b { color: var(--fg); }
+
+/* Partido en vivo */
+.live-field { aspect-ratio: 200 / 104; }
+.live-ball { width: 17px; height: 11px; margin: -6px 0 0 -9px; border: 0; background: radial-gradient(ellipse at 35% 30%, #fff 0 45%, #cfd5e0); transform: rotate(-24deg); box-shadow: 0 3px 5px rgba(0, 0, 0, 0.45); }
+.live-ball::after { content: ''; position: absolute; left: 4px; right: 4px; top: 5px; height: 1.5px; border-radius: 2px; background: var(--club); }
+.live-side { top: 50%; font-family: var(--font-title); font-style: italic; font-weight: 800; font-size: 0.8rem; color: rgba(255, 255, 255, 0.9); transform: translate(-50%, -50%) rotate(-90deg); }
+.live-side.l { left: 7%; }
+.live-side.r { left: 93%; right: auto; transform: translate(-50%, -50%) rotate(90deg); }
+.salio { border: 0; }
+.salio.bien { background: var(--win); }
+.salio.mal { background: var(--loss); }
+
+/* Selectores y casillas del teléfono */
+select.plansel { appearance: none; -webkit-appearance: none; width: 100%; max-width: none; min-height: 46px; padding: 8px 38px 8px 14px; border: 0; border-radius: 13px; font: inherit; font-size: 1rem; font-weight: 700; color: var(--fg); background: var(--surface-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%235d6372' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 14px center / 12px; }
+input[type='checkbox'], input[type='radio'], input[type='range'] { accent-color: var(--club); }
+input[type='checkbox'] { width: 20px; height: 20px; flex: none; }
+
+/* Logros */
+.logros { gap: 8px; }
+.logro { grid-template-columns: 38px 1fr; gap: 10px; align-content: center; padding: 10px; border: 0; border-radius: 14px; background: var(--pick); }
+.logro .lg-ic { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; font-size: 21px; line-height: 1; background: var(--club); color: #fff; }
+.logro .lg-tx b { font-family: var(--font-body); font-size: 0.9rem; font-weight: 700; line-height: 1.15; }
+.logro .lg-tx small { font-size: 0.76rem; line-height: 1.25; color: var(--muted); }
+.logro.no { background: var(--surface-2); color: var(--fg); }
+.logro.no .lg-ic { background: #e1e4ea; color: #8b91a0; }
+.marca.on { background: var(--pick); }
+.marca { border: 0; border-radius: 14px; padding: 8px 10px; }
+.pop-bg { background: rgba(8, 10, 16, 0.74); }
+/* Invitaciones y tercer tiempo: también con los colores del club */
+.seven-card, .tercer { background: linear-gradient(104deg, var(--club) 74%, color-mix(in srgb, var(--club) 76%, #000) 74.3%); }
+.seven-card .sv-ps, .sv-row { background: rgba(0, 0, 0, 0.24); }
+.ayuda { grid-template-columns: 46px 1fr; gap: 12px; padding: 12px; border: 0; border-radius: 16px; background: var(--surface-2); box-shadow: none; }
+.ayuda .ay-ic { width: 46px; height: 46px; border: 0; border-radius: 14px; font-size: 25px; line-height: 1; background: color-mix(in srgb, var(--club) 11%, #fff); color: var(--club); }
+.ayuda b { font-family: var(--font-body); font-weight: 700; font-size: 1rem; }
+.ayuda .ay-tx small { font-size: 0.82rem; color: var(--muted); }
+.ayuda[aria-pressed='true'] { box-shadow: 0 0 0 3px var(--accent); }
+.card .cand, .card .notice, .card .informe { box-shadow: none; }
+.card .cand { background: var(--surface-2); }
+/* El diario: papel, pero con la misma forma y letra que el resto */
+.paper { border-radius: var(--radius); font-family: var(--font-body); }
+.paper-head { border-bottom: 2px solid var(--fg); }
+.paper-main { font-family: var(--font-title); font-style: italic; }
+.content > .stack:not(.card) > .muted, .content > .stack:not(.card) > p { color: var(--on-bg-muted); }
+.decide .btn .sub, .decide .btn.primary .sub { font-style: normal; font-weight: 500; font-size: 0.8rem; line-height: 1.3; }
+.live-toast { white-space: normal; width: max-content; max-width: 88%; text-align: center; line-height: 1.25; text-wrap: balance; border-radius: 16px; bottom: 9%; }
+.mvp-star { color: var(--gold); }
+/* Posiciones: la tabla y su leyenda son una sola tarjeta */
+/* Entrenamiento: todos los grupos iguales, se distinguen por el ícono */
+.planchip { background: color-mix(in srgb, var(--club) 11%, #fff); color: var(--club); border: 0; border-radius: 999px; padding: 4px 10px; font-family: var(--font-body); font-weight: 700; font-size: 0.78rem; }
+.plancard, .grupo, .ap { border: 0; box-shadow: none; }
+.plancard { background: var(--surface-2); border-radius: 14px; padding: 9px 11px; }
+.plancard .pc-dor { border-radius: 10px; }
+.grupo { gap: 5px; align-content: start; padding: 12px; border-radius: 16px; }
+.grupo .gr-hd { display: flex; align-items: center; gap: 8px; padding: 0; background: none; color: var(--fg); font-family: var(--font-body); font-weight: 700; font-size: 0.95rem; line-height: 1.15; }
+.grupo .gr-hd .ico { width: 34px; height: 34px; border-radius: 11px; font-size: 19px; background: color-mix(in srgb, var(--club) 11%, #fff); color: var(--club); }
+.grupo .small { color: var(--muted); }
+.ap { border-radius: 12px; padding: 9px 12px; min-height: 44px; }
+.grupo[aria-pressed='true'], .ap[aria-pressed='true'] { background: var(--pick); box-shadow: 0 0 0 3px var(--accent); }
+.ap-bar { height: 9px; border: 0; border-radius: 999px; background: var(--line); overflow: hidden; }
+.ap-bar i { border-radius: 999px; background: var(--club); }
+.sheet .sheet-head .btn { background: rgba(255, 255, 255, 0.16); color: #fff; border: 0; }
+.sheet > .label { color: var(--on-bg-muted); }
+.hero.noche p { padding-bottom: 14px; }
+.start-new .ico, .savebox-empty .ico { transform: rotate(0); }
+.ayuda .ay-tx b { font-family: var(--font-body); font-weight: 700; font-size: 1rem; line-height: 1.2; }
+.ayuda[aria-pressed='true'], .plancard.todos { box-shadow: 0 0 0 3px var(--accent); }
+.toast { width: max-content; max-width: min(340px, calc(100vw - 32px)); border-radius: 22px; text-align: center; text-wrap: balance; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.4); }
+.tips { border: 0; background: var(--surface-2); padding: 10px 14px; }
+.lesion-item .kine { border: 0; background: var(--surface-2); padding: 10px 12px; font-size: 0.82rem; line-height: 1.35; }
+.hero.noche { background: #060a1d; padding-bottom: 168px; }
+.hero.noche p { padding-bottom: 0; }
+
+/* Posiciones: tarjeta blanca como el resto, con tu club marcado */
+.tablewrap.night { background: none; padding: 10px 8px 6px; }
+table.std.noche { color: var(--fg); border-spacing: 0; }
+table.std.noche th { color: var(--muted); }
+table.std.noche td, table.std.noche tbody tr:nth-child(even) td { background: none; border-top: 1px solid var(--line); padding-block: 8px; color: var(--fg); }
+table.std.noche td.pts { color: var(--fg); }
+table.std.noche tr.me td, table.std.noche tbody tr.me:nth-child(even) td { background: var(--accent); color: var(--accent-fg); border-top-color: transparent; }
+table.std.noche tr.me td.club, table.std.noche tr.me td.pts { color: var(--accent-fg); }
+table.std.noche tr.me td:first-child { border-radius: 10px 0 0 10px; }
+table.std.noche tr.me td:last-child { border-radius: 0 10px 10px 0; }
+table.std.noche .badge { background: var(--surface-2); color: var(--fg); border: 0; box-shadow: none; border-radius: 8px; }
+table.std.noche .badge.z-up, table.std.noche .badge.z-po, table.std.noche .badge.z-promo, table.std.noche .badge.z-down { color: #fff; }
+.sc-del { font-size: 1rem; min-width: 44px; min-height: 32px; }

@@ -19,7 +19,7 @@ import { CLIMA_DESC, CLIMA_ICON, CLIMA_LABEL, climaDe, isDerby } from '../engine
 import { useState, type ReactNode } from 'react';
 import { roundName } from '../engine/cup';
 import { artDiv, bajo, esRegional, subio } from '../engine/regional';
-import { IcoLibro, IcoPelota, IcoPesas, IcoCaja, IcoCamisetas, IcoContrato, IcoCopa, IcoDiario, IcoEntrada, IcoMerch, IcoEstadio, IcoFormacion, IcoMarcador, IcoRival, IcoSilbato, IcoTabla, IcoTactica, IcoCalendario, IcoBandera } from './icons';
+import { IcoJuveniles, IcoLibro, IcoPesas, IcoCaja, IcoCamisetas, IcoContrato, IcoCopa, IcoDiario, IcoEntrada, IcoMerch, IcoEstadio, IcoFormacion, IcoMarcador, IcoRival, IcoSilbato, IcoSponsor, IcoTabla, IcoTactica, IcoCalendario, IcoBandera } from './icons';
 import { useGame } from './App';
 import { VerPlantel } from './VerPlantel';
 import { Formaciones } from './Formaciones';
@@ -351,11 +351,11 @@ export function HomeScreen() {
           title="Seguimiento"
           info={`${pos}.º en ${torneoDe(g, club)} · ${myRow?.pts ?? 0} pts`}
           items={[
-            { l: 'Resultados', ico: <IcoMarcador size={36} />, on: () => go('fixture') },
-            { l: 'Clasificación', ico: <IcoTabla size={36} />, on: () => go('tabla') },
-            { l: 'Calendario', ico: <IcoCalendario size={36} />, on: () => go('calendario') },
-            { l: 'Noticias', ico: <IcoDiario size={36} />, on: () => document.getElementById('noticias')?.scrollIntoView({ behavior: 'smooth' }) },
-            { l: 'Enciclopedia', ico: <IcoLibro size={36} />, on: () => go('enciclo') },
+            { l: 'Resultados', ico: <IcoMarcador size={26} />, on: () => go('fixture') },
+            { l: 'Clasificación', ico: <IcoTabla size={26} />, on: () => go('tabla') },
+            { l: 'Calendario', ico: <IcoCalendario size={26} />, on: () => go('calendario') },
+            { l: 'Noticias', ico: <IcoDiario size={26} />, on: () => document.getElementById('noticias')?.scrollIntoView({ behavior: 'smooth' }) },
+            { l: 'Enciclopedia', ico: <IcoLibro size={26} />, on: () => go('enciclo') },
           ]}
         />
         <Block
@@ -363,12 +363,12 @@ export function HomeScreen() {
           title="Entrenador"
           info={`Entrenamiento individual · intensidad ${INTENSIDAD_LABEL[club.entrenamiento.intensidad].toLowerCase()}`}
           items={[
-            { l: 'Formación', ico: <IcoFormacion size={36} />, on: () => go('equipo') },
-            { l: 'Tácticas', ico: <IcoTactica size={36} />, on: () => go('equipo', 'tactica') },
-            { l: 'Entrenamiento', ico: <IcoPesas size={36} />, on: () => go('plantel', 'entreno') },
-            { l: 'Ver rival', ico: <IcoRival size={36} />, on: () => setRivalOpen(true), off: !rival },
-            { l: g.nacional?.paisId ? `Selección (${paisDe(g.nacional.paisId).nombre})` : 'Selección', ico: <IcoBandera size={36} />, on: () => go('seleccion') },
-            { l: 'Mi carrera', ico: <IcoCopa size={36} />, on: () => setCareerOpen(true) },
+            { l: 'Formación', ico: <IcoFormacion size={26} />, on: () => go('equipo') },
+            { l: 'Tácticas', ico: <IcoTactica size={26} />, on: () => go('equipo', 'tactica') },
+            { l: 'Entrenamiento', ico: <IcoPesas size={26} />, on: () => go('plantel', 'entreno') },
+            { l: 'Ver rival', ico: <IcoRival size={26} />, on: () => setRivalOpen(true), off: !rival },
+            { l: g.nacional?.paisId ? `Selección (${paisDe(g.nacional.paisId).nombre})` : 'Selección', ico: <IcoBandera size={26} />, on: () => go('seleccion') },
+            { l: 'Mi carrera', ico: <IcoCopa size={26} />, on: () => setCareerOpen(true) },
           ]}
         />
         <Block
@@ -376,10 +376,10 @@ export function HomeScreen() {
           title="Mercado"
           info={`${club.plantel.length} jugadores`}
           items={[
-            { l: 'Fichar', ico: <IcoContrato size={36} />, on: () => go('mercado', 'comprar') },
-            { l: 'Plantel', ico: <IcoCamisetas size={36} />, on: () => go('plantel') },
-            { l: 'Juveniles', ico: <IcoPelota size={36} />, on: () => go('club', 'juveniles') },
-            { l: 'Empleados', ico: <IcoSilbato size={36} />, on: () => go('club', 'empleados') },
+            { l: 'Fichar', ico: <IcoContrato size={26} />, on: () => go('mercado', 'comprar') },
+            { l: 'Plantel', ico: <IcoCamisetas size={26} />, on: () => go('plantel') },
+            { l: 'Juveniles', ico: <IcoJuveniles size={26} />, on: () => go('club', 'juveniles') },
+            { l: 'Empleados', ico: <IcoSilbato size={26} />, on: () => go('club', 'empleados') },
           ]}
         />
         <Block
@@ -387,11 +387,11 @@ export function HomeScreen() {
           title="Finanzas"
           info={`Caja: ${formatMoney(club.presupuesto)} · ${club.socios.toLocaleString('es-AR')} socios`}
           items={[
-            { l: 'Caja', ico: <IcoCaja size={36} />, on: () => go('club', 'caja') },
-            { l: 'Entradas', ico: <IcoEntrada size={36} />, on: () => go('club', 'entradas') },
-            { l: 'Ampliar club', ico: <IcoEstadio size={36} />, on: () => go('club', 'estadio') },
-            { l: 'Merchandising', ico: <IcoMerch size={36} />, on: () => go('club', 'merch') },
-            { l: 'Sponsors', ico: <IcoContrato size={36} />, on: () => go('club', 'sponsor') },
+            { l: 'Caja', ico: <IcoCaja size={26} />, on: () => go('club', 'caja') },
+            { l: 'Entradas', ico: <IcoEntrada size={26} />, on: () => go('club', 'entradas') },
+            { l: 'Ampliar club', ico: <IcoEstadio size={26} />, on: () => go('club', 'estadio') },
+            { l: 'Merchandising', ico: <IcoMerch size={26} />, on: () => go('club', 'merch') },
+            { l: 'Sponsors', ico: <IcoSponsor size={26} />, on: () => go('club', 'sponsor') },
           ]}
         />
       </div>
@@ -760,7 +760,7 @@ function OfferList({ onPick }: { onPick: (id: string) => void }) {
                 Ver jugadores
               </button>
             </div>
-            <button className="btn small" style={{ background: 'var(--turf)', color: 'var(--chalk)', borderColor: 'transparent' }} onClick={() => (car.despedido || seguro === c.id ? onPick(c.id) : setSeguro(c.id))}>
+            <button className="btn small primary" onClick={() => (car.despedido || seguro === c.id ? onPick(c.id) : setSeguro(c.id))}>
               {seguro === c.id ? '¿Seguro? Tocá de nuevo' : 'Aceptar'}
             </button>
           </div>

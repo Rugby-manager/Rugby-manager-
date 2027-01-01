@@ -68,8 +68,6 @@ function PlanSelect({ value, onChange, label }: { value: PlanEntreno; onChange: 
   );
 }
 
-/** Color de cada grupo de entrenamiento. */
-const GRUPO_COLOR: Record<FocoEntreno, string> = { auto: '#5d6a80', ataque: '#1f6fd0', defensa: '#c0392b', fijas: '#2e8b57', pateo: '#d07a10', fisico: '#7b3fb5' };
 const grupoDe = (plan: PlanEntreno): FocoEntreno =>
   plan in FOCO_LABEL ? (plan as FocoEntreno) : ((['ataque', 'defensa', 'fijas', 'pateo', 'fisico'] as FocoEntreno[]).find((f) => FOCO_ATTRS[f].includes(plan as AttrKey)) ?? 'auto');
 const GRUPO_ICON: Record<FocoEntreno, string> = { auto: '⚙', ataque: '⚡', defensa: '🛡', fijas: '⛓', pateo: '🎯', fisico: '💪' };
@@ -77,7 +75,7 @@ const GRUPO_ICON: Record<FocoEntreno, string> = { auto: '⚙', ataque: '⚡', de
 function PlanChip({ plan }: { plan: PlanEntreno }) {
   const gr = grupoDe(plan);
   return (
-    <span className="planchip" style={{ background: GRUPO_COLOR[gr] }}>
+    <span className="planchip">
       {GRUPO_ICON[gr]} {planLabel(plan)}
     </span>
   );
@@ -142,8 +140,8 @@ function PlanBoard({ club, onChange }: { club: Club; onChange: () => void }) {
           <div className="label">Un grupo de atributos</div>
           <div className="grupos">
             {FOCOS.map((f) => (
-              <button key={f} className="grupo" aria-pressed={actual === f} onClick={() => elegir(f)} style={{ borderColor: GRUPO_COLOR[f] }}>
-                <span className="gr-hd" style={{ background: GRUPO_COLOR[f] }}>{GRUPO_ICON[f]} {FOCO_LABEL[f]}</span>
+              <button key={f} className="grupo" aria-pressed={actual === f} onClick={() => elegir(f)}>
+                <span className="gr-hd"><span className="ico">{GRUPO_ICON[f]}</span> {FOCO_LABEL[f]}</span>
                 <span className="small">{FOCO_DESC[f]}</span>
               </button>
             ))}
@@ -157,7 +155,7 @@ function PlanBoard({ club, onChange }: { club: Club; onChange: () => void }) {
                   return (
                     <button key={k} className="ap" aria-pressed={actual === k} onClick={() => elegir(k)}>
                       <span className="ap-l" style={{ fontWeight: key ? 800 : 500 }}>{ATTR_LABEL[k]}</span>
-                      <span className="ap-bar"><i style={{ width: `${p.attrs[k]}%`, background: GRUPO_COLOR[grupoDe(k)] }} /></span>
+                      <span className="ap-bar"><i style={{ width: `${p.attrs[k]}%` }} /></span>
                       <span className="ap-v num">{p.attrs[k]}</span>
                     </button>
                   );
