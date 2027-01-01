@@ -98,7 +98,7 @@ describe('opciones por situación', () => {
     const g = createGame({ seed: 5, userClubIndex: 0, modo: 'libre' });
     const [home, away] = Object.values(g.clubs).filter((c) => c.division === 'P');
     const contar = (preguntar: Tactics['preguntar']) => {
-      home.tactica = { ...home.tactica, preguntar };
+      home.tactica = { ...home.tactica, lineJuego: 'maul', preguntar };
       const tipos = new Map<string, number>();
       for (let s = 1; s <= 40; s++) {
         const live = new LiveMatch({ home, away, homeXV: readyXV(home, g.players).xv, awayXV: readyXV(away, g.players).xv, players: g.players, interactive: 'A', usuario: away.id }, new Rng(s));
