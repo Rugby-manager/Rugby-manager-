@@ -211,7 +211,7 @@ function NewGame({ onCancel, onOpen }: { onCancel: () => void; onOpen: (g: GameS
         DIVS.map((d) => (
           <div className="card stack" key={d}>
             <h3>{DIV_NAME[d]}</h3>
-            <p className="small muted">{d === 'A' ? 'Los clubes y jugadores de la URBA. Su campeón juega la Final de Campeones contra el del Pampeano A.' : d === 'P' ? 'Los mejores de Mar del Plata, Tandil y Bahía Blanca. Primero un Clasificatorio, después el torneo con semis y final.' : 'La segunda categoría del Pampeano. Los dos primeros juegan la reubicación para subir al A.'} El número es el puntaje de su mejor XV. Tocá un club para ver sus jugadores.</p>
+            <p className="small muted">{d === 'A' ? 'Los clubes y jugadores de la URBA. Su campeón juega la Final de Campeones contra el del Pampeano A.' : d === 'P' ? 'Los mejores de Mar del Plata, Tandil y Bahía Blanca. Los cuatro primeros juegan semis y final, y los dos últimos bajan al B.' : 'La segunda categoría del Pampeano. Es otro campeonato: los dos primeros suben al A.'} El número es el puntaje de su mejor XV. Tocá un club para ver sus jugadores.</p>
             <div className="clubpick">
               {porMedia(CLUB_SEEDS.map((_, i) => i).filter((i) => CLUB_SEEDS[i].division === d)).map(boton)}
             </div>

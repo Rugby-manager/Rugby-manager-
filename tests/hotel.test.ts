@@ -65,7 +65,7 @@ describe('hotel 5 estrellas', () => {
   });
 
   it('aparece en una temporada de verdad', () => {
-    const g = nueva(11);
+    const g = nueva(12);
     g.userClubId = Object.values(g.clubs).filter((c) => c.division === 'A').sort((a, b) => b.reputacion - a.reputacion)[0].id;
     let veces = 0;
     while (g.phase !== 'fin') {

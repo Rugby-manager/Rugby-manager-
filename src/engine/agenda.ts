@@ -80,7 +80,7 @@ export function agenda(g: GameState): Evento[] {
     if (mia) {
       const rival = mia.home === u ? mia.away : mia.home;
       const tipo: TipoEv = isLeague(mia.comp) ? 'liga' : mia.comp === 'COPA' ? 'copa' : mia.comp === 'INTL' ? 'intl' : 'playoff';
-      const fase = mia.comp === 'COPA' ? `${COMP_NAME.COPA} · ${CUP_ETAPA[mia.etapa ?? 0]}` : mia.comp === 'INTL' ? `${INTL_NOMBRE} · ${INTL_ETAPA[mia.etapa ?? 0]}` : isLeague(mia.comp) ? `${COMP_NAME[mia.comp]} · fecha ${fechaTorneo(mia)}` : COMP_NAME[mia.comp];
+      const fase = mia.comp === 'COPA' ? `${COMP_NAME.COPA} · ${CUP_ETAPA[mia.etapa ?? 0]}` : mia.comp === 'INTL' ? `${INTL_NOMBRE} · ${INTL_ETAPA[mia.etapa ?? 0]}` : isLeague(mia.comp) ? `${COMP_NAME[mia.comp]} · fecha ${fechaTorneo(g, mia)}` : COMP_NAME[mia.comp];
       ev.push({ fecha, tipo, titulo: `${mia.home === u || mia.comp === 'SUPER' ? 'vs' : 'en cancha de'} ${nombre(rival)}`, detalle: fase, res: resClub(g, mia), mio: true, grande: mia.comp === 'FINAL' || mia.comp === 'PFINAL' || mia.comp === 'SUPER' || (mia.comp === 'COPA' && mia.etapa === 3) });
       continue;
     }

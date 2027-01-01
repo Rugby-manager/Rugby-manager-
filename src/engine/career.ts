@@ -101,16 +101,16 @@ export function makeObjective(g: GameState, club: Club): Objetivo {
   return { tipo: 'mitad', puesto: mitad, texto: `Terminar en la mitad de arriba (${mitad}.º o mejor)` };
 }
 
-/** Regional Pampeano: los 4 primeros del A van a semis y los 2 últimos juegan la reubicación con los 2 primeros del B. */
+/** Regional Pampeano: los 4 primeros del A van a semis y los 2 últimos bajan; del B suben los 2 primeros. */
 function objetivoRegional(g: GameState, club: Club): Objetivo {
   const n = divisionClubs(g, club.division).length;
   const r = clamp(repRank(g, club) + ajusteObjetivo(g, club.id), 1, n);
   if (club.division === 'P') {
     if (r <= 2) return { tipo: 'campeon', puesto: 1, texto: 'Salir campeón del Regional Pampeano' };
     if (r <= 5) return { tipo: 'playoffs', puesto: 4, texto: 'Meterse en las semifinales (los 4 primeros)' };
-    return { tipo: 'salvarse', puesto: n - 2, texto: `Salvarse: evitar la reubicación (${n - 2}.º o mejor)` };
+    return { tipo: 'salvarse', puesto: n - 2, texto: `Salvarse: no bajar al Pampeano B (${n - 2}.º o mejor)` };
   }
-  if (r <= 3) return { tipo: 'promocion', puesto: 2, texto: 'Pelear el ascenso: terminar 1.º o 2.º y jugar la reubicación' };
+  if (r <= 3) return { tipo: 'promocion', puesto: 2, texto: 'Pelear el ascenso: terminar 1.º o 2.º y subir al Pampeano A' };
   if (r <= 5) return { tipo: 'mitad', puesto: 4, texto: 'Terminar en la mitad de arriba (4.º o mejor)' };
   return { tipo: 'tranquila', puesto: n - 2, texto: `Una temporada tranquila (${n - 2}.º o mejor)` };
 }
@@ -155,7 +155,7 @@ export function afterUserMatch(g: GameState, f: Fixture, rng: Rng) {
   if (isLeague(f.comp) && f.comp !== 'CLA') {
     const t = tablaDe(g, g.clubs[me]);
     const pos = t.findIndex((r) => r.clubId === me) + 1;
-    if (fechaTorneo(f) >= (esRegional(f.comp) ? 4 : 6)) {
+    if (fechaTorneo(g, f) >= (esRegional(f.comp) ? 4 : 6)) {
       if (pos > c.objetivo.puesto + 2) c.confianza -= 2;
       else if (pos <= c.objetivo.puesto) c.confianza += 1;
     }
