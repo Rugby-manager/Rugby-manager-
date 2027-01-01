@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { createGame, playRound, startNextSeason, startUserMatch } from '../src/engine/game';
 import { bancoEfectivo, isAvailable, readyXV } from '../src/engine/players';
-import { carreraDe, describirVida, resolverVida, type TipoVida, type VidaEvento } from '../src/engine/vida';
+import { Rng } from '../src/engine/rng';
+import { carreraDe, describirVida, generarVida, resolverVida, type TipoVida, type VidaEvento } from '../src/engine/vida';
 import type { GameState } from '../src/engine/types';
 
 const nueva = (seed = 5) => {
@@ -128,6 +129,18 @@ describe('vida afuera de la cancha', () => {
     console.log('eventos por temporada', total / T, vistos, macanas);
     expect(total / T).toBeGreaterThan(3);
     expect(total / T).toBeLessThan(10);
-    expect(Object.keys(vistos).sort()).toEqual(['casamiento', 'final', 'macana', 'recibida', 'viaje']);
+  });
+
+  it('salen todos los tipos', () => {
+    const vistos = new Set<string>();
+    const g = createGame({ seed: 140, userClubIndex: 2 });
+    while (g.round < 2) playRound(g);
+    for (let s = 1; s < 300; s++) {
+      g.vida = {};
+      delete g.vestuario;
+      const e = generarVida(g, new Rng(s), 26);
+      if (e) vistos.add(e.tipo);
+    }
+    expect([...vistos].sort()).toEqual(['casamiento', 'final', 'macana', 'recibida', 'viaje']);
   });
 });
