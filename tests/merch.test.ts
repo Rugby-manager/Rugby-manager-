@@ -81,7 +81,7 @@ describe('merchandising', () => {
   });
 
   it('la marca depende del prestigio, dura toda la temporada y una mejor vende más', () => {
-    expect([0, 34, 35, 50, 60, 90].map((p) => marcaPorPrestigio(p).nombre)).toEqual(['Revoked', 'Revoked', 'San Martin', 'Los Pajaritos', 'Las Tres Tiras', 'El Rayo']);
+    expect([0, 34, 35, 50, 60, 90].map((p) => marcaPorPrestigio(p).nombre)).toEqual(['El Rayo', 'El Rayo', 'Las Tres Tiras', 'Los Pajaritos', 'San Martin', 'Revoked']);
     for (let i = 1; i < MARCAS.length; i++) expect(MARCAS[i].ventas).toBeGreaterThan(MARCAS[i - 1].ventas);
     const g = nueva();
     const c = user(g);
@@ -90,11 +90,11 @@ describe('merchandising', () => {
     c.prestigio = 85;
     expect(marcaDe(g, c).id).toBe('pajaritos');
     g.temporada++;
-    expect(renovarMarca(g)).toContain('El Rayo reemplaza a Los Pajaritos');
+    expect(renovarMarca(g)).toContain('Revoked reemplaza a Los Pajaritos');
     expect(renovarMarca(g)).toBeNull();
     c.prestigio = 10;
     g.temporada++;
-    expect(renovarMarca(g)).toContain('Revoked');
+    expect(renovarMarca(g)).toContain('El Rayo');
   });
 
   it('deja una ganancia razonable, más cuanto mejor te va', () => {

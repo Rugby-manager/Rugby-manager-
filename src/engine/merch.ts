@@ -51,31 +51,31 @@ export const PRECIOS: Record<MerchPrecio, { nombre: string; factor: number }> = 
   caro: { nombre: 'Caro', factor: 1.25 },
 };
 
-/** Las marcas (nombres de Luca), de menos a más prestigio. `desde` es el prestigio del club que piden. */
+/** Las marcas (nombres y orden de Luca: Revoked es la mejor), de menos a más prestigio. `desde` es el prestigio del club que piden. */
 export const MARCAS: { id: MarcaRopa; nombre: string; desde: number; ventas: number }[] = [
-  { id: 'revoked', nombre: 'Revoked', desde: 0, ventas: 0.88 },
-  { id: 'sanmartin', nombre: 'San Martin', desde: 35, ventas: 0.94 },
+  { id: 'rayo', nombre: 'El Rayo', desde: 0, ventas: 0.88 },
+  { id: 'tiras', nombre: 'Las Tres Tiras', desde: 35, ventas: 0.94 },
   { id: 'pajaritos', nombre: 'Los Pajaritos', desde: 45, ventas: 1 },
-  { id: 'tiras', nombre: 'Las Tres Tiras', desde: 58, ventas: 1.08 },
-  { id: 'rayo', nombre: 'El Rayo', desde: 72, ventas: 1.16 },
+  { id: 'sanmartin', nombre: 'San Martin', desde: 58, ventas: 1.08 },
+  { id: 'revoked', nombre: 'Revoked', desde: 72, ventas: 1.16 },
 ];
 /** La marca que le toca a un club con ese prestigio (se compara redondeado, como se ve en pantalla). */
 export const marcaPorPrestigio = (p: number) => [...MARCAS].reverse().find((m) => Math.round(p) >= m.desde) ?? MARCAS[0];
 /** La marca de esta temporada. Si todavía no se firmó, la que toca hoy. */
 export function marcaDe(g: GameState, c: Club) {
-  const m = c.marcaRopa;
+  const m = c.marcaClub;
   return (m?.temporada === g.temporada && MARCAS.find((x) => x.id === m.id)) || marcaPorPrestigio(prestigioClub(c));
 }
 /** La marca firma por toda la temporada. */
 function firmarMarca(g: GameState, c: Club) {
   const marca = marcaDe(g, c);
-  c.marcaRopa = { temporada: g.temporada, id: marca.id };
+  c.marcaClub = { temporada: g.temporada, id: marca.id };
   return marca;
 }
 /** Arranca otra temporada: según el prestigio, sigue la misma marca o viene otra. Devuelve la noticia si cambió. */
 export function renovarMarca(g: GameState): string | null {
   const c = g.clubs[g.userClubId];
-  const antes = MARCAS.find((x) => x.id === c.marcaRopa?.id);
+  const antes = MARCAS.find((x) => x.id === c.marcaClub?.id);
   const ahora = firmarMarca(g, c);
   if (!antes || antes === ahora) return null;
   return ahora.desde > antes.desde
