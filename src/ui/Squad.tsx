@@ -9,6 +9,9 @@ import { PropuestaBox } from './Propuesta';
 import { useGame } from './App';
 import { fechasSin7, vuelta } from '../engine/circuito7';
 import { GestionBox } from './Gestion';
+import { PateadoresBox } from './Pateadores';
+import { pateadores } from '../engine/pateo';
+import { staffEstrellas } from '../engine/club';
 import { ENERGIA_FRESCO, ATTR_DESC, ATTR_GROUPS, ATTR_KEYS, ATTR_LABEL, POS_ORDER, W, camisetaDe, ladoCorto, ladoDe, marketValue, puestoDe, bancoEfectivo, desglose, motivosTexto, overall, posText } from '../engine/players';
 import { Ovr, Seg, Sheet, Stars, formatMoney, ovrColor, porAnio, toStars } from './common';
 import { carreraDe, iconoVida, textoVida } from '../engine/vida';
@@ -87,6 +90,7 @@ function PlanBoard({ club, onChange }: { club: Club; onChange: () => void }) {
   const t = club.entrenamiento;
   const subas = new Map<string, number>();
   for (const m of g.ultimasMejoras ?? []) subas.set(m.playerId, (subas.get(m.playerId) ?? 0) + 1);
+  const conPateo = new Set(staffEstrellas(club, 'pateo') ? pateadores(club) : []);
   const ps = club.plantel
     .map((id) => g.players[id])
     .filter(Boolean)
@@ -125,6 +129,7 @@ function PlanBoard({ club, onChange }: { club: Club; onChange: () => void }) {
               </span>
               <span className="pc-side">
                 <PlanChip plan={plan} />
+                {conPateo.has(x.id) && <span className="pc-up" style={{ color: '#8a4b00' }}>🎯 + patadas</span>}
                 {up > 0 && <span className="pc-up">▲ {up} esta semana</span>}
               </span>
             </button>
@@ -304,6 +309,8 @@ function TrainingCard({ onChange }: { onChange: () => void }) {
       </div>
       <div className="label">Qué entrena cada uno</div>
       <PlanBoard club={club} onChange={onChange} />
+      <div className="label">Entrenador de patadas</div>
+      <PateadoresBox onChange={onChange} />
       <div className="label">Intensidad</div>
       <Seg<Intensidad>
         label="Intensidad"
@@ -316,7 +323,7 @@ function TrainingCard({ onChange }: { onChange: () => void }) {
         <div><span className="label">Energía</span><b>{ef.energia}</b></div>
         <div><span className="label">Riesgo de lesión</span><b>{ef.lesion}</b></div>
       </div>
-      <p className="small muted">{INTENSIDAD_DESC[t.intensidad]} Los jóvenes mejoran más rápido, los que tienen mucha actitud también, y nadie pasa de su potencial.</p>
+      <p className="small muted">{INTENSIDAD_DESC[t.intensidad]} Los jóvenes mejoran más rápido, los que tienen mucha actitud también, y con esto nadie pasa de su potencial.</p>
       {byPlayer.size > 0 && (
         <div className="small">
           <b>La última semana subió:</b> {[...porAttr.entries()].sort((a, b) => b[1] - a[1]).map(([a, n]) => `${a} +${n}`).join(' · ')}
