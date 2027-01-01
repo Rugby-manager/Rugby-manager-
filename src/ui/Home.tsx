@@ -34,7 +34,7 @@ import type { Club, Fixture, GameState, Player } from '../engine/types';
 import { estadoHinchada, humor, precioCaro } from '../engine/hinchada';
 import { estadoPrestigio, prestigioClub } from '../engine/prestigio';
 import { alientoPendiente } from '../engine/aliento';
-import { hotelPendiente } from '../engine/hotel';
+import { HOTEL_NOMBRE, hotelPendiente } from '../engine/hotel';
 import { nombrePais, paisDe, proximoSel, ventanaActual, ventanaPendiente } from '../engine/seleccion';
 import { hoy } from '../engine/agenda';
 import { fechaLarga, fechaRonda } from '../engine/calendario';
@@ -294,7 +294,7 @@ export function HomeScreen() {
       )}
       {hotelPendiente(g) && (
         <button className="notice block-notice" onClick={() => setPopN(popN + 1)}>
-          🏨 Se viene un partido importante: podés llevar al plantel a un hotel 5 estrellas. Tocá acá para decidir.
+          🏨 Se viene un partido importante: podés llevar al plantel al hotel {HOTEL_NOMBRE}, de 5 estrellas. Tocá acá para decidir.
         </button>
       )}
       {alientoPendiente(g) && (
