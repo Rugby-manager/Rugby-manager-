@@ -353,7 +353,7 @@ export interface Movimiento {
 }
 
 export type Comp = 'AMISTOSO' | 'A' | 'B' | 'C' | 'SEMI' | 'FINAL' | 'COPA' | 'INTL'
-  // Regional Pampeano: clasificatorio por zonas, A, B, semis, final y reubicación.
+  // Regional Pampeano: A, B, semis y final. El clasificatorio (CLA) y la reubicación (PROMOP) quedan para partidas viejas.
   | 'CLA' | 'P' | 'Q' | 'PSEMI' | 'PFINAL' | 'PROMOP1' | 'PROMOP2'
   /** Final de Campeones, en cancha neutral. */
   | 'SUPER';
