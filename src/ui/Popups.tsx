@@ -24,7 +24,7 @@ import { artDiv } from '../engine/regional';
 import { COMP_NAME, tablaDe, torneoDe } from '../engine/game';
 import { isDerby } from '../engine/extras';
 import { overall, posText, teamAverage } from '../engine/players';
-import { cambiarSponsor, pierdeSponsor, contratosPorVencer, dejarIr, propuestaRenovar, puedeRenovar, renew, STAFF } from '../engine/club';
+import { cambiarSponsor, pierdeSponsor, plataCambio, signSponsor, contratosPorVencer, dejarIr, propuestaRenovar, puedeRenovar, renew, STAFF } from '../engine/club';
 import { ESTILO_DIR, apoyar, directivaDe, hayCampana } from '../engine/elecciones';
 import { PUESTOS_IDOLO, contratarIdolo, homenajeIdolo, idolosPendientes, sueldoIdolo } from '../engine/idolos';
 
@@ -416,6 +416,27 @@ function eventos(g: GameState): Evento[] {
       ],
     });
   }
+  const grandes = g.sponsorOfertas.filter((o) => o.grande);
+  if (grandes.length && !g.grandesVistas) {
+    out.push({
+      key: `grandes-${g.temporada}`,
+      banda: 'Campeón del Top 14',
+      color: '#b8860b',
+      icono: '🏆',
+      titulo: 'Las empresas más grandes quieren tu camiseta',
+      club: yo,
+      texto: 'Saliste campeón y todos quieren estar con vos. Elegí uno para esta temporada, o mirá también las ofertas de siempre.',
+      opciones: [
+        ...grandes.map((o) => ({
+          texto: `${o.nombre}: ${formatMoney(o.fijo)}`,
+          sub: [o.porVictoria ? `${formatMoney(o.porVictoria)} más por cada partido ganado.` : '', o.extra ? `🎁 ${o.extra.texto}` : ''].filter(Boolean).join(' ') || 'Todo en plata, al firmar',
+          tono: 'si' as const,
+          hacer: () => signSponsor(g, g.sponsorOfertas.indexOf(o)),
+        })),
+        { texto: 'Ver todas (Club > Sponsors)', tono: 'neutro', hacer: () => ((g.grandesVistas = true), '') },
+      ],
+    });
+  }
   const cs = g.cambioSponsor;
   if (cs && !cs.vista && yo.sponsor) {
     const pierde = pierdeSponsor(yo);
@@ -423,13 +444,13 @@ function eventos(g: GameState): Evento[] {
       key: 'cambio-sponsor',
       banda: 'Sponsor de la camiseta',
       color: '#1d8f3d',
-      icono: '🍔',
+      icono: cs.oferta.grande ? '🏆' : '🍔',
       titulo: `${cs.oferta.nombre} quiere tu camiseta`,
       club: yo,
-      texto: `${cs.oferta.extra!.texto} Ocupan el lugar de ${yo.sponsor.nombre} hasta el final de la temporada. Lo que ya cobraste queda, pero ellos no ponen plata este año${pierde ? `, y perdés ${pierde}` : ''}.`,
+      texto: `${cs.oferta.grande ? 'Es una de las empresas más grandes del país y quiere al campeón del Top 14.' : cs.oferta.extra!.texto} Ocupan el lugar de ${yo.sponsor.nombre} hasta el final de la temporada. Lo que ya cobraste queda, ${cs.oferta.grande ? `y ellos ponen ${formatMoney(plataCambio(yo, cs.oferta))} más` : 'pero ellos no ponen plata este año'}${pierde ? `, y perdés ${pierde}` : ''}.`,
       opciones: [
-        { texto: `Firmar con ${cs.oferta.nombre}`, sub: 'Terceros tiempos y comidas gratis', tono: 'si', hacer: () => cambiarSponsor(g) },
-        { texto: `Seguir con ${yo.sponsor.nombre}`, sub: `El año que viene ${cs.oferta.nombre} se ofrece de nuevo`, tono: 'no', hacer: () => (delete g.cambioSponsor, '') },
+        { texto: `Firmar con ${cs.oferta.nombre}`, sub: cs.oferta.grande ? `${formatMoney(plataCambio(yo, cs.oferta))} al firmar` : 'Terceros tiempos y comidas gratis', tono: 'si', hacer: () => cambiarSponsor(g) },
+        { texto: `Seguir con ${yo.sponsor.nombre}`, sub: cs.oferta.grande ? 'Si volvés a salir campeón, vuelven a llamar' : `El año que viene ${cs.oferta.nombre} se ofrece de nuevo`, tono: 'no', hacer: () => (delete g.cambioSponsor, '') },
         { texto: 'Pensarlo (Club > Sponsors)', tono: 'neutro', hacer: () => ((cs.vista = true), '') },
       ],
     });

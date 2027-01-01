@@ -245,7 +245,7 @@ export function HomeScreen() {
       <TercerTiempo />
       {g.sponsorOfertas.length > 0 && (
         <button className="notice block-notice" onClick={() => go('club', 'sponsor')}>
-          📝 Tenés {g.sponsorOfertas.length} ofertas de sponsors para esta temporada. Tocá acá para elegir una.
+          {g.sponsorOfertas.some((o) => o.grande) ? '🏆 Las empresas más grandes quieren al campeón: tenés' : '📝 Tenés'} {g.sponsorOfertas.length} ofertas de sponsors para esta temporada. Tocá acá para elegir una.
         </button>
       )}
       {!!g.acuerdos?.ofertas.length && (
