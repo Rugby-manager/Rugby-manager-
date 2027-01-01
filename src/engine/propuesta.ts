@@ -3,7 +3,7 @@
 import { atractivoClub } from './prestigio';
 import { categoria } from './regional';
 import { fechasRestantes, costoDiv, nivelInst } from './club';
-import { EFECTO, nivelConvenio, saludGratis } from './convenios';
+import { EFECTO, LAS_INMOBILIARIAS, INMOBILIARIAS, convenceDepto, descuentoDeptos, estrellasDeptos, nivelConvenio, nivelInmobiliaria, saludGratis } from './convenios';
 import { clamp } from './rng';
 import { overall, wageFor } from './players';
 import type { Beneficios, BenKey, Club, GameState, InstContacto, Player } from './types';
@@ -73,7 +73,7 @@ function contactosBase(c: Club, k: BenKey): number {
 /** De 1 a 5 estrellas: cuanto más grande el club y más ampliado, mejores contactos. */
 export const contactos = (c: Club, k: BenKey) => {
   const a = AMPLIA[k];
-  const uni = k === 'facultad' ? [0, 1, 1, 2][nivelConvenio(c, 'universidad')] : 0;
+  const uni = k === 'facultad' ? [0, 1, 1, 2][nivelConvenio(c, 'universidad')] : k === 'depto' ? estrellasDeptos(c) : 0;
   // Con una obra social de sponsor llegás a la mejor.
   if (k === 'salud' && saludGratis(c)) return 5;
   return Math.min(5, contactosBase(c, k) + (a ? nivelInst(c, a) : 0) + uni);
@@ -92,7 +92,7 @@ export const usados = (g: GameState, c: Club, k: BenKey, menos?: string) => c.pl
 export function costoBen(c: Club, k: BenKey, n: number): number {
   if (!n || (k === 'salud' && saludGratis(c))) return 0;
   const a = AMPLIA[k];
-  const beca = k === 'facultad' ? 1 - EFECTO.beca[nivelConvenio(c, 'universidad')] : 1;
+  const beca = k === 'facultad' ? 1 - EFECTO.beca[nivelConvenio(c, 'universidad')] : k === 'depto' ? 1 - descuentoDeptos(c) : 1;
   return Math.round((BEN[k].costo[n - 1] * costoDiv(c) * (1 - 0.2 * (a ? nivelInst(c, a) : 0)) * beca) / 100_000) * 100_000;
 }
 /** Lo que cuestan por fecha todos los beneficios de un jugador (el año se reparte en 18 cuotas). */
@@ -106,7 +106,10 @@ export function detalle(c: Club, p: Player, k: BenKey, n: number): string {
     const m = MARCAS[h % MARCAS.length];
     return [`Ropa y botines de ${m}`, `Contrato de un año con ${m}`, `Cara de la campaña de ${m}`][n - 1];
   }
-  if (k === 'depto') return ['Depto compartido con otros del plantel', 'Monoambiente gratis', 'Depto de dos ambientes gratis'][n - 1];
+  if (k === 'depto') {
+    const i = LAS_INMOBILIARIAS.find((x) => nivelInmobiliaria(c, x));
+    return ['Depto compartido con otros del plantel', 'Monoambiente gratis', 'Depto de dos ambientes gratis'][n - 1] + (i ? ` (de ${INMOBILIARIAS[i].nombre})` : '');
+  }
   if (k === 'salud') return ['Obra social básica', 'Obra social completa', 'Obra social completa para la familia'][n - 1];
   const uni = c.convenios?.find((x) => x.tipo === 'universidad')?.nombre;
   const donde = uni ? `en la ${uni}` : 'en la facultad';
@@ -165,7 +168,9 @@ export function interesBase(g: GameState, p: Player): number {
 }
 /** Con un convenio, la facultad que ofrecés es mejor y convence más. */
 const mejorFacultad = (g: GameState, p: Player, b?: Beneficios) => (b?.facultad ? gustos(p).facultad * nivelConvenio(g.clubs[g.userClubId], 'universidad') * 2 : 0);
-export const interes = (g: GameState, p: Player, x: Propuesta) => Math.round(interesBase(g, p) + valorPropuesta(p, x) + mejorFacultad(g, p, x.ben));
+/** Con una inmobiliaria que consigue deptos mejores, el depto convence más. */
+const mejorDepto = (g: GameState, p: Player, b?: Beneficios) => (b?.depto ? gustos(p).depto * b.depto * convenceDepto(g.clubs[g.userClubId]) : 0);
+export const interes = (g: GameState, p: Player, x: Propuesta) => Math.round(interesBase(g, p) + valorPropuesta(p, x) + mejorFacultad(g, p, x.ben) + mejorDepto(g, p, x.ben));
 
 /** ¿Se lo podés ofrecer? Devuelve por qué no. */
 export function trabaBen(g: GameState, p: Player, k: BenKey, n: number): string | null {
@@ -206,12 +211,13 @@ export function sugerir(g: GameState, p: Player, tope = Infinity): Propuesta {
   const base = interesBase(g, p);
   // A los tuyos no se les saca lo que ya tienen.
   const facultad = mejorFacultad(g, p, { facultad: 1 });
+  const depto = mejorDepto(g, p, { depto: 1 });
   const o = BEN_KEYS.map((k) => opciones(g, p, k, mio ? p.beneficios?.[k] ?? 0 : 0));
   let mejor: { x: Propuesta; ok: boolean; nota: number } | null = null;
   for (const t of o[0]) for (const d of o[1]) for (const f of o[2]) for (const m of o[3]) for (const s of o[4])
     for (let viatico = 0; viatico < 4; viatico++) {
       const x: Propuesta = { ben: { trabajo: t, depto: d, facultad: f, marca: m, salud: s }, viatico };
-      const v = Math.round(base + valorPropuesta(p, x) + (f ? facultad : 0));
+      const v = Math.round(base + valorPropuesta(p, x) + (f ? facultad : 0) + d * depto);
       const costo = costoPropuesta(g, p, x);
       const ok = v >= CONVENCIDO && costo <= tope;
       // Los contactos también valen: no se gasta un puesto top si alcanza con menos.
