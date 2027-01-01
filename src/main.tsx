@@ -22,6 +22,10 @@ if ('serviceWorker' in navigator && location.hostname.endsWith('github.io')) {
   void navigator.storage?.persist?.().catch(() => undefined);
 }
 
+// El recuadro de foco de los botones es para quien navega con el teclado, no para el que usa el mouse.
+window.addEventListener('keydown', (e) => e.key === 'Tab' && document.documentElement.setAttribute('data-teclado', ''));
+window.addEventListener('pointerdown', () => document.documentElement.removeAttribute('data-teclado'));
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />
