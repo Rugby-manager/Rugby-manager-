@@ -2,6 +2,7 @@
 import { useState, type ReactNode } from 'react';
 import type { Club, GameState } from '../engine/types';
 import { ELIGE_FIGURA } from '../engine/names';
+import { VerPlantel } from './VerPlantel';
 import { useGame } from './App';
 import { formatMoney, porAnio } from './common';
 import { describirVida, resolverVida } from '../engine/vida';
@@ -150,6 +151,8 @@ interface Evento {
   club?: Club;
   texto: ReactNode;
   opciones: Opcion[];
+  /** Te quieren como entrenador: se puede mirar el plantel de ese club antes de contestar. */
+  plantelDe?: string;
 }
 
 function eventos(g: GameState): Evento[] {
@@ -177,6 +180,7 @@ function eventos(g: GameState): Evento[] {
     if (o.confirmar) {
       out.push({
         key: `dt-${o.clubId}-${o.fecha}-si`,
+        plantelDe: o.clubId,
         banda: 'Te vas a otro club',
         color: '#1d8f3d',
         icono: '🤝',
@@ -198,6 +202,7 @@ function eventos(g: GameState): Evento[] {
     const puesto = tablaDe(g, club).findIndex((r) => r.clubId === club.id) + 1;
     out.push({
       key: `dt-${o.clubId}-${o.fecha}`,
+      plantelDe: o.clubId,
       banda: 'Oferta para vos',
       color: '#1d8f3d',
       icono: '🤝',
@@ -496,9 +501,11 @@ export function PopupEventos() {
   const { g, refresh, saveNow } = useGame();
   const [luego, setLuego] = useState<Set<string>>(new Set());
   const [resultado, setResultado] = useState<{ ev: Evento; texto: string } | null>(null);
+  const [viendo, setViendo] = useState<string | null>(null);
   const ev = eventos(g).find((e) => !luego.has(e.key));
   const actual = resultado?.ev ?? ev;
   if (!actual) return null;
+  if (viendo) return <VerPlantel g={g} clubId={viendo} onClose={() => setViendo(null)} />;
   return (
     <div className="pop-bg">
       <div className="pop" role="dialog" aria-modal="true" style={{ borderColor: actual.color }}>
@@ -531,6 +538,11 @@ export function PopupEventos() {
           <>
             <p className="pop-txt">{actual.texto}</p>
             <div className="pop-ops">
+              {actual.plantelDe && (
+                <button className="pop-btn" onClick={() => setViendo(actual.plantelDe!)}>
+                  Ver sus jugadores
+                </button>
+              )}
               {actual.opciones.map((o) => (
                 <button
                   key={o.texto}

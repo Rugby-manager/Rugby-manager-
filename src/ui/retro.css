@@ -787,3 +787,4 @@ table.std.noche .badge { min-width: 1.55em; font-size: 0.98rem; }
 .verplantel-hd { color: var(--on-bg); }
 .verplantel-pie { position: sticky; bottom: calc(-20px - env(safe-area-inset-bottom, 0px)); z-index: 2; display: grid; grid-template-columns: 1fr 1.6fr; gap: 8px; margin: 0 -16px calc(-20px - env(safe-area-inset-bottom, 0px)); padding: 10px 16px calc(12px + env(safe-area-inset-bottom, 0px)); background: var(--bg); border-top: 2px solid var(--accent); }
 .verplantel-hd .grow { flex: 1; }
+.clubpick .verjug { margin-top: auto; padding-top: 4px; color: #1d53c0; font-weight: 700; font-size: 0.85rem; text-decoration: underline; }

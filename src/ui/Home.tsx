@@ -20,6 +20,7 @@ import { roundName } from '../engine/cup';
 import { artDiv, bajo, esRegional, subio } from '../engine/regional';
 import { IcoLibro, IcoPelota, IcoPesas, IcoCaja, IcoCamisetas, IcoContrato, IcoCopa, IcoDiario, IcoEntrada, IcoEstadio, IcoFormacion, IcoMarcador, IcoRival, IcoSilbato, IcoTabla, IcoTactica, IcoCalendario, IcoBandera } from './icons';
 import { useGame } from './App';
+import { VerPlantel } from './VerPlantel';
 import { FichaDT, PopupEventos } from './Popups';
 import { avisarCircuito7, choosePreseason, COMP_NAME, DIV_NAME, matchWinner, playRound, promoSeries, tablaDe, torneoDe, startNextSeason, startUserMatch, userFixture, type RoundReport } from '../engine/game';
 import { bestXV, overall, posText, readyXV, slotRating } from '../engine/players';
@@ -705,6 +706,7 @@ function OfferList({ onPick }: { onPick: (id: string) => void }) {
   const car = g.career;
   // Si no te echaron, irte se confirma con un segundo toque.
   const [seguro, setSeguro] = useState('');
+  const [viendo, setViendo] = useState<string | null>(null);
   if (!car.ofertas.length) return <p className="small muted">No te llegó ninguna oferta.</p>;
   return (
     <div>
@@ -719,6 +721,9 @@ function OfferList({ onPick }: { onPick: (id: string) => void }) {
               <div className="small muted">
                 {DIV_NAME[c.division]} · Objetivo: {obj.texto.toLowerCase()}
               </div>
+              <button className="btn small" style={{ marginTop: 6 }} onClick={() => setViendo(c.id)}>
+                Ver jugadores
+              </button>
             </div>
             <button className="btn small" style={{ background: 'var(--turf)', color: 'var(--chalk)', borderColor: 'transparent' }} onClick={() => (car.despedido || seguro === c.id ? onPick(c.id) : setSeguro(c.id))}>
               {seguro === c.id ? '¿Seguro? Tocá de nuevo' : 'Aceptar'}
@@ -726,6 +731,7 @@ function OfferList({ onPick }: { onPick: (id: string) => void }) {
           </div>
         );
       })}
+      {viendo && <VerPlantel g={g} clubId={viendo} onClose={() => setViendo(null)} />}
     </div>
   );
 }
