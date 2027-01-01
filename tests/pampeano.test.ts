@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createGame, divisionClubs, migrate, playRound, standings, startNextSeason, tablaDe, torneoDe } from '../src/engine/game';
-import { PLANTELES_PAMPEANO } from '../src/engine/pampeano';
+import { PLANTELES_PAMPEANO, SUMADOS_V89 } from '../src/engine/pampeano';
 import { clubesZona, FECHAS_CLASIF, hayRegional } from '../src/engine/regional';
 import { makeObjective } from '../src/engine/career';
 import { POS_ORDER, MIN_BY_POS, teamAverage } from '../src/engine/players';
@@ -99,5 +99,22 @@ describe('Regional Pampeano', () => {
     const m = migrate(v);
     const ropa = (x: GameState) => Object.values(x.clubs).map((c) => [c.nombre, c.colores, c.color3, c.patron]);
     expect(ropa(m)).toEqual(ropa(g));
+  });
+
+  it('las partidas de la versión 38 reciben los jugadores reales en el lugar de los inventados', () => {
+    const g = createGame({ seed: 4, userClubIndex: 10 });
+    const v = copia(g);
+    // Como en la 88: los sumados todavía eran inventados.
+    const nombre = (p: { nombre: string; apellido: string }) => `${p.nombre} ${p.apellido}`;
+    let n = 0;
+    for (const [k, l] of Object.entries(SUMADOS_V89)) for (const id of v.clubs[idDe(v, `P-${k}`)].plantel) if (l.includes(nombre(v.players[id]))) Object.assign(v.players[id], { nombre: 'Inventado', apellido: `${++n}` });
+    v.version = 38;
+    const m = migrate(v);
+    for (const k of Object.keys(SUMADOS_V89)) {
+      const c = m.clubs[idDe(m, `P-${k}`)];
+      expect(c.plantel.length).toBe(g.clubs[c.id].plantel.length);
+      const nombres = c.plantel.map((id) => nombre(m.players[id]));
+      for (const [a, b] of PLANTELES_PAMPEANO[k]) expect(nombres.filter((x) => x === `${a} ${b}`)).toHaveLength(1);
+    }
   });
 });
