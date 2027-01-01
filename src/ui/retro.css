@@ -1083,6 +1083,11 @@ button.btn.block.rapido:disabled { background: var(--surface-2); color: var(--mu
 .rapido-txt { position: relative; font-size: 1.35rem; }
 @keyframes rapido { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 
+/* Leyendas para la ayuda inicial */
+.leyendas { display: grid; gap: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
+.leyendas h3, .leyendas p { margin: 0; }
+.ley-pos { display: flex; flex-wrap: wrap; gap: 6px; }
+.ley-pos .chip { min-height: 40px; }
 /* ---------- Mismo estilo en todo el juego (v135) ---------- */
 /* Íconos: una sola letra para todos (ui/iconos). Toman el color del texto. */
 .ico { display: inline-grid; place-items: center; line-height: 1; flex: none; font-family: 'RM Iconos', sans-serif; font-style: normal; font-weight: 400; }

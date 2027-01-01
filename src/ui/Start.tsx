@@ -5,6 +5,7 @@ import { createGame, DIV_NAME, DIVS, TODOS_LOS_CLUBES as CLUB_SEEDS } from '../e
 import { firstOffers } from '../engine/career';
 import type { DivId, GameState } from '../engine/types';
 import { AYUDAS, type AyudaInicial } from '../engine/ayuda';
+import { ElegirLeyenda } from './Leyendas';
 import { deleteGame, listSaves, loadGame, newSaveId, parseBackup, saveGame, storageOk, type SaveMeta } from '../store/saves';
 import { teamAverage } from '../engine/players';
 import { CloudBadge, Jersey, Ovr } from './common';
@@ -158,13 +159,15 @@ function NewGame({ onCancel, onOpen }: { onCancel: () => void; onOpen: (g: GameS
   const [club, setClub] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [ayuda, setAyuda] = useState<AyudaInicial>('nada');
+  // null = que llegue una sorpresa al puesto más flojo.
+  const [leyenda, setLeyenda] = useState<string | null>(null);
   const [seed] = useState(() => Math.floor(Math.random() * 2 ** 31));
   const preview = useMemo(() => createGame({ seed, modo: 'carrera' }), [seed]);
   const offers = useMemo(() => firstOffers(preview).map((id) => Number(id.slice(1))), [preview]);
   // Los planteles salen de la misma semilla que la partida, así que el puntaje es el que va a tener el club.
   const medias = useMemo(() => CLUB_SEEDS.map((_, i) => (preview.clubs[`c${i}`] ? Math.round(teamAverage(preview.clubs[`c${i}`], preview.players)) : 0)), [preview]);
   const porMedia = (ids: number[]) => [...ids].sort((a, b) => medias[b] - medias[a]);
-  const crear = (i: number) => createGame({ seed, userClubIndex: i, manager: limpiarNombre(name), modo, amistosos: true, ayuda: ayuda === 'paciencia' && modo !== 'carrera' ? 'nada' : ayuda });
+  const crear = (i: number) => createGame({ seed, userClubIndex: i, manager: limpiarNombre(name), modo, amistosos: true, ayuda: ayuda === 'paciencia' && modo !== 'carrera' ? 'nada' : ayuda, leyenda: leyenda ?? undefined });
   // Al tocar un club se arma la partida de verdad con ese club: los jugadores que se ven son los que le tocan.
   const [viendo, setViendo] = useState<{ i: number; g: GameState } | null>(null);
   const boton = (i: number) => {
@@ -209,7 +212,7 @@ function NewGame({ onCancel, onOpen }: { onCancel: () => void; onOpen: (g: GameS
         DIVS.map((d) => (
           <div className="card stack" key={d}>
             <h3>{DIV_NAME[d]}</h3>
-            <p className="small muted">{d === 'A' ? 'Los clubes y jugadores de la URBA. Su campeón juega la Final de Campeones contra el del Pampeano A.' : d === 'P' ? 'Los mejores de Mar del Plata, Tandil y Bahía Blanca. Primero un Clasificatorio, después el torneo con semis y final.' : 'La segunda categoría del Pampeano. Los dos primeros juegan la reubicación para subir al A.'} El número es el puntaje de su mejor XV. Tocá un club para ver sus jugadores.</p>
+            <p className="small muted">{d === 'A' ? 'Los clubes y jugadores de la URBA. Su campeón juega la Final de Campeones contra el del Pampeano A.' : d === 'P' ? 'Los mejores de Mar del Plata, Tandil y Bahía Blanca. Los cuatro primeros juegan semis y final, y los dos últimos bajan al B.' : 'La segunda categoría del Pampeano. Es otro campeonato: los dos primeros suben al A.'} El número es el puntaje de su mejor XV. Tocá un club para ver sus jugadores.</p>
             <div className="clubpick">
               {porMedia(CLUB_SEEDS.map((_, i) => i).filter((i) => CLUB_SEEDS[i].division === d)).map(boton)}
             </div>
@@ -230,6 +233,7 @@ function NewGame({ onCancel, onOpen }: { onCancel: () => void; onOpen: (g: GameS
             </button>
           ))}
         </div>
+        {ayuda === 'estrella' && <ElegirLeyenda value={leyenda} onChange={setLeyenda} />}
       </div>
       <button
         className="btn primary block"

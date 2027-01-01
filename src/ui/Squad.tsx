@@ -1,4 +1,6 @@
 import { CRIMINAL, nivelCriminal, nivelGimnasio, sumaGimnasio } from '../engine/convenios';
+import { leyendaDe } from '../engine/leyendas';
+import { paisDe } from '../engine/seleccion';
 import { hastaTexto } from '../engine/loans';
 import { PersBadge } from './Cantera';
 import { PERSONALIDAD } from '../engine/personalidad';
@@ -353,6 +355,7 @@ export function PlayerSheet({ g, p, onClose, action, top, onTrain, soloVer }: { 
   const club = p.clubId ? g.clubs[p.clubId] : null;
   // En su puesto natural: solo puede bajar por cansancio o moral.
   const camiseta = camisetaDe(p);
+  const ley = leyendaDe(p.leyenda);
   const motivos = motivosTexto(p, camiseta);
   // soloVer: todavía no empezó la partida, así que no hay nada para manejar.
   const mine = !soloVer && p.clubId === g.userClubId;
@@ -417,6 +420,11 @@ export function PlayerSheet({ g, p, onClose, action, top, onTrain, soloVer }: { 
       {mine && p.estudio && (
         <div className="small muted">
           🎓 {p.estudio.recibido ? `Se recibió en ${p.estudio.recibido}` : 'Estudia'} ({carreraDe(p)}){p.estudio.finales ? ` · ${p.estudio.finales} ${p.estudio.finales === 1 ? 'final aprobado' : 'finales aprobados'}` : ''}
+        </div>
+      )}
+      {ley && (
+        <div className="notice">
+          {paisDe(ley.pais).bandera} <b>Leyenda de {paisDe(ley.pais).nombre}.</b> {ley.historia}
         </div>
       )}
       {p.pumas7 && (

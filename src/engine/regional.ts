@@ -1,5 +1,5 @@
 // Torneo Regional Pampeano: los clubes de Mar del Plata, Tandil, Bahía Blanca, Junín y Olavarría.
-// Es otra liga, aparte del Top 14: no se sube ni se baja de una a la otra. Primero el Clasificatorio por zonas y después el Pampeano A y el B.
+// Es otra liga, aparte del Top 14: no se sube ni se baja de una a la otra. El Pampeano A y el B son dos campeonatos separados: suben dos y bajan dos.
 import { addClub, divisionClubs, makeLeagueFixtures, tablaDeZona } from './game';
 import { bestXV } from './players';
 import { CLUB_SEEDS_PAMPEANO } from './names';
@@ -7,8 +7,9 @@ import { isDerby } from './extras';
 import type { Rng } from './rng';
 import type { Club, DivId, Fixture, GameState, SeasonRecord } from './types';
 
-/** Las fechas 1 a 12 son del Clasificatorio; de la 13 a la 26 se juega el Pampeano (14 fechas). */
-export const FECHAS_CLASIF = 12;
+/** Con la temporada en marcha, el Pampeano se puede sumar hasta esta fecha: así entra al menos una ida y vuelta. */
+const ULTIMA_PARA_ENTRAR = 13;
+/** Zonas del viejo Clasificatorio, que mezclaba clubes del A y del B. Solo para partidas guardadas. */
 export type Zona = 'mdp' | 'interior';
 export const ZONA_NOMBRE: Record<Zona, string> = { mdp: 'Zona Mar del Plata', interior: 'Zona Interior' };
 const DE_MDP = ['P-MDP', 'P-SPR', 'P-UMP', 'P-COM', 'P-SIG', 'P-BIG', 'P-PUE', 'P-UDS', 'LAG', 'MIS'];
@@ -23,7 +24,11 @@ export const categoria = (d: DivId): DivId => (d === 'P' ? 'B' : d === 'Q' ? 'C'
 /** "el Top 14", "el Pampeano A" (y "la Primera B" en las temporadas viejas). */
 export const artDiv = (d: DivId) => (d === 'B' || d === 'C' ? 'la' : 'el');
 /** Número de fecha dentro de su torneo. */
-export const fechaTorneo = (f: Fixture) => (esRegional(f.comp) ? f.round - FECHAS_CLASIF : f.round);
+export function fechaTorneo(g: GameState, f: Fixture) {
+  if (!esRegional(f.comp)) return f.round;
+  // En partidas viejas el Pampeano arrancó con la temporada en marcha.
+  return f.round + 1 - Math.min(...g.fixtures.filter((x) => x.comp === f.comp).map((x) => x.round));
+}
 
 /** ¿Este club subió o bajó de categoría en la temporada? */
 export const subio = (r: SeasonRecord, id: string) => r.asciende.includes(id) || !!r.ascC?.includes(id) || !!r.ascP?.includes(id);
@@ -38,7 +43,7 @@ export function ganadoresClasif(g: GameState): [Zona, string][] {
 
 /**
  * Suma los 16 clubes a una partida que no los tenía. Ningún club que ya estaba cambia de categoría.
- * Con la temporada en marcha, el Pampeano entra si todavía no pasó su primera fecha; si no, en la próxima.
+ * Con la temporada en marcha, el Pampeano entra si queda lugar para una ida y vuelta; si no, en la próxima.
  */
 export function sumarPampeano(g: GameState, rng: Rng, enJuego = true): string {
   if (divisionClubs(g, 'P').length) return '';
@@ -46,11 +51,10 @@ export function sumarPampeano(g: GameState, rng: Rng, enJuego = true): string {
   for (const s of CLUB_SEEDS_PAMPEANO) addClub(g, rng, `c${n++}`, s, s.rep!);
   const texto = 'Se suma el Torneo Regional Pampeano, con 16 clubes de Mar del Plata, Tandil, Bahía Blanca, Junín y Olavarría. Sus jugadores ya están en el mercado.';
   if (!enJuego) return texto;
-  if (g.phase !== 'regular' || g.round > FECHAS_CLASIF + 1) return `${texto} Empieza a jugarse la próxima temporada.`;
-  const nuevos = makeLeagueFixtures(g, rng, ['P', 'Q']);
-  const desdeCero = g.round === 1 && !g.fixtures.some((f) => f.result);
-  g.fixtures.push(...nuevos.filter((f) => desdeCero || f.comp !== 'CLA'));
-  return desdeCero ? texto : `${texto} Empieza en la fecha ${FECHAS_CLASIF + 1}.`;
+  if (g.phase !== 'regular' || Math.ceil(g.round) > ULTIMA_PARA_ENTRAR) return `${texto} Empieza a jugarse la próxima temporada.`;
+  const desde = Math.ceil(g.round);
+  g.fixtures.push(...makeLeagueFixtures(g, rng, ['P', 'Q'], desde));
+  return desde === 1 ? texto : `${texto} Empieza en la fecha ${desde}.`;
 }
 
 const esReal = (c: Club) => /^[UP]-/.test(c.codigo ?? '');

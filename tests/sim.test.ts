@@ -115,7 +115,7 @@ describe('temporada', () => {
   it('cada club juega 26 fechas y la tabla suma bien', () => {
     const g = createGame({ seed: 7 });
     while (g.round <= 26) playRound(g);
-    for (const [d, clubes, fechas] of [['A', 14, 26], ['P', 8, 14], ['Q', 8, 14]] as const) {
+    for (const [d, clubes, fechas] of [['A', 14, 26], ['P', 8, 26], ['Q', 8, 26]] as const) {
       const t = standings(g, d);
       expect(t).toHaveLength(clubes);
       for (const r of t) {

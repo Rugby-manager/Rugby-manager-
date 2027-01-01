@@ -61,6 +61,8 @@ export interface Player {
   entreno: PlanEntreno | null;
   /** La súper estrella de la ayuda inicial (se marca con ⭐). */
   estrella?: boolean;
+  /** Qué leyenda real es (id en leyendas.ts). Solo la estrella de la ayuda inicial. */
+  leyenda?: string;
   /** La joya de la M19: el pibe que cada tanto sale mucho mejor que el resto (se marca con 💎). */
   joya?: boolean;
   /** Jugador con nombre fijo puesto por Luca (nombre y apellido). */
@@ -353,7 +355,7 @@ export interface Movimiento {
 }
 
 export type Comp = 'AMISTOSO' | 'A' | 'B' | 'C' | 'SEMI' | 'FINAL' | 'COPA' | 'INTL'
-  // Regional Pampeano: clasificatorio por zonas, A, B, semis, final y reubicación.
+  // Regional Pampeano: A, B, semis y final. El clasificatorio (CLA) y la reubicación (PROMOP) quedan para partidas viejas.
   | 'CLA' | 'P' | 'Q' | 'PSEMI' | 'PFINAL' | 'PROMOP1' | 'PROMOP2'
   /** Final de Campeones, en cancha neutral. */
   | 'SUPER';
