@@ -79,6 +79,8 @@ export interface Player {
   estudio?: { finales: number; recibido?: number };
   /** Ya se casó (no se casa dos veces). */
   casado?: boolean;
+  /** Se puso de novio en un tercer tiempo extendido (le pasa una sola vez). */
+  deNovio?: boolean;
   /** Viático por fecha. */
   sueldo: number;
   /** Trabajo, depto, facultad o marca que le consiguió tu club. */
