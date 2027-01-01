@@ -1,7 +1,8 @@
 import { rondaVentana } from '../engine/calendario';
 import { useState } from 'react';
 import { useGame } from './App';
-import { DIV_NAME } from '../engine/game';
+import { bajo, subio } from '../engine/regional';
+import { DIV_NAME, DIVS } from '../engine/game';
 import { COPA_NOMBRE } from '../engine/cup';
 import { INTL_NOMBRE } from '../engine/internacional';
 import { capacidad } from '../engine/club';
@@ -66,8 +67,9 @@ function titulos(g: GameState, id: string) {
     a: h.filter((r) => r.campeonA === id).length,
     b: h.filter((r) => r.campeonB === id).length,
     copa: h.filter((r) => r.campeonCopa === id).length,
-    asc: h.filter((r) => r.asciende.includes(id) || r.ascC?.includes(id)).length,
+    asc: h.filter((r) => subio(r, id)).length,
     c: h.filter((r) => r.campeonC === id).length,
+    p: h.filter((r) => r.campeonP === id).length,
   };
 }
 
@@ -89,6 +91,8 @@ function Campeones() {
           <ChampRow label="Subcampeón" club={c(r.subcampeonA)} />
           <ChampRow label="Campeón de Primera B" club={c(r.campeonB)} />
           {r.campeonC && <ChampRow label="Campeón de Primera C" club={c(r.campeonC)} />}
+          {r.campeonP && <ChampRow label="Campeón del Regional Pampeano" club={c(r.campeonP)} />}
+          {r.campeonQ && <ChampRow label="Ganador del Pampeano B" club={c(r.campeonQ)} />}
           {r.campeonCopa && <ChampRow label={COPA_NOMBRE} club={c(r.campeonCopa)} />}
           {r.campeonIntl && (
             <div className="row">
@@ -105,6 +109,11 @@ function Campeones() {
           {r.ascC && (
             <div className="small">
               A Primera B: suben {r.ascC.map((id) => g.clubs[id].nombre).join(' y ')}; bajan {r.descB!.map((id) => g.clubs[id].nombre).join(' y ')}.
+            </div>
+          )}
+          {!!r.ascP?.length && (
+            <div className="small">
+              Al Pampeano A: {r.ascP.map((id) => g.clubs[id].nombre).join(' y ')}; al B: {r.descP!.map((id) => g.clubs[id].nombre).join(' y ')}.
             </div>
           )}
           {r.maxTrymanA && (
@@ -137,7 +146,7 @@ function Clubes() {
   const clubs = Object.values(g.clubs).filter((c) => c.division !== 'X').sort((a, b) => (a.division === b.division ? b.reputacion - a.reputacion : a.division < b.division ? -1 : 1));
   return (
     <>
-      {(['A', 'B', 'C'] as const).map((d) => (
+      {DIVS.map((d) => (
         <section key={d} className="card">
           <h3>{DIV_NAME[d]}</h3>
           <div className="list">
@@ -172,7 +181,7 @@ function ClubSheet({ id, onClose }: { id: string; onClose: () => void }) {
   const top = c.plantel.map((x) => g.players[x]).sort((a, b) => overall(b) - overall(a)).slice(0, 8);
   const temporadas = g.history.map((r) => ({
     r,
-    en: r.asciende.includes(id) || r.ascC?.includes(id) ? 'Ascendió' : r.desciende.includes(id) || r.descB?.includes(id) ? 'Descendió' : '',
+    en: subio(r, id) ? 'Ascendió' : bajo(r, id) ? 'Descendió' : '',
   }));
   return (
     <Sheet
@@ -201,7 +210,7 @@ function ClubSheet({ id, onClose }: { id: string; onClose: () => void }) {
         </div>
         <div className="label">Palmarés (desde que dirigís)</div>
         <div className="small">
-          Top 14: {t.a} · Primera B: {t.b} · Primera C: {t.c} · {COPA_NOMBRE}: {t.copa} · Ascensos: {t.asc}
+          Top 14: {t.a} · Primera B: {t.b} · Primera C: {t.c} · Pampeano A: {t.p} · {COPA_NOMBRE}: {t.copa} · Ascensos: {t.asc}
         </div>
         {temporadas.some((x) => x.en) && <div className="small muted">{temporadas.filter((x) => x.en).map((x) => `${x.en} en ${x.r.temporada}`).join(' · ')}</div>}
       </div>

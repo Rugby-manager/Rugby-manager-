@@ -33,7 +33,7 @@ export function hinchadaTrasPartido(g: GameState, f: Fixture, ganador: string | 
   const r = f.result;
   const dif = Math.abs(r.ptsH - r.ptsA);
   const clasico = isDerby(g.clubs[f.home], g.clubs[f.away]);
-  const grande = clasico || f.comp === 'SEMI' || f.comp === 'FINAL' || f.comp === 'INTL';
+  const grande = clasico || f.comp === 'SEMI' || f.comp === 'FINAL' || f.comp === 'PSEMI' || f.comp === 'PFINAL' || f.comp === 'INTL';
   let d = 0;
   if (ganador === c.id) d = grande ? 9 : rival.reputacion > c.reputacion + 3 ? 7 : 5;
   else if (ganador === null) d = rival.reputacion > c.reputacion + 3 ? 2 : -1;

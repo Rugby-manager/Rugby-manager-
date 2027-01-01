@@ -1,7 +1,8 @@
 import { ELIGE_FIGURA } from '../engine/names';
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { useGame } from './App';
-import { COMP_NAME, DIV_NAME, type RoundReport } from '../engine/game';
+import { fechaTorneo } from '../engine/regional';
+import { COMP_NAME, DIV_NAME, isLeague, type RoundReport } from '../engine/game';
 import { ClubJersey, Seg } from './common';
 import { LivePitch } from './LivePitch';
 import { LiveLineup } from './LiveLineup';
@@ -198,7 +199,7 @@ export function MatchLive({ report, onDone }: { report: RoundReport; onDone: () 
           <div className="board">
             <div className="meta">
               {COMP_NAME[f.comp]}
-              {f.comp === 'A' || f.comp === 'B' || f.comp === 'C' ? ` · Fecha ${f.round}` : ''}
+              {isLeague(f.comp) ? ` · Fecha ${fechaTorneo(f)}` : ''}
             </div>
             <div className="team">
               <ClubJersey club={g.clubs[f.home]} size={44} />

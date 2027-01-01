@@ -4,7 +4,7 @@ import {
   INST, INST_CONTACTOS, INST_ESTADIO, nivelInst, STAFF, STAFF_ORDER, asistencia, build, canBuild, candidatosStaff, capacidad, contratarStaff, cuotaSocio,
   costoDiv, despedirStaff, fechasRestantes, fechasPorJugar, staffSueldo, gastosFecha, nombreStaff, precioReferencia, signSponsor, staffEstrellas,
 } from '../engine/club';
-import { userFixture } from '../engine/game';
+import { isLeague, userFixture } from '../engine/game';
 import { ANIO, formatMoney, porAnio } from './common';
 import { IcoBanco, IcoCaja, IcoContrato, IcoEntrada, IcoEstadio, IcoPelota, IcoSilbato } from './icons';
 import { Juveniles } from './Cantera';
@@ -151,7 +151,7 @@ function Entradas() {
   const fx = userFixture(g);
   const local = fx && fx.home === c.id;
   const rival = fx ? g.clubs[fx.home === c.id ? fx.away : fx.home] : null;
-  const est = asistencia(g, c, local && rival ? rival : c, !!fx && fx.comp !== 'A' && fx.comp !== 'B' && fx.comp !== 'C');
+  const est = asistencia(g, c, local && rival ? rival : c, !!fx && !isLeague(fx.comp));
   const set = (v: number) => {
     c.precioEntrada = Math.max(500, Math.min(ref * 4, Math.round(v / 100) * 100));
     refresh();

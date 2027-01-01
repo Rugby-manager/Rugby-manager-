@@ -1,3 +1,4 @@
+import { categoria } from './regional';
 import { fechasRestantes } from './club';
 import { Rng, clamp } from './rng';
 import { MIN_BY_POS, POS_ORDER, assignDorsal, generatePlayer, marketValue, overall, completarXV } from './players';
@@ -12,7 +13,7 @@ export const LIBRES = 30;
 export function askingPrice(p: Player, g?: GameState): number {
   const v = marketValue(p);
   // A un club chico le cobran menos: en la B un 10% menos, en la C un 25% menos.
-  const div = g?.clubs[g.userClubId]?.division;
+  const div = categoria(g?.clubs[g.userClubId]?.division ?? 'A');
   const divF = div === 'C' ? 0.75 : div === 'B' ? 0.9 : 1;
   // Los clubes piden un 85% de lo que vale (los transferibles, un 65%); los libres, una prima del 20%.
   return p.clubId ? Math.round((v * (p.transferible ? 0.65 : 0.85) * divF) / 100_000) * 100_000 : Math.max(100_000, Math.round((v * 0.2 * divF) / 100_000) * 100_000);
@@ -20,7 +21,7 @@ export function askingPrice(p: Player, g?: GameState): number {
 
 /** En las categorías chicas los jugadores aceptan cobrar menos (A 100%, B 85%, C 70%). */
 export function factorSueldo(g?: GameState): number {
-  const div = g?.clubs[g.userClubId]?.division;
+  const div = categoria(g?.clubs[g.userClubId]?.division ?? 'A');
   return div === 'C' ? 0.7 : div === 'B' ? 0.85 : 1;
 }
 

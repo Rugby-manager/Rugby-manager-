@@ -1,4 +1,5 @@
 // Postemporada: entre una temporada y la otra elegís qué hace el plantel.
+import { categoria } from './regional';
 import { Rng, clamp } from './rng';
 import { logMoney } from './market';
 import { ATTR_KEYS, W, overall, ratingAs } from './players';
@@ -45,7 +46,7 @@ export const destinoGira = (g: GameState) => GIRAS[(g.temporada * 7 + g.userClub
 function jugarGira(g: GameState, rng: Rng): GiraResultado {
   const c = g.clubs[g.userClubId];
   const gira = GIRAS[((g.temporada - 1) * 7 + g.userClubId.length) % GIRAS.length];
-  const pago = PAGO_GIRA[c.division] ?? PAGO_GIRA.C;
+  const pago = PAGO_GIRA[categoria(c.division)] ?? PAGO_GIRA.C;
   const partidos = gira.rivales.map((rival, i) => {
     // El primero es más flojo y el último, el más duro.
     const diff = (i === 0 ? 4 : i === 1 ? 0 : -4) + rng.normal(0, 3);

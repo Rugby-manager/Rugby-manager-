@@ -1,4 +1,5 @@
 // Agenda de la temporada: todo lo que se juega, con su día, para la pantalla Calendario.
+import { fechaTorneo } from './regional';
 import { COMP_NAME, fechasLiga, ultimaRonda, isLeague, matchWinner } from './game';
 import { CUP_ETAPA, CUP_ROUNDS } from './cup';
 import { INTL_ETAPA, INTL_NOMBRE, INTL_ROUNDS } from './internacional';
@@ -79,8 +80,8 @@ export function agenda(g: GameState): Evento[] {
     if (mia) {
       const rival = mia.home === u ? mia.away : mia.home;
       const tipo: TipoEv = isLeague(mia.comp) ? 'liga' : mia.comp === 'COPA' ? 'copa' : mia.comp === 'INTL' ? 'intl' : 'playoff';
-      const fase = mia.comp === 'COPA' ? `${COMP_NAME.COPA} · ${CUP_ETAPA[mia.etapa ?? 0]}` : mia.comp === 'INTL' ? `${INTL_NOMBRE} · ${INTL_ETAPA[mia.etapa ?? 0]}` : isLeague(mia.comp) ? `${COMP_NAME[mia.comp]} · fecha ${r}` : COMP_NAME[mia.comp];
-      ev.push({ fecha, tipo, titulo: `${mia.home === u ? 'vs' : 'en cancha de'} ${nombre(rival)}`, detalle: fase, res: resClub(g, mia), mio: true, grande: mia.comp === 'FINAL' || (mia.comp === 'COPA' && mia.etapa === 3) });
+      const fase = mia.comp === 'COPA' ? `${COMP_NAME.COPA} · ${CUP_ETAPA[mia.etapa ?? 0]}` : mia.comp === 'INTL' ? `${INTL_NOMBRE} · ${INTL_ETAPA[mia.etapa ?? 0]}` : isLeague(mia.comp) ? `${COMP_NAME[mia.comp]} · fecha ${fechaTorneo(mia)}` : COMP_NAME[mia.comp];
+      ev.push({ fecha, tipo, titulo: `${mia.home === u ? 'vs' : 'en cancha de'} ${nombre(rival)}`, detalle: fase, res: resClub(g, mia), mio: true, grande: mia.comp === 'FINAL' || mia.comp === 'PFINAL' || (mia.comp === 'COPA' && mia.etapa === 3) });
       continue;
     }
     if (CUP_ROUNDS.includes(r)) {

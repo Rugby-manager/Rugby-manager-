@@ -5,7 +5,7 @@ import type { GameState } from '../src/engine/types';
 
 const EX_A = ['ÑAN', 'OMB', 'MOL', 'SAU', 'CDS', 'CAL', 'PQU', 'MED', 'ARH', 'MIS'];
 const EX_B = ['LAG', 'QUE', 'ESP', 'CER', 'PMO', 'CHA', 'PAH', 'JUN', 'BRR', 'ALG'];
-const esUrba = (c: { codigo?: string }) => !!c.codigo?.startsWith('U-');
+const esUrba = (c: { codigo?: string }) => /^[UP]-/.test(c.codigo ?? '');
 
 /** Una partida como las guardadas antes del Top 14: 30 clubes, 10 por categoría y 18 fechas. */
 export function partidaVieja(seed: number, idx: number): GameState {

@@ -530,6 +530,7 @@ table.std.noche .badge { min-width: 1.55em; font-size: 0.98rem; }
 .sc-div.dA { background: #b8860b; }
 .sc-div.dB { background: #1f6fd0; }
 .sc-div.dC { background: #2e8b57; }
+.sc-div.dP, .sc-div.dQ { background: #8a5a14; }
 .sc-act { display: grid; gap: 4px; justify-items: end; }
 .sc-play { background: var(--turf) !important; color: #fff !important; border: 2px solid #000 !important; font-family: var(--font-display); font-size: 1.05rem !important; }
 .sc-del { background: none; border: 0; color: #888; font-size: 0.8rem; cursor: pointer; padding: 2px 6px; }

@@ -1,5 +1,6 @@
 // Fichar en un club amateur (Luca): la plata es poca, así que a los jugadores se los convence con
 // trabajo, departamento, facultad o una marca que los vista. Cada club tiene sus contactos y cada jugador busca algo distinto.
+import { categoria } from './regional';
 import { fechasRestantes, costoDiv, nivelInst } from './club';
 import { clamp } from './rng';
 import { overall, wageFor } from './players';
@@ -157,7 +158,7 @@ export function trabaBen(g: GameState, p: Player, k: BenKey, n: number): string 
 
 /** Viático por fecha. */
 export function viaticoDe(g: GameState, p: Player, n: number): number {
-  const d = g.clubs[g.userClubId].division;
+  const d = categoria(g.clubs[g.userClubId].division);
   return Math.round((wageFor(p) * (d === 'C' ? 0.7 : d === 'B' ? 0.85 : 1) * VIATICO[n].f) / 1000) * 1000;
 }
 /** Lo que cuesta por fecha la propuesta entera. */

@@ -17,10 +17,11 @@ import { avisosLocalia } from '../engine/viajes';
 import { CLIMA_DESC, CLIMA_ICON, CLIMA_LABEL, climaDe, isDerby } from '../engine/extras';
 import { useState, type ReactNode } from 'react';
 import { roundName } from '../engine/cup';
+import { artDiv, bajo, esRegional, subio } from '../engine/regional';
 import { IcoLibro, IcoPelota, IcoPesas, IcoCaja, IcoCamisetas, IcoContrato, IcoCopa, IcoDiario, IcoEntrada, IcoEstadio, IcoFormacion, IcoMarcador, IcoRival, IcoSilbato, IcoTabla, IcoTactica, IcoCalendario, IcoBandera } from './icons';
 import { useGame } from './App';
 import { FichaDT, PopupEventos } from './Popups';
-import { avisarCircuito7, choosePreseason, COMP_NAME, DIV_NAME, matchWinner, playRound, promoSeries, standings, startNextSeason, startUserMatch, userFixture, type RoundReport } from '../engine/game';
+import { avisarCircuito7, choosePreseason, COMP_NAME, DIV_NAME, matchWinner, playRound, promoSeries, tablaDe, torneoDe, startNextSeason, startUserMatch, userFixture, type RoundReport } from '../engine/game';
 import { bestXV, overall, posText, readyXV, slotRating } from '../engine/players';
 import { ClubJersey, Ovr, Sheet, Stars, formatMoney } from './common';
 import { staffEstrellas } from '../engine/club';
@@ -78,7 +79,7 @@ export function HomeScreen() {
 
   const fx = userFixture(g);
   const xvState = readyXV(club, g.players);
-  const table = standings(g, club.division);
+  const table = tablaDe(g, club);
   const pos = table.findIndex((r) => r.clubId === club.id) + 1;
   const myRow = table[pos - 1];
   const last = [...g.fixtures].reverse().find((f) => f.result && (f.home === club.id || f.away === club.id));
@@ -303,13 +304,13 @@ export function HomeScreen() {
           </button>
         </div>
       )}
-      {fx && ['PROMO1', 'PROMO2', 'PROMOC1', 'PROMOC2'].includes(fx.comp) && <PromoNote g={g} />}
+      {fx && ['PROMO1', 'PROMO2', 'PROMOC1', 'PROMOC2', 'PROMOP1', 'PROMOP2'].includes(fx.comp) && <PromoNote g={g} />}
 
       <div className="hub-grid">
         <Block
           tone="seg"
           title="Seguimiento"
-          info={`${pos}.º en ${DIV_NAME[club.division]} · ${myRow?.pts ?? 0} pts`}
+          info={`${pos}.º en ${torneoDe(g, club)} · ${myRow?.pts ?? 0} pts`}
           items={[
             { l: 'Resultados', ico: <IcoMarcador size={36} />, on: () => go('fixture') },
             { l: 'Clasificación', ico: <IcoTabla size={36} />, on: () => go('tabla') },
@@ -463,7 +464,7 @@ function RivalSheet({ g, id, onClose }: { g: GameState; id: string; onClose: () 
   const fwd = avg(xv.slice(0, 8).map((p, i) => (p ? slotRating(p, i) : 0)));
   const bks = avg(xv.slice(8).map((p, i) => (p ? slotRating(p, i + 8) : 0)));
   const kicker = xv.reduce<Player | null>((b, p) => (p && (!b || p.attrs.precision > b.attrs.precision) ? p : b), null);
-  const table = standings(g, c.division);
+  const table = tablaDe(g, c);
   const row = table.find((r) => r.clubId === id)!;
   const last5 = g.fixtures.filter((f) => f.result && (f.home === id || f.away === id)).slice(-5);
   const stars = c.plantel.map((pid) => g.players[pid]).sort((a, b) => overall(b) - overall(a)).slice(0, 4);
@@ -478,7 +479,7 @@ function RivalSheet({ g, id, onClose }: { g: GameState; id: string; onClose: () 
         <ClubJersey club={c} size={56} />
         <div className="grow">
           <div>
-            <b>{table.indexOf(row) + 1}.º</b> en {DIV_NAME[c.division]} · {row.pts} pts
+            <b>{table.indexOf(row) + 1}.º</b> en {torneoDe(g, c)} · {row.pts} pts
           </div>
           <div className="small muted">
             {c.ciudad}
@@ -538,14 +539,14 @@ function RivalSheet({ g, id, onClose }: { g: GameState; id: string; onClose: () 
 
 function TeamBlock({ g, id }: { g: GameState; id: string }) {
   const c = g.clubs[id];
-  const table = standings(g, c.division);
+  const table = tablaDe(g, c);
   const p = table.findIndex((r) => r.clubId === id) + 1;
   return (
     <div className="team">
       <ClubJersey club={c} size={56} />
       <b>{c.nombre}</b>
       <span className="small" style={{ opacity: 0.7 }}>
-        {p}.º en {DIV_NAME[c.division]}
+        {p}.º en {torneoDe(g, c)}
       </span>
     </div>
   );
@@ -553,13 +554,13 @@ function TeamBlock({ g, id }: { g: GameState; id: string }) {
 
 function PromoNote({ g }: { g: GameState }) {
   const me = g.userClubId;
-  const series = (['A', 'C'] as const).flatMap((k) => promoSeries(g, k).map((a) => ({ k, a }))).filter((x) => x.a.aTeam === me || x.a.bTeam === me);
+  const series = (['A', 'C', 'P'] as const).flatMap((k) => promoSeries(g, k).map((a) => ({ k, a }))).filter((x) => x.a.aTeam === me || x.a.bTeam === me);
   if (!series.length) return null;
   return (
     <div className="notice">
       {series.map(({ k, a }) => (
         <div key={k + a.aTeam}>
-          Repechaje {k === 'A' ? 'Top 14-B' : 'B-C'} a dos partidos: {g.clubs[a!.aTeam].nombre} ({k === 'A' ? 'Top 14' : 'Primera B'}) contra {g.clubs[a!.bTeam].nombre} ({k === 'A' ? 'Primera B' : 'Primera C'}). Global: {g.clubs[a!.aTeam].corto} {a!.ptsA} - {a!.ptsB} {g.clubs[a!.bTeam].corto}.
+          {k === 'P' ? 'Reubicación del Pampeano' : `Repechaje ${k === 'A' ? 'Top 14-B' : 'B-C'}`} a dos partidos: {g.clubs[a!.aTeam].nombre} ({k === 'A' ? 'Top 14' : k === 'C' ? 'Primera B' : 'Pampeano A'}) contra {g.clubs[a!.bTeam].nombre} ({k === 'A' ? 'Primera B' : k === 'C' ? 'Primera C' : 'Pampeano B'}). Global: {g.clubs[a!.aTeam].corto} {a!.ptsA} - {a!.ptsB} {g.clubs[a!.bTeam].corto}.
         </div>
       ))}
     </div>
@@ -590,18 +591,20 @@ function SeasonEnd() {
   const rec = g.history[g.history.length - 1];
   const club = g.clubs[g.userClubId];
   const n = (id: string) => g.clubs[id].nombre;
-  const up = rec.asciende.includes(club.id) || !!rec.ascC?.includes(club.id);
-  const down = rec.desciende.includes(club.id) || !!rec.descB?.includes(club.id);
+  const up = subio(rec, club.id);
+  const down = bajo(rec, club.id);
   const fueA = rec.posicionUsuario.division;
-  const champ = rec.campeonA === club.id;
+  // Si jugás el Pampeano, el cartel grande es para su campeón.
+  const [cam, subc] = rec.campeonP && esRegional(fueA) ? [rec.campeonP, rec.subcampeonP!] : [rec.campeonA, rec.subcampeonA];
+  const champ = rec.campeonA === club.id || rec.campeonP === club.id;
   return (
     <section className="stack">
       <div className="board" style={{ gridTemplateColumns: '1fr' }}>
         <div className="meta">Temporada {rec.temporada}</div>
         <div className="team">
-          <ClubJersey club={g.clubs[rec.campeonA]} size={72} />
-          <b style={{ fontSize: '1.5rem', color: 'var(--board-fg)' }}>¡{n(rec.campeonA)} campeón!</b>
-          <span className="small" style={{ opacity: 0.8 }}>Le ganó la final a {n(rec.subcampeonA)}</span>
+          <ClubJersey club={g.clubs[cam]} size={72} />
+          <b style={{ fontSize: '1.5rem', color: 'var(--board-fg)' }}>¡{n(cam)} campeón!</b>
+          <span className="small" style={{ opacity: 0.8 }}>Le ganó la final a {n(subc)}{cam === rec.campeonP ? ' en el Regional Pampeano' : ''}</span>
         </div>
       </div>
       <SeleccionFin />
@@ -633,18 +636,18 @@ function SeasonEnd() {
         <p>
           {club.nombre} terminó <b>{rec.posicionUsuario.puesto}.º</b> en {DIV_NAME[rec.posicionUsuario.division]}.{' '}
           {champ && '¡Salieron campeones! '}
-          {up && `¡Ascendieron ${fueA === 'B' ? 'al Top 14' : 'a Primera B'}! `}
-          {down && `Descendieron a ${fueA === 'A' ? 'Primera B' : 'Primera C'}. `}
+          {up && `¡Ascendieron ${fueA === 'B' ? 'al Top 14' : fueA === 'Q' ? 'al Pampeano A' : 'a Primera B'}! `}
+          {down && `Descendieron ${fueA === 'P' ? '' : 'a '}${fueA === 'A' ? 'Primera B' : fueA === 'P' ? 'al Pampeano B' : 'Primera C'}. `}
         </p>
       </div>
       <div className="card stack">
         <h3>Ascensos y descensos</h3>
         <p className="small">
-          <b>Campeón de Primera B:</b> {n(rec.campeonB)} (asciende directo).
+          {cam !== rec.campeonA && <><b>Campeón del Top 14:</b> {n(rec.campeonA)}. </>}<b>Campeón de Primera B:</b> {n(rec.campeonB)} (asciende directo).
         </p>
         {rec.repechajes?.map((p) => (
           <p key={p.primera} className="small">
-            <b>Repechaje {p.cual === 'A' ? 'Top 14-B' : 'B-C'}:</b> {p.global} en el global. {p.ganador === p.primera ? `${n(p.primera)} se queda en ${p.cual === 'A' ? 'el Top 14' : 'Primera B'}.` : `${n(p.ascenso)} asciende y ${n(p.primera)} desciende.`}
+            <b>{p.cual === 'P' ? 'Reubicación del Pampeano' : `Repechaje ${p.cual === 'A' ? 'Top 14-B' : 'B-C'}`}:</b> {p.global} en el global. {p.ganador === p.primera ? `${n(p.primera)} se queda en ${p.cual === 'A' ? 'el Top 14' : p.cual === 'C' ? 'Primera B' : 'el Pampeano A'}.` : `${n(p.ascenso)} asciende y ${n(p.primera)} desciende.`}
           </p>
         ))}
         {!rec.repechajes && rec.promocion && (
@@ -665,6 +668,11 @@ function SeasonEnd() {
               <b>Suben a la B:</b> {rec.ascC.map(n).join(' y ')}. <b>Bajan a la C:</b> {rec.descB!.map(n).join(' y ')}.
             </p>
           </>
+        )}
+        {rec.campeonP && (
+          <p className="small">
+            <b>Regional Pampeano:</b> campeón {n(rec.campeonP)}, que le ganó la final a {n(rec.subcampeonP!)}. El B lo ganó {n(rec.campeonQ!)}.
+          </p>
         )}
         {rec.maxTrymanA && (
           <p className="small">
@@ -854,7 +862,7 @@ function PreseasonPicker() {
       <div className="card stack">
         <h3>Pretemporada {g.temporada}</h3>
         <p className="small" style={{ margin: 0 }}>
-          Antes de que arranque {user.division === 'A' ? 'el' : 'la'} {DIV_NAME[user.division]}, te invitan a tres torneos amistosos. Elegí uno: son tres partidos para conocer al plantel, probar el XV y la
+          Antes de que arranque {artDiv(user.division)} {DIV_NAME[user.division]}, te invitan a tres torneos amistosos. Elegí uno: son tres partidos para conocer al plantel, probar el XV y la
           táctica. No suman puntos en la tabla, y al final cobrás el premio.
         </p>
       </div>
@@ -932,7 +940,7 @@ function PressConference() {
   const f = conferenciaPendiente(g)!;
   const club = g.clubs[g.userClubId];
   const rival = g.clubs[f.home === club.id ? f.away : f.home];
-  const motivo = isDerby(g.clubs[f.home], g.clubs[f.away]) ? `del clásico contra ${rival.nombre}` : `${f.comp === 'A' ? 'del Top 14' : `de la ${COMP_NAME[f.comp].toLowerCase()}`} contra ${rival.nombre}`;
+  const motivo = isDerby(g.clubs[f.home], g.clubs[f.away]) ? `del clásico contra ${rival.nombre}` : `${f.comp === 'A' ? 'del Top 14' : f.comp === 'P' || f.comp === 'Q' || f.comp === 'CLA' ? `del ${COMP_NAME[f.comp]}` : `de la ${COMP_NAME[f.comp].toLowerCase()}`} contra ${rival.nombre}`;
   return (
     <section className="card stack press">
       <h3>🎤 Conferencia de prensa</h3>
