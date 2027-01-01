@@ -75,13 +75,14 @@ export function LiveLineup({ live, userSide, onChange }: { live: LiveMatch; user
           {s.xv.map((p, i) => {
             const off = live.isOff(s, i);
             const red = s.rojas.includes(i);
+            const cede = s.binned.some((b) => b.slot === i && b.primera);
             return (
               <button key={i} className={`lu-row ${sel === i ? 'picked' : ''} ${off ? 'amarilla' : ''} ${red ? 'salio' : ''}`} onClick={() => tapField(i)} disabled={!mine}>
                 <span className="lu-n num">{i + 1}</span>
                 <span className="lu-nm">
                   <b>
                     {p ? p.apellido : '—'}
-                    {red ? <i className="lu-tag out"> ▮</i> : off ? <i className="lu-tag yel"> ▮</i> : null}
+                    {red ? <i className="lu-tag out"> ▮</i> : cede ? <i className="lu-tag"> ⏱</i> : off ? <i className="lu-tag yel"> ▮</i> : null}
                   </b>
                   <small>
                     {CORTO[SHIRT_POS[i]]}{i === 0 ? ' izq' : i === 2 ? ' der' : ''}
@@ -122,6 +123,25 @@ export function LiveLineup({ live, userSide, onChange }: { live: LiveMatch; user
             );
           })}
           {!s.bench.length && <p className="lu-help small">No quedan suplentes.</p>}
+          {s.binned.some((b) => b.primera) && (
+            <>
+              <div className="lu-title" style={{ marginTop: 6 }}>Amonestados</div>
+              {s.binned.map((b) => {
+                const p = b.primera && live.playerById(b.primera.pid);
+                return p ? (
+                  <div key={p.id} className="lu-row amarilla">
+                    <span className="lu-n num"><i className="lu-tag yel">▮</i></span>
+                    <span className="lu-nm">
+                      <b>{p.apellido}</b>
+                      <small>Hasta los {Math.min(80, Math.ceil(b.until))}'</small>
+                    </span>
+                    <span className="lu-o num" style={{ color: ovrColor(overall(p)) }}>{overall(p)}</span>
+                  </div>
+                ) : null;
+              })}
+              <p className="lu-help small">⏱ salió para que entre el primera línea y vuelve cuando termina la amarilla.</p>
+            </>
+          )}
           {s.salieron.length > 0 && (
             <>
               <div className="lu-title" style={{ marginTop: 6 }}>Salieron</div>

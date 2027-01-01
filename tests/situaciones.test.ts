@@ -311,7 +311,7 @@ describe('opciones por situación', () => {
     const tipos = new Set<string>();
     enVivo(40, (live) => {
       const p = live.pause!;
-      if (p.kind === 'previa' || p.kind === 'entretiempo' || p.kind === 'lesion') return false;
+      if (p.kind === 'previa' || p.kind === 'entretiempo' || p.kind === 'lesion' || p.kind === 'primeraLinea') return false;
       const d = live.delegar()!;
       tipos.add(p.kind === 'situacion' ? p.tipo : p.kind);
       expect(d.l).toBeTruthy();
