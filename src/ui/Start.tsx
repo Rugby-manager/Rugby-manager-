@@ -172,6 +172,7 @@ function NewGame({ onCancel, onOpen }: { onCancel: () => void; onOpen: (g: GameS
         <Ovr v={medias[i]} />
         <b>{c.nombre}</b>
         <span className="small muted">{c.ciudad}</span>
+        <span className="verjug">Ver jugadores</span>
       </button>
     );
   };
