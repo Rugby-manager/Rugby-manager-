@@ -1,4 +1,4 @@
-import { EFECTO, SANO, nivelConvenio, nivelGimnasio, nivelKampa } from './convenios';
+import { EFECTO, SANO, nivelGimnasio, nivelKampa, nivelClinica } from './convenios';
 import { entrenarPateadores } from './pateo';
 import { lesionNombre } from './players';
 import { Rng, clamp } from './rng';
@@ -92,7 +92,7 @@ export function trainClub(club: Club, players: Record<string, Player>, rng: Rng,
   const campoF = 1 + 0.08 * (club.inst?.campo ?? 0);
   // El ayudante de campo también hace rendir más las prácticas de todos.
   const staffF = 1 + 0.05 * (club.staff?.ayudante ?? 0);
-  const lesionF = Math.max(0.2, 1 - 0.12 * gim - 0.15 * (club.staff?.medico ?? 0) - EFECTO.clinicaLesion[nivelConvenio(club, 'clinica')] - SANO.lesion[nivelKampa(club)]);
+  const lesionF = Math.max(0.2, 1 - 0.12 * gim - 0.15 * (club.staff?.medico ?? 0) - EFECTO.clinicaLesion[nivelClinica(club)] - SANO.lesion[nivelKampa(club)]);
   // El gimnasio y la comida saludable empujan el físico.
   const fisico = 0.035 * gim + SANO.fisico[nivelKampa(club)];
   for (const id of club.plantel) {

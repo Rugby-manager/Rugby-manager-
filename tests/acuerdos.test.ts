@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createGame, migrate, startNextSeason, playRound, SAVE_VERSION } from '../src/engine/game';
 import { acuerdosTrasPartido, firmarAcuerdo, interesEmpresas, iniciarAcuerdos, lugaresConvenio, lugaresSponsor, CONVENIOS } from '../src/engine/acuerdos';
-import { baseSponsor, canBuild, gastosFecha, INST, ofertaCriminal, ofertaInmobiliaria, saldarGastos, signSponsor } from '../src/engine/club';
-import { ICH, KAMPA, CRIMINAL, nivelConvenio, nivelGimnasio, nivelKampa } from '../src/engine/convenios';
+import { baseSponsor, canBuild, gastosFecha, INST, ofertaClinica, ofertaCriminal, ofertaInmobiliaria, saldarGastos, signSponsor } from '../src/engine/club';
+import { ICH, KAMPA, CRIMINAL, nivelClinica, nivelConvenio, nivelGimnasio, nivelKampa } from '../src/engine/convenios';
 import { contactos, costoBen, cupos, interes, saludParaTodos, sugerir, trabaBen } from '../src/engine/propuesta';
 import { switchClub } from '../src/engine/career';
 import { describirEvento, resolverEvento } from '../src/engine/vestuario';
@@ -192,6 +192,34 @@ describe('varios sponsors y convenios', () => {
       expect(plata).toBeGreaterThan(0);
       expect((p.sueldo - sueldo) * g.fechas!).toBe(plata);
     }
+  });
+
+  it('una clínica u hospital de sponsor: cuida al plantel y paga parte del equipo médico y de la obra social', () => {
+    const g = nueva(4);
+    const c = mio(g);
+    expect(g.sponsorOfertas.filter((o) => o.extra?.tipo === 'clinica')).toHaveLength(1);
+    c.sponsor = null;
+    c.staff.medico = 3; c.staff.kinesiologo = 3;
+    const sin = { emp: gastosFecha(g, c).empleados, salud: costoBen(c, 'salud', 2) };
+    expect(nivelClinica(c)).toBe(0);
+    c.sponsor = ofertaClinica('Hospital', 1e7);
+    expect(nivelClinica(c)).toBe(2);
+    // Médico y kinesiólogo de 5 estrellas: cobran 380.000 por fecha cada uno y la clínica paga la mitad.
+    expect(sin.emp - gastosFecha(g, c).empleados).toBe(380_000);
+    expect(costoBen(c, 'salud', 2)).toBe(sin.salud / 2);
+    conConvenio(g, 'clinica', 3);
+    expect(nivelClinica(c)).toBe(3);
+    // Partida empezada: llega como sponsor chico y su ayuda se devuelve en la caja al firmar.
+    c.convenios = [];
+    signSponsor(g, 0);
+    c.interes = 90;
+    g.version = 53;
+    const m = migrate(JSON.parse(JSON.stringify(g)));
+    const o = m.acuerdos!.ofertas.find((x) => x.sponsor?.extra?.tipo === 'clinica')!;
+    const caja = mio(m).presupuesto;
+    firmarAcuerdo(m, o.id);
+    expect(nivelClinica(mio(m))).toBe(1);
+    expect(mio(m).presupuesto).toBeGreaterThan(caja + o.sponsor!.fijo);
   });
 
   it('el gimnasio Criminal: presta niveles como sponsor y no se suma al convenio', () => {
