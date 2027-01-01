@@ -126,7 +126,7 @@ export type InstSocial = 'viejos';
 export type InstKey = InstBase | InstContacto | InstSocial;
 /** Las partidas viejas no tienen las de contactos ni la de los viejos: leer siempre con nivelInst(). */
 export type Instalaciones = Record<InstBase, number> & Partial<Record<InstContacto | InstSocial, number>>;
-export type StaffKey = 'nutricionista' | 'kinesiologo' | 'medico' | 'ayudante' | 'ojeador' | 'juveniles' | 'pateo' | 'fisico';
+export type StaffKey = 'nutricionista' | 'kinesiologo' | 'medico' | 'ayudante' | 'ojeador' | 'juveniles' | 'pateo' | 'fisico' | 'psicologo';
 export type Staff = Record<StaffKey, number>;
 
 export interface Obra {
@@ -141,7 +141,7 @@ export interface SponsorChico {
   nombre: string;
   lugar: 'manga' | 'short' | 'cartel';
   fijo: number;
-  extra?: { tipo: 'trabajo' | 'ropa' | 'hinchada' | 'socios' | 'salud' | 'obras' | 'sano' | 'deptos' | 'gimnasio'; monto?: number; texto: string };
+  extra?: { tipo: 'trabajo' | 'ropa' | 'hinchada' | 'socios' | 'salud' | 'obras' | 'sano' | 'deptos' | 'gimnasio' | 'clinica'; monto?: number; texto: string };
 }
 
 export type ConvenioTipo = 'clinica' | 'gimnasio' | 'constructora' | 'universidad' | 'mutual' | 'micros' | 'colegio';
@@ -182,7 +182,7 @@ export interface SponsorDeal {
 }
 
 export interface SponsorExtra {
-  tipo: 'obra' | 'sueldos' | 'titulo' | 'socios' | 'salud' | 'comida' | 'sano' | 'deptos' | 'gimnasio';
+  tipo: 'obra' | 'sueldos' | 'titulo' | 'socios' | 'salud' | 'comida' | 'sano' | 'deptos' | 'gimnasio' | 'clinica';
   /** Qué obra paga (tipo 'obra'). */
   inst?: InstKey;
   /** Premio si salís campeón o ascendés (tipo 'titulo'), o socios nuevos (tipo 'socios'). */

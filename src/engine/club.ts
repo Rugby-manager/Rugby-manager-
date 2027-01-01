@@ -1,13 +1,13 @@
 import { categoria } from './regional';
 import { isDerby } from './extras';
-import { AHORRO_COMIDAS, COCINA, EFECTO, ICH, ICH_SPONSOR, KAMPA, ahorroFechas, comidaGratis, descuentoObras, nivelConvenio, textoKampa, INMOBILIARIAS, LAS_INMOBILIARIAS, textoInmobiliaria, type Inmobiliaria, CRIMINAL, textoGimnasio } from './convenios';
+import { AHORRO_COMIDAS, COCINA, EFECTO, ICH, ICH_SPONSOR, KAMPA, ahorroFechas, comidaGratis, descuentoObras, nivelConvenio, textoKampa, INMOBILIARIAS, LAS_INMOBILIARIAS, textoInmobiliaria, type Inmobiliaria, CRIMINAL, textoGimnasio, CLINICAS, CLINICA_PAGA, EQUIPO_MEDICO, clinicaSponsor, textoClinica } from './convenios';
 import { TEXTO_SALUD, nombreObraSocial } from './acuerdos';
 import { PRESTIGIO_VIEJOS, factorSponsor, moverPrestigio, sociosPrestigio } from './prestigio';
 import { Rng, clamp } from './rng';
 import { overall } from './players';
 import { BEN_KEYS, CONVENCIDO, costoBenFecha, costoPropuesta, firmarPropuesta, interes, interesMaximo, limpiarBeneficios, revisar, sugerir, type Propuesta } from './propuesta';
 import { logMoney } from './market';
-import { APELLIDOS, NOMBRES } from './names';
+import { APELLIDOS, NOMBRES, NOMBRES_MUJER } from './names';
 import { costoCantera } from './m19';
 import type { Club, Fixture, GameState, InstContacto, InstKey, Instalaciones, Player, SponsorDeal, SponsorExtra, Staff, StaffKey } from './types';
 
@@ -174,9 +174,19 @@ export const STAFF: Record<StaffKey, StaffInfo> = {
   ojeador: { nombre: 'Ojeador de juveniles', efecto: 'Recorre los clubes del interior buscando pibes. Cuanto mejor, más juveniles encuentra cada temporada y con más futuro.' },
   juveniles: { nombre: 'Entrenador de juveniles', efecto: 'Dirige la M19: los pibes mejoran más rápido, la M19 gana más partidos y de Infantiles suben chicos mejores.' },
   fisico: { nombre: 'Preparador físico', efecto: 'El equipo termina más fuerte: rinde más en los últimos 20 minutos. Y los de 30 años para arriba pierden menos velocidad, resistencia y dureza de una temporada a la otra.' },
+  psicologo: { nombre: 'Psicólogo o psicóloga', efecto: 'Cada fecha les sube la moral a los jugadores, y más todavía a los bajoneados, que por eso rinden menos. Con la moral bien también es más fácil que quieran renovar.' },
   pateo: { nombre: 'Entrenador de patadas', efecto: 'Trabaja aparte con tres jugadores que elegís vos y les sube la precisión y la potencia de la patada.' },
 };
-export const STAFF_ORDER: StaffKey[] = ['nutricionista', 'kinesiologo', 'medico', 'fisico', 'ayudante', 'pateo', 'ojeador', 'juveniles'];
+export const STAFF_ORDER: StaffKey[] = ['nutricionista', 'kinesiologo', 'medico', 'psicologo', 'fisico', 'ayudante', 'pateo', 'ojeador', 'juveniles'];
+/** El puesto como se dice para esa persona: "psicóloga" si es mujer. */
+export function puestoStaff(k: StaffKey, nombre: string): string {
+  if (k !== 'psicologo') return STAFF[k].nombre;
+  return NOMBRES_MUJER.some((n) => nombre.startsWith(`${n} `)) ? 'Psicóloga' : 'Psicólogo';
+}
+/** Nombres de pila para un puesto: en psicología hay tantos hombres como mujeres. */
+const nombrePila = (k: StaffKey, rng: Rng) => rng.pick(k === 'psicologo' && rng.chance(0.5) ? NOMBRES_MUJER : NOMBRES);
+/** Una persona cualquiera para el puesto. */
+export const personaStaff = (k: StaffKey, rng: Rng) => `${nombrePila(k, rng)} ${rng.pick(APELLIDOS)}`;
 /** Sueldo por fecha según las estrellas (1 a 5). */
 export const SUELDO_ESTRELLAS = [0, 50_000, 90_000, 150_000, 230_000, 380_000];
 // Los niveles viejos (bueno, muy bueno, excelente) equivalen a 2, 4 y 5 estrellas.
@@ -194,6 +204,9 @@ export function staffEstrellas(c: Club, k: StaffKey): number {
 export const COSTO_DIVISION: Record<string, number> = { A: 1, B: 0.75, C: 0.5 };
 export const costoDiv = (c: Club) => COSTO_DIVISION[categoria(c.division)] ?? 1;
 export const staffSueldo = (estrellas: number, c?: Club) => Math.round(((SUELDO_ESTRELLAS[estrellas] ?? 0) * (c ? costoDiv(c) : 1)) / 1000) * 1000;
+
+/** Qué parte del sueldo de un empleado paga el club: el sponsor puede pagar todo, o una clínica parte del equipo médico. */
+export const parteStaff = (c: Club, k: StaffKey) => (c.sponsor?.extra?.tipo === 'sueldos' ? 0 : EQUIPO_MEDICO.includes(k) ? 1 - CLINICA_PAGA[clinicaSponsor(c)] : 1);
 
 function hashStr(s: string) {
   let h = 2166136261;
@@ -224,7 +237,7 @@ export function nombreStaff(c: Club, k: StaffKey): string {
   if (fijo) return fijo;
   if (p) return p.nombre;
   const rng = new Rng(hashStr(`${c.id}|${k}|staff`));
-  return `${rng.pick(NOMBRES)} ${rng.pick(APELLIDOS)}`;
+  return personaStaff(k, rng);
 }
 
 export interface CandidatoStaff {
@@ -245,7 +258,7 @@ export function candidatosStaff(g: GameState, k: StaffKey): CandidatoStaff[] {
   const usados = new Set<string>(actual ? [actual] : []);
   return rangos.map(([a, b]) => {
     let nombre = '';
-    do nombre = `${rng.pick(NOMBRES)} ${rng.pick(APELLIDOS)}`;
+    do nombre = personaStaff(k, rng);
     while (usados.has(nombre));
     let estrellas = rng.int(a, b);
     if (leToca && conNombre[b] && !usados.has(conNombre[b])) estrellas = b;
@@ -253,8 +266,9 @@ export function candidatosStaff(g: GameState, k: StaffKey): CandidatoStaff[] {
     while (estrellas > 1 && usados.has(conNombre[estrellas])) estrellas--;
     if (conNombre[estrellas]) nombre = conNombre[estrellas];
     usados.add(nombre);
-    const sueldo = staffSueldo(estrellas, club);
-    return { nombre, estrellas, sueldo, prima: sueldo * 2 };
+    const entero = staffSueldo(estrellas, club);
+    const sueldo = Math.round(entero * parteStaff(club, k));
+    return { nombre, estrellas, sueldo, prima: entero * 2 };
   }).sort((x, y) => y.estrellas - x.estrellas);
 }
 
@@ -263,10 +277,10 @@ export function contratarStaff(g: GameState, k: StaffKey, cand: CandidatoStaff):
   const c = g.clubs[g.userClubId];
   if (c.presupuesto < cand.prima + cand.sueldo * fechasRestantes(g)) throw new Error('No alcanza la plata para la prima y su sueldo de lo que queda de la temporada.');
   c.presupuesto -= cand.prima;
-  logMoney(g, `Contratación: ${cand.nombre} (${STAFF[k].nombre.toLowerCase()}, ${cand.estrellas}★)`, -cand.prima);
+  logMoney(g, `Contratación: ${cand.nombre} (${puestoStaff(k, cand.nombre).toLowerCase()}, ${cand.estrellas}★)`, -cand.prima);
   c.staffPersonas = { ...(c.staffPersonas ?? {}), [k]: { nombre: cand.nombre, estrellas: cand.estrellas } };
   c.staff[k] = efectoEstrellas(cand.estrellas);
-  return `Contrataste a ${cand.nombre} como ${STAFF[k].nombre.toLowerCase()} (${cand.estrellas} ${cand.estrellas === 1 ? 'estrella' : 'estrellas'}).`;
+  return `Contrataste a ${cand.nombre} como ${puestoStaff(k, cand.nombre).toLowerCase()} (${cand.estrellas} ${cand.estrellas === 1 ? 'estrella' : 'estrellas'}).`;
 }
 
 export function despedirStaff(g: GameState, k: StaffKey): string {
@@ -279,7 +293,7 @@ export function despedirStaff(g: GameState, k: StaffKey): string {
 
 export function staffInicial(rep: number): Staff {
   const n = rep >= 72 ? 2 : rep >= 62 ? 1 : 0;
-  return { nutricionista: n, kinesiologo: n, medico: rep >= 58 ? Math.max(1, n) : 0, ayudante: n, ojeador: rep >= 66 ? 1 : 0, juveniles: rep >= 70 ? 1 : 0, pateo: 0, fisico: 0 };
+  return { nutricionista: n, kinesiologo: n, medico: rep >= 58 ? Math.max(1, n) : 0, ayudante: n, ojeador: rep >= 66 ? 1 : 0, juveniles: rep >= 70 ? 1 : 0, pateo: 0, fisico: 0, psicologo: 0 };
 }
 
 
@@ -350,7 +364,7 @@ export function gastosFecha(g: GameState, c: Club) {
   const sueldos = c.plantel.reduce((s, id) => s + (g.players[id]?.sueldo ?? 0), 0);
   // Si el sponsor paga los sueldos de los empleados, al club no le cuestan nada.
   // Un ídolo del club que vuelve como empleado cobra un 30% menos.
-  const empleados = c.sponsor?.extra?.tipo === 'sueldos' ? 0 : STAFF_ORDER.reduce((s, k) => s + Math.round(staffSueldo(staffEstrellas(c, k), c) * (c.staffPersonas?.[k]?.idolo ? 0.7 : 1)), 0);
+  const empleados = STAFF_ORDER.reduce((s, k) => s + Math.round(staffSueldo(staffEstrellas(c, k), c) * parteStaff(c, k) * (c.staffPersonas?.[k]?.idolo ? 0.7 : 1)), 0);
   const mant = Math.round(INST_ORDER.reduce((s, k) => s + INST[k].mant * nivelInst(c, k), 0) * costoDiv(c));
   const cantera = c.id === g.userClubId ? costoCantera(g) : 0;
   const beneficios = c.plantel.reduce((s, id) => s + costoBenFecha(c, g.players[id]?.beneficios), 0);
@@ -549,6 +563,8 @@ export function sponsorOffers(rep: number, rng: Rng, club?: Club, renuevaSalud?:
     // Una de las dos inmobiliarias; la otra puede llegar como sponsor chico.
     ofertaInmobiliaria(rng.pick(LAS_INMOBILIARIAS), base),
     ofertaCriminal(base),
+    // Con su propio azar, para no cambiar el resto de la temporada.
+    ofertaClinica(new Rng((rng.s ^ 0xc11c11c1) >>> 0 || 11).pick(CLINICAS), base),
   ];
 }
 
@@ -592,6 +608,9 @@ export const ofertaInmobiliaria = (k: Inmobiliaria, base: number): SponsorDeal =
 
 /** El gimnasio Criminal siempre se ofrece: presta dos niveles de gimnasio mientras sea tu sponsor. */
 export const ofertaCriminal = (base: number): SponsorDeal => ({ nombre: CRIMINAL, tipo: 'fijo', fijo: Math.round((base * 0.5) / 100_000) * 100_000, porVictoria: 0, extra: { tipo: 'gimnasio', texto: textoGimnasio(2) } });
+
+/** Siempre se ofrece una clínica u hospital: menos plata, pero atienden al plantel y pagan parte del equipo médico. */
+export const ofertaClinica = (nombre: string, base: number): SponsorDeal => ({ nombre, tipo: 'fijo', fijo: Math.round((base * 0.4) / 100_000) * 100_000, porVictoria: 0, extra: { tipo: 'clinica', texto: textoClinica(2) } });
 
 /** Kampa siempre se ofrece: menos plata, pero el plantel come sano y llega mejor físicamente. */
 export const ofertaKampa = (base: number): SponsorDeal => ({ nombre: KAMPA, tipo: 'fijo', fijo: Math.round((base * 0.4) / 100_000) * 100_000, porVictoria: 0, extra: { tipo: 'sano', texto: textoKampa(2) } });
@@ -658,7 +677,7 @@ export function pierdeSponsor(c: Club): string {
   const t = s.extra?.tipo;
   return [
     s.porVictoria ? 'el premio por cada partido ganado' : '',
-    t === 'sueldos' ? 'los sueldos de los empleados pagos' : t === 'titulo' ? 'el premio por salir campeón' : t === 'salud' ? 'la obra social gratis' : t === 'obra' && s.nombre === ICH ? 'el descuento en las obras' : t === 'sano' ? 'la comida saludable' : t === 'gimnasio' ? 'los niveles de más del gimnasio' : t === 'deptos' ? 'los deptos más baratos' : '',
+    t === 'sueldos' ? 'los sueldos de los empleados pagos' : t === 'titulo' ? 'el premio por salir campeón' : t === 'salud' ? 'la obra social gratis' : t === 'obra' && s.nombre === ICH ? 'el descuento en las obras' : t === 'sano' ? 'la comida saludable' : t === 'clinica' ? 'la atención de la clínica' : t === 'gimnasio' ? 'los niveles de más del gimnasio' : t === 'deptos' ? 'los deptos más baratos' : '',
   ].filter(Boolean).join(' y ');
 }
 
@@ -743,6 +762,7 @@ export function initClubBusiness(c: Club) {
   c.staff.juveniles ??= 0;
   c.staff.pateo ??= 0;
   c.staff.fisico ??= 0;
+  c.staff.psicologo ??= 0;
   c.obras ??= [];
   c.sponsor ??= null;
 }

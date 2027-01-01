@@ -43,15 +43,16 @@ import { INTL_NOMBRE, INTL_PREMIO, avanzarIntl, elegirRivales, fixturesGrupo } f
 import { rematarCamisetas, renovarMarca, venderMerch } from './merch';
 import { asistencia, cobrarTemporada, pasarAAmateur, initClubBusiness, saldarGastos, ofrecerCocina, signSponsor, sponsorOffers, presentarGrandes, sumarGrandes, weeklyFinances } from './club';
 import { cobrarCuotasBanco } from './banco';
+import { animar } from './psicologo';
 import { EDAD_CUIDADO, FISICO, cuidadoVeteranos } from './preparador';
-import { acuerdosTrasPartido, iniciarAcuerdos, nuevaTemporadaAcuerdos, presentarICH, presentarKampa, presentarNuevos, vencerGracia } from './acuerdos';
-import { CRIMINAL, EFECTO, ICH, SANO, nivelConvenio, nivelGimnasio, nivelKampa } from './convenios';
+import { acuerdosTrasPartido, iniciarAcuerdos, nuevaTemporadaAcuerdos, presentarClinica, presentarICH, presentarKampa, presentarNuevos, vencerGracia } from './acuerdos';
+import { CRIMINAL, EFECTO, ICH, SANO, nivelConvenio, nivelGimnasio, nivelKampa, nivelClinica } from './convenios';
 import { afterUserMatch, closeCareerSeason, generarPropuesta, makeObjective, newCareer, startCareerSeason } from './career';
 import type {
   Club, Comp, DivId, Fixture, GameState, MatchResult, Player, Pos, SeasonRecord, StandingRow, Tactics,
 } from './types';
 
-export const SAVE_VERSION = 53;
+export const SAVE_VERSION = 54;
 /** Cuántas fechas tiene la liga esta temporada (26 con el Top 14; las temporadas viejas, 18). */
 export const fechasLiga = (g: Pick<GameState, 'fechas'>) => g.fechas ?? 18;
 /** La última ronda del año: la Final de Campeones (o las finales, si en esa temporada no se jugó el Pampeano). */
@@ -557,7 +558,8 @@ function weeklyRecovery(g: GameState, played: Fixture[], rng: Rng) {
     if (p.lesion > 0) p.lesion--;
     // El kinesiólogo acelera la recuperación.
     if (p.lesion > 1 && club && rng.chance(0.18 * (club.staff?.kinesiologo ?? 0))) p.lesion--;
-    if (p.lesion > 1 && nivelConvenio(club, 'clinica') && rng.chance(EFECTO.clinicaCura[nivelConvenio(club, 'clinica')])) p.lesion--;
+    if (p.lesion > 1 && nivelClinica(club) && rng.chance(EFECTO.clinicaCura[nivelClinica(club)])) p.lesion--;
+    animar(club, p);
     const extra = club ? ENERGIA_ENTRENO[club.entrenamiento.intensidad] + 2.5 * (club.staff?.nutricionista ?? 0) + 1.5 * nivelGimnasio(club) + SANO.energia[nivelKampa(club)] + nivelConvenio(club, 'micros') : 10;
     p.energia = Math.round(clamp(p.energia + (playedIds.has(p.id) ? 20 : 26) + extra, 0, 100));
   }
@@ -1610,6 +1612,12 @@ export function migrate(g: GameState): GameState {
     const texto = separarRegional(g, new Rng((g.rng ^ 0x53535353) >>> 0 || 53));
     if (texto) addNews(g, '🌾 Pampeano A y Pampeano B, por separado', texto);
     g.version = 53;
+  }
+  if (g.version < 54) {
+    // Luca: clínicas y hospitales que pueden ser sponsors.
+    presentarClinica(g, new Rng((g.rng ^ 0x54545454) >>> 0 || 54));
+    addNews(g, '🏥 Clínicas y hospitales quieren ser sponsors', 'Si firmás con una, los lesionados vuelven antes, hay menos lesiones y te pagan parte del equipo médico y de la obra social. Se ofrecen en Club > Sponsors.');
+    g.version = 54;
   }
   // Luca: los pilares son izquierdos o derechos (no cambia nada si ya tienen lado).
   if (ponerLados(g)) addNews(g, '💪 Pilares izquierdos y derechos', 'Cada pilar ahora tiene su lado: el izquierdo usa la 1 y el derecho la 3. Del otro lado rinden menos. Algunos juegan de los dos lados y valen más. Además, los pilares se cansan más que el resto: conviene cambiarlos en el segundo tiempo.');

@@ -3,7 +3,7 @@ import { useGame } from './App';
 import { ClubDibujo } from './ClubDibujo';
 import {
   INST, INST_CONTACTOS, INST_ESTADIO, VIEJOS, ingresoViejos, nivelInst, STAFF, STAFF_ORDER, asistencia, build, canBuild, fechasObra, candidatosStaff, capacidad, contratarStaff, cuotaSocio,
-  costoDiv, despedirStaff, fechasRestantes, fechasPorJugar, staffSueldo, gastosFecha, nombreStaff, precioReferencia, staffEstrellas,
+  costoDiv, despedirStaff, puestoStaff, fechasRestantes, fechasPorJugar, staffSueldo, parteStaff, gastosFecha, nombreStaff, precioReferencia, staffEstrellas,
 } from '../engine/club';
 import { isLeague, userFixture } from '../engine/game';
 import { ANIO, formatMoney, porAnio } from './common';
@@ -11,6 +11,8 @@ import { IcoBanco, IcoCaja, IcoEntrada, IcoEstadio, IcoJuveniles, IcoMerch, IcoS
 import { Juveniles } from './Cantera';
 import { ICH, descuentoObras, ichSponsor } from '../engine/convenios';
 import { Banco } from './Banco';
+import { animoPlantel } from '../engine/psicologo';
+import { moralText } from './Squad';
 import { PateadoresBox } from './Pateadores';
 import { Sponsors } from './Sponsors';
 import { MerchTienda } from './Merch';
@@ -328,6 +330,21 @@ function Mejora({ k }: { k: InstKey }) {
   );
 }
 
+/** Cómo anda la moral del plantel, para saber si hace falta. */
+function AnimoBox() {
+  const { g } = useGame();
+  const { promedio, bajoneados } = animoPlantel(g, g.clubs[g.userClubId]);
+  const mas = bajoneados.length - 4;
+  return (
+    <p className="small" style={{ margin: 0 }}>
+      Moral del plantel: <b>{moralText(promedio).toLowerCase()} ({promedio} de 100)</b>.{' '}
+      {bajoneados.length
+        ? <>Bajoneados: {bajoneados.slice(0, 4).map((p) => `${p.apellido} (${Math.round(p.moral)})`).join(', ')}{mas > 0 && ` y ${mas} más`}.</>
+        : 'No hay ninguno bajoneado.'}
+    </p>
+  );
+}
+
 function Empleados() {
   const { g, refresh, toast } = useGame();
   const c = g.clubs[g.userClubId];
@@ -350,7 +367,7 @@ function Empleados() {
         const e = staffEstrellas(c, k);
         return (
           <section key={k} className="card stack">
-            <h3>{STAFF[k].nombre}</h3>
+            <h3>{e > 0 ? puestoStaff(k, nombreStaff(c, k)) : STAFF[k].nombre}</h3>
             <p className="small" style={{ margin: 0 }}>{STAFF[k].efecto}</p>
             {e > 0 ? (
               <div className="row" style={{ justifyContent: 'space-between', gap: 8 }}>
@@ -358,11 +375,12 @@ function Empleados() {
                   <div className="name">{nombreStaff(c, k)}{c.staffPersonas?.[k]?.idolo && <span className="pers pers-declub"> ⭐ Ídolo del club</span>}</div>
                   <Stars n={e} />
                 </div>
-                <div className="small muted" style={{ textAlign: 'right' }}>Cobra {formatMoney(staffSueldo(e, c) * ANIO)}<br />por año</div>
+                <div className="small muted" style={{ textAlign: 'right' }}>Cobra {formatMoney(staffSueldo(e, c) * ANIO)}<br />por año{parteStaff(c, k) < 1 && <><br />{parteStaff(c, k) ? `El sponsor paga el ${Math.round((1 - parteStaff(c, k)) * 100)}%` : 'Lo paga el sponsor'}</>}</div>
               </div>
             ) : (
               <div className="small muted">No tenés {STAFF[k].nombre.toLowerCase()}.</div>
             )}
+            {k === 'psicologo' && <AnimoBox />}
             {k === 'pateo' && e > 0 && <PateadoresBox sinNombre onChange={refresh} />}
             <div className="row" style={{ gap: 8 }}>
               <button className="btn small grow" onClick={() => setElegir(k)}>
@@ -386,6 +404,7 @@ function Empleados() {
                 <div className="row" style={{ justifyContent: 'space-between', gap: 8 }}>
                   <div>
                     <div className="name">{cand.nombre}</div>
+                    {elegir === 'psicologo' && <div className="small muted">{puestoStaff(elegir, cand.nombre)}</div>}
                     <Stars n={cand.estrellas} />
                   </div>
                   <div className="small" style={{ textAlign: 'right' }}>
