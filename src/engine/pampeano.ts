@@ -39,7 +39,7 @@ const LISTAS: Record<string, Lista> = {
     FUL: 'Pedro Hernández Coste +5',
   },
   SPR: {
-    PIL: 'Iván Ballesteros +2, Luca Amalfitani +2, Felipe Mayol +0, Luca Saracino -1',
+    PIL: 'Iván Ballesteros +2, Luca Amalfitani +2, Felipe Mayol +0, Luca Saracino -1, Josué Ballesteros +5',
     HOO: 'Guido Potente +2, Eliseo Esteban -1, Santiago Álvarez -1',
     SEG: 'Juan_Ignacio Cecive +5, Tomás García Fierro +2, Pedro Cedarry +2, Enzo Stocco +1, Manuel De_Dios +0',
     TER: 'Ignacio Castañón +4, Martín Naselli +2, Mateo Arabia +2, Bautista Dallan +1, Francisco Lombardo -1',

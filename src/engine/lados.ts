@@ -12,7 +12,7 @@ const IZQUIERDOS = [
   'Franco Diviesti', 'Federico Lucca Ibos', 'Juan Cruz Bottoni', 'Isidro Bosch', 'Miguel Prince', 'Facundo Scaiano',
   'Marcos Piccinini', 'Francisco Calandra', 'Francisco Ferronato', 'Lucas Roque Pitt', 'Joaquín Yakiche', 'Francisco Garoby',
   'Elio Basualdo', 'Manuel Puertas', 'Ariel del Cerro', 'Fabrizio Cebron', 'Diego Torres Agüero', 'Tomás Barbaccia',
-  'Tomás Gallo', 'José Carro', 'Ezequiel Reyes', 'Felipe Rubio', 'Tomás Sestelo',
+  'Tomás Gallo', 'José Carro', 'Ezequiel Reyes', 'Felipe Rubio', 'Tomás Sestelo', 'Josué Ballesteros',
   'Mayco Vivas', 'Thomas Gallo', 'Boris Wenger', 'Rodrigo Martínez',
 ];
 const DERECHOS = [
@@ -22,8 +22,8 @@ const DERECHOS = [
   'Juan Manuel Gobet', 'Bautista Solveyra', 'Renzo Zanella', 'Blas Coria', 'Bruno Montenegro', 'Franco Bombini', 'Guido Bertozzi',
   'Tomás Rapetti', 'Joel Sclavi', 'Pedro Delgado', 'Francisco Coria Marchetti', 'Francisco Moreno',
 ];
-/** Aparecieron con la 1 y con la 3. */
-const DE_LOS_DOS = ['Tomás Gallo', 'Francisco Garoby', 'Felipe Galli'];
+/** Aparecieron con la 1 y con la 3. Ballesteros (Sporting) lo pidió Luca. */
+const DE_LOS_DOS = ['Tomás Gallo', 'Francisco Garoby', 'Felipe Galli', 'Josué Ballesteros'];
 /** Pilares que también jugaron de hooker en 2026 y no lo tenían cargado. */
 const TAMBIEN_HOOKER = ['Ignacio Noel'];
 
