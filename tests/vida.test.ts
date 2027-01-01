@@ -64,7 +64,7 @@ describe('vida afuera de la cancha', () => {
     expect(s.bench).toHaveLength(8);
     m.live.resume();
     expect(m.live.substitute(k, 5, a)).toContain('segundo tiempo');
-    s.penal = 'palos';
+    m.live.setTactics(k, { preguntar: 'nunca', penales: { propias: 'line', mitad: 'palos', rival22: 'palos', rival5: 'palos' } });
     for (let i = 0; i < 200 && m.live.pause?.kind !== 'entretiempo'; i++) m.live.step();
     expect(m.live.events.some((e) => e.text.includes('rindió el final'))).toBe(true);
     const slot = s.xv.findIndex((_, i) => !m.live.isOff(s, i));

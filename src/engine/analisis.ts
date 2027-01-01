@@ -43,13 +43,13 @@ function sectores(c: Club, g: GameState): Record<Sector, number> {
 
 const DEBIL: Record<Sector, (r: Club) => Consejo> = {
   scrum: (r) => ({ texto: `El scrum de ${r.nombre} es flojo: si empujamos, les ganamos la pelota y sacamos penales.`, aplicar: { scrum: 'empujar' }, accion: 'Scrum: empujar' }),
-  line: () => ({ texto: `Sus saltadores no son de los mejores: tirá el line y armá maul, que ahí los lastimamos.`, aplicar: { line: 'maul' }, accion: 'Line: maul' }),
+  line: () => ({ texto: `Sus saltadores no son de los mejores: tirá el line y armá maul, que ahí los lastimamos.`, aplicar: { lineJuego: 'maul' }, accion: 'Line: maul' }),
   tackleBacks: (r) => ({ texto: `Los backs de ${r.nombre} tacklean mal: hay que abrir la pelota rápido para nuestros backs.`, aplicar: { ataque: 'abrir' }, accion: 'Ataque: abrir' }),
   velocidad: () => ({ texto: 'Sus wings y su fullback son lentos: si les ganamos la espalda, es try.', aplicar: { ataque: 'abrir' }, accion: 'Ataque: abrir' }),
   altas: () => ({ texto: 'Su fondo no agarra bien las pelotas altas: hay que patearles mucho.', aplicar: { pie: 'mucho', salida: 'alta' }, accion: 'Patear mucho y salida alta' }),
   pateador: () => ({ texto: 'No tienen un buen pateador: con defensa agresiva arriesgamos poco, porque los penales no los meten.', aplicar: { defensa: 'agresiva' }, accion: 'Defensa: agresiva' }),
   aire: () => ({ texto: 'Llegan con poco aire: en el último cuarto se caen. Guardá los cambios para el segundo tiempo y apretá al final.' }),
-  ruck: (r) => ({ texto: `Los terceras líneas de ${r.nombre} no ganan el ruck: jugá con los forwards y cerrado.`, aplicar: { ataque: 'forwards' }, accion: 'Ataque: forwards' }),
+  ruck: (r) => ({ texto: `Los terceras líneas de ${r.nombre} no ganan el ruck: jugá cerrado y comprometé gente, que les robamos pelotas.`, aplicar: { ataque: 'forwards', ruckDef: 'comprometer' }, accion: 'Ataque con forwards y comprometer gente en los rucks' }),
 };
 
 const FUERTE: Record<Sector, string> = {

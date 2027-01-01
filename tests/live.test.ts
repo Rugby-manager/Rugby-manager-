@@ -30,7 +30,7 @@ describe('partido en vivo', () => {
       } else if (live.pause?.kind === 'penal') {
         penales++;
         live.decidePenalty(penales % 2 ? 'line' : 'palos');
-      }
+      } else live.resume();
     }
     expect(sawHalf).toBe(true);
     expect(live.finished).toBe(true);
@@ -52,8 +52,8 @@ describe('partido en vivo', () => {
     const live = m.live;
     while (live.t < 70 && !live.finished) {
       live.step();
-      if (live.pause?.kind === 'entretiempo' || live.pause?.kind === 'previa') live.resume();
       if (live.pause?.kind === 'penal') live.decidePenalty('palos');
+      else if (live.pause) live.resume();
     }
     const me = live.side(side);
     const tired = me.xv.filter((p) => p && (live.energia.get(p.id) ?? 100) < 85).length;
