@@ -192,6 +192,8 @@ export const STAFF_CON_NOMBRE: Partial<Record<StaffKey, Record<number, string>>>
   kinesiologo: { 5: 'Ignacio Belaunzarán', 4: 'Luca Gravelloni' },
   medico: { 5: 'Franco Porini' },
   ojeador: { 5: 'Tomás Oliveti' },
+  juveniles: { 5: 'Hugo Cecive' },
+  pateo: { 5: 'Marcos Agustín García' },
 };
 /** Aunque la suerte no los traiga, se ofrecen por lo menos una vez cada tantas fechas (y al empezar la temporada). */
 const CADA_CON_NOMBRE = 3;
