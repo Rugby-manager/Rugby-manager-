@@ -68,6 +68,29 @@ function trasnochar(g: GameState, f: Fixture): { p: Player; baja: number }[] {
   return out.sort((a, b) => b.baja - a.baja);
 }
 
+/** En los terceros tiempos largos, cada tanto un pilar se pone de novio (idea de Luca). */
+export const NOVIAZGO = { chance: 0.35, dos: 0.2, moral: 10 };
+function pilaresDeNovio(g: GameState, f: Fixture): string {
+  const rng = new Rng((g.rng ^ 0x2d0e1a5f ^ Math.round(f.round * 6151)) >>> 0);
+  if (!rng.chance(NOVIAZGO.chance)) return '';
+  const solteros = g.clubs[g.userClubId].plantel
+    .map((id) => g.players[id])
+    .filter((p) => p && p.pos === 'PIL' && p.edad >= 20 && !p.casado && !p.deNovio && !p.ausente && !p.en7);
+  const ps = rng.shuffle(solteros).slice(0, rng.chance(NOVIAZGO.dos) ? 2 : 1);
+  if (!ps.length) return '';
+  for (const p of ps) {
+    p.deNovio = true;
+    p.moral = clamp(p.moral + NOVIAZGO.moral, 20, 100);
+  }
+  if (ps.length === 2) return ` 💘 ¡Y los pilares ${ps[0].apellido} y ${ps[1].apellido} volvieron de novios! No se les borra la sonrisa: +${NOVIAZGO.moral} de moral para cada uno.`;
+  const textos = [
+    `¡Y el pilar ${ps[0].apellido} consiguió novia! Llegó al entrenamiento silbando`,
+    `¡Y el pilar ${ps[0].apellido} se puso de novio! Bailó toda la noche y nadie sabía que bailaba tan bien`,
+    `¡Y el pilar ${ps[0].apellido} volvió enamorado! Ahora empuja el scrum con una sonrisa`,
+  ];
+  return ` 💘 ${rng.pick(textos)}: +${NOVIAZGO.moral} de moral.`;
+}
+
 /** El último partido oficial tuyo, si todavía no hiciste el tercer tiempo. */
 export function tercerPendiente(g: GameState): Fixture | null {
   const me = g.userClubId;
@@ -131,6 +154,7 @@ export function hacerTercer(g: GameState, id: OpcionTercer['id']): string {
     const sube = Math.round(Math.min(d, tope - prestigioClub(c)) * 10) / 10;
     if (sube > 0) moverPrestigio(g, sube, motivo);
   };
+  const nocheLarga = (inicio: string) => contarCansados(inicio) + pilaresDeNovio(g, f);
   const contarCansados = (inicio: string) => {
     const cansados = trasnochar(g, f);
     if (!cansados.length) return `${inicio} Y nadie quedó cansado.`;
@@ -144,8 +168,8 @@ export function hacerTercer(g: GameState, id: OpcionTercer['id']): string {
     mov(plan.moral);
     hin(plan.hinchada);
     prest(plan.prestigio, plan.tope, `${plan.texto}, con ${rival}`);
-    if (plan.id === 'fiesta') return contarCansados(gano ? '¡Una fiesta que se va a recordar años!' : `Nadie se acordó del resultado: ${rival} se fue hablando maravillas de tu club.`);
-    if (plan.id === 'extendido') return contarCansados(inicioExtendido);
+    if (plan.id === 'fiesta') return nocheLarga(gano ? '¡Una fiesta que se va a recordar años!' : `Nadie se acordó del resultado: ${rival} se fue hablando maravillas de tu club.`);
+    if (plan.id === 'extendido') return nocheLarga(inicioExtendido);
     if (plan.id === 'picada') return 'Fiambre, queso y unas gaseosas. Sencillo, pero el rival se fue bien atendido.';
     return gano ? '¡Asado de campeones! El vestuario está unido.' : 'El asado ayudó a pasar el mal trago.';
   }
@@ -161,7 +185,7 @@ export function hacerTercer(g: GameState, id: OpcionTercer['id']): string {
     logMoney(g, 'Tercer tiempo extendido', -COSTO_EXTENDIDO.visitante);
     mov(6);
     prest(3, TOPE_VISITANTE.extendido, `Tercer tiempo extendido con ${rival}`);
-    return contarCansados(inicioExtendido);
+    return nocheLarga(inicioExtendido);
   }
   if (id === 'compartir') {
     c.presupuesto -= 150_000;
