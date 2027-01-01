@@ -166,8 +166,14 @@ export type MaulDef = 'detener' | 'meter' | 'desarmar';
 export type ZonaPenal = 'propias' | 'mitad' | 'rival22' | 'rival5';
 export type PenalOpcion = 'palos' | 'line' | 'scrum' | 'jugar';
 /** Situaciones en las que el partido en vivo te puede preguntar qué hacer. */
-export type SituacionTipo = 'scrum' | 'lineJuego' | 'scrumDef' | 'lineDef' | 'ruckDef' | 'maulDef';
-export type CuandoPreguntar = 'importantes' | 'todas' | 'nunca';
+export type SituacionTipo = 'scrum' | 'lineJuego' | 'scrumDef' | 'lineDef' | 'ruckDef' | 'maulDef' | 'ataque22' | 'salida22';
+/** Con la pelota cerca del ingoal rival. 'normal': lo deciden ellos en la cancha. */
+export type Ataque22 = 'normal' | 'pick' | 'abrir' | 'cruzada' | 'drop';
+/** Con la pelota en las 22 propias. */
+export type Salida22 = 'normal' | 'patear' | 'alta' | 'jugar';
+/** Momentos del partido en los que se cambia la manera de jugar por un rato. */
+export type MomentoTipo = 'rumbo' | 'unoMenos' | 'unoMas' | 'finalArriba' | 'finalAbajo' | 'finalIgual';
+export type CuandoPreguntar = 'pocas' | 'importantes' | 'todas' | 'nunca';
 export type PenalPolicy = 'preguntar' | PenalOpcion;
 export type JugadaSalida = 'larga' | 'corta' | 'alta';
 
@@ -185,6 +191,8 @@ export interface Tactics {
   lineDef?: LineDef;
   ruckDef?: RuckDef;
   maulDef?: MaulDef;
+  ataque22?: Ataque22;
+  salida22?: Salida22;
   penales?: Partial<Record<ZonaPenal, PenalPolicy>>;
   /** Cuándo te pregunta en vivo por scrums, lines, rucks y mauls (si no está: 'importantes'). */
   preguntar?: CuandoPreguntar;
