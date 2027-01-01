@@ -703,6 +703,11 @@ function SeasonEnd() {
             <b>Reubicación del Pampeano:</b> {p.global} en el global. {p.ganador === p.primera ? `${n(p.primera)} se queda en el A.` : `${n(p.ascenso)} sube al A y ${n(p.primera)} baja al B.`}
           </p>
         ))}
+        {!!rec.ascP?.length && !rec.repechajes?.some((p) => p.cual === 'P') && (
+          <p className="small">
+            <b>Ascensos y descensos:</b> suben al Pampeano A {rec.ascP.map(n).join(' y ')}. Bajan al B {rec.descP!.map(n).join(' y ')}.
+          </p>
+        )}
         {rec.campeonB && (
           <p className="small">
             <b>Primera B:</b> campeón {n(rec.campeonB)}.{rec.campeonC && <> <b>Primera C:</b> campeón {n(rec.campeonC)}.</>} Fue la última temporada de las dos.
