@@ -3,9 +3,10 @@
 import { Rng, clamp } from './rng';
 import { isAvailable } from './players';
 import { esPers } from './personalidad';
+import { fechaRonda } from './calendario';
 import type { GameState, Player } from './types';
 
-export type TipoVida = 'casamiento' | 'viaje' | 'final' | 'recibida' | 'macana';
+export type TipoVida = 'casamiento' | 'viaje' | 'final' | 'recibida' | 'macana' | 'despedida';
 /** Lo que les pasa por no quedarse quietos en la semana. */
 export type Macana = 'bautismo' | 'futbol' | 'boliche' | 'copas' | 'padel' | 'asado';
 
@@ -17,6 +18,8 @@ export interface VidaEvento {
   /** Casamiento: el primero de la lista es el que se casa (si no, es de un amigo de todos). */
   propio?: boolean;
   macana?: Macana;
+  /** Viaje: se va a esquiar (en nuestro verano, allá es invierno). */
+  esqui?: boolean;
   /** Viaje o lesión: cuántas fechas falta. */
   fechas?: number;
 }
@@ -29,6 +32,8 @@ export interface Vida {
   finales?: { playerId: string; chance: number }[];
   /** Temporada en la que prohibiste los bautismos. */
   sinBautismos?: number;
+  /** El que ya tuvo la despedida de soltero: es el próximo en casarse. */
+  novio?: string;
 }
 
 export interface OpcionVida {
@@ -43,6 +48,11 @@ export const MIN_DISPONIBLES = 21;
 
 const CARRERAS = ['Abogacía', 'Contador', 'Ingeniería', 'Medicina', 'Arquitectura', 'Kinesiología', 'Educación Física', 'Veterinaria', 'Administración', 'Agronomía'];
 const DESTINOS = ['a Bariloche', 'a Brasil', 'a las Cataratas', 'a Mendoza', 'a Salta', 'a Uruguay', 'a Córdoba', 'a la nieve', 'a Europa', 'a la costa'];
+/** Para esquiar en enero o febrero hay que ir al norte. */
+const NIEVE = ['a Andorra', 'a los Alpes', 'a Aspen', 'a Colorado', 'a los Pirineos'];
+/** Meses (0 = enero) en los que se va la gente a esquiar y en los que más se hacen las despedidas. */
+const MESES_ESQUI = [0, 1];
+const MESES_DESPEDIDA = [2, 3, 9];
 
 /** Las macanas que terminan en lesión: qué se hizo y cuántas fechas puede faltar. */
 const LESION_RARA: Record<Exclude<Macana, 'copas'>, { icono: string; banda: string; titulo: (a: string) => string; cuento: string; lesion: string; min: number; max: number }> = {
@@ -61,7 +71,7 @@ function hash(s: string) {
 
 /** Qué estudia (sale del id: siempre es la misma carrera). */
 export const carreraDe = (p: Player) => CARRERAS[hash(`${p.id}|estudio`) % CARRERAS.length];
-const destinoDe = (e: VidaEvento) => (e.fechas === 1 ? DESTINOS.filter((d) => d !== 'a Europa') : DESTINOS)[hash(e.id + e.players[0]) % (e.fechas === 1 ? DESTINOS.length - 1 : DESTINOS.length)];
+const destinoDe = (e: VidaEvento) => e.esqui ? NIEVE[hash(e.id + e.players[0]) % NIEVE.length] : (e.fechas === 1 ? DESTINOS.filter((d) => d !== 'a Europa') : DESTINOS)[hash(e.id + e.players[0]) % (e.fechas === 1 ? DESTINOS.length - 1 : DESTINOS.length)];
 
 const nom = (p: Player) => `${p.nombre} ${p.apellido}`;
 const lista = (ps: Player[]) => ps.map((p) => p.apellido).join(', ').replace(/, ([^,]*)$/, ' y $1');
@@ -99,16 +109,30 @@ export function describirVida(g: GameState, e: VidaEvento): { banda: string; ico
   if (e.tipo === 'viaje') {
     const n = e.fechas ?? 1;
     return {
-      banda: 'Viaje familiar',
-      icono: '✈️',
-      titulo: `${a.apellido} se va de viaje`,
-      texto: `${nom(a)}: "Che, me voy ${destinoDe(e)} con la familia. No estoy ${n === 1 ? 'este finde' : `los próximos ${n} findes`}."`,
+      banda: e.esqui ? 'Viaje a la nieve' : 'Viaje familiar',
+      icono: e.esqui ? '⛷️' : '✈️',
+      titulo: e.esqui ? `${a.apellido} se va a esquiar` : `${a.apellido} se va de viaje`,
+      texto: `${nom(a)}: "Che, me voy ${e.esqui ? `a esquiar ${destinoDe(e)}, que allá es invierno` : `${destinoDe(e)} con la familia`}. No estoy ${n === 1 ? 'este finde' : `los próximos ${n} findes`}."`,
       opciones: [
         { texto: '¡Buen viaje!', efecto: `Falta ${nFechas(n)} y vuelve contento (+8 de moral).` },
         n === 1
           ? { texto: 'Pedirle que lo pase para otro finde', efecto: 'Depende de su compromiso: si acepta juega, con −6 de moral. Si no, se va igual.' }
           : { texto: 'Que vuelva una fecha antes', efecto: `Falta ${nFechas(n - 1)}, con −3 de moral.` },
         { texto: 'No hay permiso', efecto: 'Se queda y juega, pero muy enojado (−14 de moral).' },
+      ],
+    };
+  }
+  if (e.tipo === 'despedida') {
+    const amigos = ps.slice(1);
+    return {
+      banda: 'Despedida de soltero',
+      icono: '🏖️',
+      titulo: `La despedida de ${a.apellido} es en Río`,
+      texto: `${nom(a)} se casa pronto y los amigos le armaron la despedida en Río de Janeiro, justo este finde.${amigos.length ? ` Viajan también ${lista(amigos)}. "Ya están los pasajes, profe."` : ' "Ya está el pasaje, profe."'}`,
+      opciones: [
+        { texto: '¡Que la pasen bien!', efecto: `${amigos.length ? 'No juegan esta fecha y vuelven' : 'No juega esta fecha y vuelve'} con +8 de moral.` },
+        { texto: 'Vuelvan para el partido', efecto: 'Llegan del aeropuerto a la cancha: juegan con entre 16 y 26 de energía menos (+4 de moral).' },
+        ...(amigos.length ? [{ texto: 'Viaja solo el novio', efecto: `${a.apellido} falta esta fecha (+4 de moral). ${lista(amigos)} ${amigos.length === 1 ? 'se queda' : 'se quedan'} a jugar (−8 de moral).` }] : []),
       ],
     };
   }
@@ -272,11 +296,11 @@ export function resolverVida(g: GameState, opcion: number, rng = new Rng((g.rng 
 
   if (e.tipo === 'viaje') {
     const n = e.fechas ?? 1;
-    const motivo = `De viaje ${destinoDe(e)}`;
+    const motivo = `${e.esqui ? 'De viaje a esquiar' : 'De viaje'} ${destinoDe(e)}`;
     if (opcion === 0) {
       faltar(g, a, n, motivo);
       mov(a, 8);
-      return `${a.apellido} se fue ${destinoDe(e)}. Vuelve en ${nFechas(n)}.`;
+      return `${a.apellido} se fue ${e.esqui ? 'a esquiar ' : ''}${destinoDe(e)}. Vuelve en ${nFechas(n)}.`;
     }
     if (opcion === 1 && n > 1) {
       faltar(g, a, n - 1, motivo);
@@ -293,7 +317,37 @@ export function resolverVida(g: GameState, opcion: number, rng = new Rng((g.rng 
       return `"Ya está todo pago, profe." ${a.apellido} viaja igual y vuelve en 1 fecha.`;
     }
     mov(a, -14);
-    return `${a.apellido} se queda, pero la familia no te quiere ver ni en figuritas.`;
+    return `${a.apellido} se queda, ${e.esqui ? 'con las botas de esquí en la mano y cara de pocos amigos' : 'pero la familia no te quiere ver ni en figuritas'}.`;
+  }
+
+  if (e.tipo === 'despedida') {
+    const motivo = 'Despedida de soltero en Río';
+    const novio = a.id === e.players[0];
+    const plural = ps.length > 1;
+    if (opcion === 1) {
+      for (const p of ps) {
+        cansar(p, rng.int(16, 26));
+        mov(p, 4);
+      }
+      return `${lista(ps)} ${plural ? 'aterrizaron' : 'aterrizó'} a la mañana, con la valija en la mano y el sol en la cara. ${ps.map((p) => `${p.apellido} tiene ${Math.round(p.energia)} de energía`).join(', ')}.`;
+    }
+    if (opcion === 2) {
+      const quedan = novio ? ps.slice(1) : ps;
+      if (novio) {
+        faltar(g, a, 1, motivo);
+        mov(a, 4);
+      }
+      for (const p of quedan) mov(p, -8);
+      return [
+        novio ? `${a.apellido} viajó sin los del plantel.` : '',
+        quedan.length ? `${lista(quedan)} ${quedan.length === 1 ? 'mira' : 'miran'} las fotos del Cristo desde el entrenamiento.` : '',
+      ].filter(Boolean).join(' ');
+    }
+    for (const p of ps) {
+      faltar(g, p, 1, motivo);
+      mov(p, 8);
+    }
+    return `${lista(ps)} ya ${plural ? 'están' : 'está'} en Copacabana. ${plural ? 'Vuelven' : 'Vuelve'} en 1 fecha.`;
   }
 
   if (e.tipo === 'final') {
@@ -387,10 +441,15 @@ export function generarVida(g: GameState, rng: Rng, fechas: number): VidaEvento 
   const riesgo = (p: Player) => Math.max(1, (95 - p.attrs.actitud) / 10) * (esPers(p, 'conflictivo') ? 3 : 1);
   const pibes = v.sinBautismos === g.temporada ? [] : ps.filter((p) => p.edad >= 18 && p.edad <= 20);
   const grandes = ps.filter((p) => p.edad >= 18);
+  const mes = fechaRonda(g.temporada, g.round, fechas).getMonth();
+  const solteros = ps.filter((p) => p.edad >= 25 && !p.casado);
+  const nieve = MESES_ESQUI.includes(mes);
   const tipos: [TipoVida, number][] = [
     ['macana', sobran >= 1 && grandes.length ? 6 : 0],
     ['casamiento', sobran >= 3 ? 3 : 0],
-    ['viaje', sobran >= 1 ? 3 : 0],
+    ['viaje', sobran >= 1 ? (nieve ? 7 : 3) : 0],
+    // Una despedida por temporada como mucho; casi siempre en marzo, abril u octubre.
+    ['despedida', sobran >= 4 && solteros.length && !v.novio ? (MESES_DESPEDIDA.includes(mes) ? 4 : 0.3) : 0],
     ['final', sobran >= 1 && estudiantes.length ? 3 : 0],
     ['recibida', porRecibirse.length ? 1.5 : 0],
   ];
@@ -399,11 +458,12 @@ export function generarVida(g: GameState, rng: Rng, fechas: number): VidaEvento 
   const e: VidaEvento = { id: `vida${g.nextId++}`, tipo, players: [], round: g.round };
   if (tipo === 'casamiento') {
     // Dos o tres del plantel. A veces se casa uno de ellos (una sola vez en la vida).
-    const solteros = ps.filter((p) => p.edad >= 25 && !p.casado);
-    e.propio = solteros.length > 0 && rng.chance(0.4);
+    // Si alguno ya tuvo la despedida, es el que se casa.
+    const novio = solteros.find((p) => p.id === v.novio);
+    e.propio = !!novio || (solteros.length > 0 && rng.chance(0.4));
     const n = rng.int(2, 3);
     if (e.propio) {
-      const a = elegir(solteros);
+      const a = novio ?? elegir(solteros);
       a.casado = true;
       e.players.push(a.id);
     }
@@ -416,6 +476,17 @@ export function generarVida(g: GameState, rng: Rng, fechas: number): VidaEvento 
   } else if (tipo === 'viaje') {
     e.players = [elegir(ps).id];
     e.fechas = rng.weighted([1, 2, 3], [5, 3, 1]);
+    if (nieve && rng.chance(0.7)) e.esqui = true;
+  } else if (tipo === 'despedida') {
+    // El novio y 2 o 3 amigos, de puestos distintos.
+    e.players = [elegir(solteros).id];
+    v.novio = e.players[0];
+    const n = rng.int(3, 4);
+    while (e.players.length < n) {
+      const c = ps.filter((p) => !e.players.includes(p.id) && !e.players.some((id) => g.players[id].pos === p.pos));
+      if (!c.length) break;
+      e.players.push(elegir(c).id);
+    }
   } else if (tipo === 'macana') {
     const m = rng.weighted(['bautismo', 'futbol', 'boliche', 'copas', 'padel', 'asado'] as const, [pibes.length ? 2 : 0, 3, 2, 3, 1, 1]);
     const p = m === 'bautismo' ? rng.pick(pibes) : elegir(grandes, m === 'boliche' || m === 'copas' ? riesgo : undefined);
@@ -445,7 +516,7 @@ export function limpiarVida(g: GameState) {
 
 /** Un ícono para el que no está o llega tarde ('' si está todo normal). */
 export const iconoVida = (p: Player) =>
-  p.llegaTarde ? (p.llegaTarde === 'final' ? '📚' : '🍺') : !p.ausente ? '' : /asamiento/.test(p.ausente.motivo) ? '💍' : /viaje/i.test(p.ausente.motivo) ? '🧳' : /final/.test(p.ausente.motivo) ? '📚' : /copas/.test(p.ausente.motivo) ? '🍺' : '🎓';
+  p.llegaTarde ? (p.llegaTarde === 'final' ? '📚' : '🍺') : !p.ausente ? '' : /asamiento/.test(p.ausente.motivo) ? '💍' : /esquiar/.test(p.ausente.motivo) ? '⛷️' : /espedida/.test(p.ausente.motivo) ? '🏖️' : /viaje/i.test(p.ausente.motivo) ? '🧳' : /final/.test(p.ausente.motivo) ? '📚' : /copas/.test(p.ausente.motivo) ? '🍺' : '🎓';
 
 /** "Casamiento, falta 1 fecha" */
 export const textoVida = (p: Player) =>
