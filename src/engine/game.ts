@@ -36,7 +36,7 @@ import {
   rollActitud, teamAverage, lesionNombre, completarXV,
 } from './players';
 import { presupuestoInicial, refreshFreeAgents, sponsor, taquilla, logMoney } from './market';
-import { ENERGIA_ENTRENO, planNuevo, trainAll } from './training';
+import { ENERGIA_ENTRENO, FECHAS_RIVALES, planNuevo, rivalesEnAlza, trabajoRivales, trainAll } from './training';
 import { COPA_NOMBRE, CUP_ETAPA, advanceCup, drawCup, scoutYouth } from './cup';
 import { INTL_NOMBRE, INTL_PREMIO, avanzarIntl, elegirRivales, fixturesGrupo } from './internacional';
 import { asistencia, cobrarTemporada, pasarAAmateur, initClubBusiness, saldarGastos, signSponsor, sponsorOffers, weeklyFinances } from './club';
@@ -429,6 +429,10 @@ export function playRound(g: GameState, userResult?: MatchResult): RoundReport {
     }
   }
   trainAll(g, rng);
+  if (FECHAS_RIVALES.includes(g.round)) {
+    const t = rivalesEnAlza(g);
+    if (t) addNews(g, '📈 Los rivales también mejoran', t);
+  }
   if (Number.isInteger(g.round) && g.round % 3 === 0) refreshTransferibles(g, rng);
   // Ventana de julio: se para la liga y juegan las selecciones.
   if (Math.floor(g.round) === rondaVentana(fechasLiga(g)) && !g.fixtures.some((f) => f.round > g.round && f.round < Math.floor(g.round) + 1)) ventanaJulio(g, rng, () => convocatoria(g));
@@ -894,6 +898,7 @@ export function startNextSeason(g: GameState): string[] {
   const vuelven = returnLoans(g);
   if (vuelven.length) informes.push(`Préstamos: ${vuelven.join(', ')}.`);
 
+  const trabajo = trabajoRivales(g);
   for (const c of Object.values(g.clubs)) {
     if (c.disuelto) continue;
     // Reputación según el resultado.
@@ -929,7 +934,7 @@ export function startNextSeason(g: GameState): string[] {
       const prom = teamAverage(c, g.players);
       for (const id of [...c.plantel]) {
         const p = g.players[id];
-        if (!p.prestamo && !p.amigo && !p.pumas7 && !p.puma && overall(p) >= 84 && p.edad >= 23 && p.edad <= 31 && rng.chance(prom > 82 ? 0.4 : 0.15)) {
+        if (!p.prestamo && !p.amigo && !p.pumas7 && !p.puma && overall(p) >= 84 && p.edad >= 23 && p.edad <= 31 && rng.chance(prom > 86 ? 0.4 : prom > 84 ? 0.2 : 0.07)) {
           c.plantel = c.plantel.filter((x) => x !== id);
           c.xv = c.xv.map((x) => (x === id ? null : x));
           europa.push(`${p.nombre} ${p.apellido} (${c.corto})`);
@@ -979,6 +984,11 @@ export function startNextSeason(g: GameState): string[] {
       // Queda libre: otro club (o vos) lo puede fichar.
       out.clubId = null;
       g.libres.push(out.id);
+    }
+    // Los rivales también sacan promesas, sobre todo los del Top 14 que mejor trabajan.
+    if (c.id !== user.id && c.division === 'A' && juveniles.length && rng.chance(trabajo.get(c.id) === 'fuerte' || trabajo.get(c.id) === 'revelacion' ? 0.6 : 0.15)) {
+      const pibe = rng.pick(juveniles);
+      pibe.potencial = Math.max(pibe.potencial, Math.round(clamp(c.reputacion + 8 + rng.normal(4, 3), 80, 93)));
     }
     for (const id of c.plantel) g.players[id].ovrInicio = overall(g.players[id]);
     if (c.id !== user.id) c.presupuesto += sponsor(c.reputacion);

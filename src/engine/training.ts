@@ -1,6 +1,6 @@
 import { lesionNombre } from './players';
 import { Rng, clamp } from './rng';
-import { ATTR_LABEL, W, actitudMult, ratingAs } from './players';
+import { ATTR_LABEL, W, actitudMult, overall, ratingAs } from './players';
 import type { AttrKey, Club, FocoEntreno, GameState, Intensidad, PlanEntreno, Player } from './types';
 
 export const FOCO_LABEL: Record<FocoEntreno, string> = {
@@ -130,9 +130,57 @@ export function trainClub(club: Club, players: Record<string, Player>, rng: Rng,
   return out;
 }
 
+/** Cómo trabaja esta temporada un club de la computadora. */
+export type TrabajoRival = 'fuerte' | 'revelacion' | 'normal' | 'flojo';
+const RITMO_RIVAL: Record<TrabajoRival, number> = { revelacion: 1.6, fuerte: 1.4, normal: 1, flojo: 0.7 };
+const FUERTES = 4;
+
+const azarClub = (g: GameState, id: string) => {
+  let h = 2166136261 ^ (g.temporada * 7919);
+  for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619);
+  return (Math.imul(h ^ (h >>> 15), 2246822519) ^ (h >>> 13)) >>> 0;
+};
+
+/**
+ * Los rivales no mejoran todos igual: los cuatro de más prestigio de cada categoría trabajan fuerte,
+ * y cada temporada aparece una revelación y dos clubes que aflojan. Sale de la temporada y del club:
+ * no se guarda nada, así anda también en partidas empezadas.
+ */
+export function trabajoRivales(g: GameState): Map<string, TrabajoRival> {
+  const out = new Map<string, TrabajoRival>();
+  for (const d of ['A', 'P', 'Q'] as const) {
+    const cs = Object.values(g.clubs).filter((c) => c.division === d && !c.disuelto && c.id !== g.userClubId);
+    cs.sort((a, b) => b.reputacion - a.reputacion || (a.id < b.id ? -1 : 1));
+    const fuertes = cs.slice(0, d === 'A' ? FUERTES : 2);
+    const resto = cs.slice(fuertes.length).sort((a, b) => azarClub(g, a.id) - azarClub(g, b.id));
+    for (const c of fuertes) out.set(c.id, 'fuerte');
+    resto.forEach((c, i) => out.set(c.id, i === 0 ? 'revelacion' : i >= resto.length - 2 ? 'flojo' : 'normal'));
+  }
+  return out;
+}
+
+/** Fechas en las que el diario cuenta cómo vienen creciendo los rivales. */
+export const FECHAS_RIVALES = [7, 14, 21];
+
+/** Los jugadores rivales de tu categoría que más crecieron en la temporada, y el club revelación. */
+export function rivalesEnAlza(g: GameState): string | null {
+  const div = g.clubs[g.userClubId].division;
+  const subieron = Object.values(g.players)
+    .filter((p) => p.clubId && p.clubId !== g.userClubId && !p.prestamo && g.clubs[p.clubId]?.division === div)
+    .map((p) => ({ p, sube: overall(p) - p.ovrInicio }))
+    .filter((x) => x.sube >= 2)
+    .sort((a, b) => b.sube - a.sube || overall(b.p) - overall(a.p))
+    .slice(0, 3);
+  if (!subieron.length) return null;
+  const lista = subieron.map(({ p, sube }) => `${p.nombre} ${p.apellido} (${g.clubs[p.clubId!].corto}, ${p.edad} años) subió ${sube} y ya tiene ${overall(p)} de media`).join('; ');
+  const rev = [...trabajoRivales(g)].find(([id, t]) => t === 'revelacion' && g.clubs[id].division === div);
+  return `Los que más crecieron en la temporada: ${lista}.${rev ? ` Ojo con ${g.clubs[rev[0]].nombre}, que está entrenando muy bien.` : ''}`;
+}
+
 export function trainAll(g: GameState, rng: Rng) {
+  const trabajo = trabajoRivales(g);
   for (const c of Object.values(g.clubs)) {
-    const r = trainClub(c, g.players, rng, 18 / (g.fechas ?? 18));
+    const r = trainClub(c, g.players, rng, (18 / (g.fechas ?? 18)) * RITMO_RIVAL[trabajo.get(c.id) ?? 'normal']);
     if (c.id === g.userClubId) {
       g.ultimasMejoras = r.mejoras;
       if (r.lesionados.length) {

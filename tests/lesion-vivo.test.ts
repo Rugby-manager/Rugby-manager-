@@ -82,7 +82,8 @@ describe('lesiones en el partido en vivo', () => {
     let partidos = 0;
     let les = 0;
     let fuera = 0;
-    for (const seed of [31, 32]) {
+    // Ocho temporadas: con dos la tasa salta demasiado por azar.
+    for (const seed of [31, 32, 33, 34, 35, 36, 37, 38]) {
       const g = createGame({ seed, userClubIndex: 3, modo: 'libre' });
       for (let i = 0; i < 26 && g.phase !== 'fin'; i++) {
         const r = playRound(g).userFixture?.result;
