@@ -1,8 +1,9 @@
+import { Rng } from '../src/engine/rng';
 import { EDADES_PAMPEANO, EDADES_PAMPEANO_DEDUCIDAS, EDADES_PAMPEANO_ESTIMADAS, EDADES_PAMPEANO_POR_ANIO, edadPampeano } from '../src/engine/edadesPampeano';
 import { describe, expect, it } from 'vitest';
-import { createGame, divisionClubs, migrate, playRound, standings, startNextSeason, tablaDe, torneoDe } from '../src/engine/game';
+import { createGame, divisionClubs, makeLeagueFixtures, migrate, playRound, standings, startNextSeason, tablaDe, torneoDe } from '../src/engine/game';
 import { PLANTELES_PAMPEANO, SUMADOS_V89 } from '../src/engine/pampeano';
-import { clubesZona, FECHAS_CLASIF, hayRegional } from '../src/engine/regional';
+import { clubesZona, hayRegional } from '../src/engine/regional';
 import { makeObjective } from '../src/engine/career';
 import {POS_ORDER, MIN_BY_POS, teamAverage, encajeTipo, overall, ratingAs } from '../src/engine/players';
 import { partidaConByC } from './vieja';
@@ -38,7 +39,11 @@ describe('Regional Pampeano', () => {
       expect(c.plantel.length).toBeGreaterThanOrEqual(28);
       expect(c.plantel.length).toBeLessThanOrEqual(36);
       for (const pos of POS_ORDER) expect(c.plantel.filter((id) => g.players[id].pos === pos).length).toBeGreaterThanOrEqual(MIN_BY_POS[pos]);
-      expect([jugados(g, c.id, 'CLA'), jugados(g, c.id, d)]).toEqual([12, 14]);
+      expect([jugados(g, c.id, 'CLA'), jugados(g, c.id, d)]).toEqual([0, 26]);
+      const mios = g.fixtures.filter((f) => f.comp === d && (f.home === c.id || f.away === c.id));
+      // Solo contra los de su campeonato: 3 o 4 veces a cada uno, mitad de local y mitad de visitante.
+      for (const r of divisionClubs(g, d)) if (r !== c) expect([3, 4]).toContain(mios.filter((f) => f.home === r.id || f.away === r.id).length);
+      expect(Math.abs(mios.filter((f) => f.home === c.id).length - 13)).toBeLessThanOrEqual(1);
     }
     const prom = (d: 'A' | 'P' | 'Q') => divisionClubs(g, d).reduce((s, c) => s + teamAverage(c, g.players), 0) / divisionClubs(g, d).length;
     expect(prom('A')).toBeGreaterThan(prom('P'));
@@ -50,20 +55,20 @@ describe('Regional Pampeano', () => {
     const g = createGame({ seed: 8, userClubIndex: Number(idDe(previa, codigo).slice(1)) });
     const u = g.userClubId;
     for (let t = 0; t < 2; t++) {
-      expect(torneoDe(g, g.clubs[u])).toContain('Clasificatorio');
-      expect([8, 10]).toContain(tablaDe(g, g.clubs[u]).length);
-      expect(makeObjective(g, g.clubs[u]).puesto).toBeLessThanOrEqual(8);
-      while (g.round <= FECHAS_CLASIF) playRound(g);
       expect(torneoDe(g, g.clubs[u])).toContain('Pampeano');
+      expect(tablaDe(g, g.clubs[u]).length).toBe(8);
+      expect(makeObjective(g, g.clubs[u]).puesto).toBeLessThanOrEqual(8);
       // Un partido por fecha, sin fechas libres.
       for (let r = 1; r <= 26; r++) expect(g.fixtures.filter((f) => f.round === r && (f.home === u || f.away === u)).length).toBe(1);
       while (g.phase !== 'fin') playRound(g);
-      expect(standings(g, 'P').every((r) => r.pj === 14)).toBe(true);
+      expect(standings(g, 'P').every((r) => r.pj === 26)).toBe(true);
+      const [tP, tQ] = (['P', 'Q'] as const).map((d) => standings(g, d).map((r) => r.clubId));
       const rec = g.history[t];
       expect(standings(g, 'P').slice(0, 4).map((r) => r.clubId)).toEqual(expect.arrayContaining([rec.campeonP, rec.subcampeonP]));
       expect(rec.campeonP).not.toBe(rec.subcampeonP);
-      expect(rec.repechajes!.filter((x) => x.cual === 'P').length).toBe(2);
-      expect(rec.ascP!.length).toBe(rec.descP!.length);
+      // Luca: los dos primeros del B suben y los dos últimos del A bajan, directo.
+      expect(g.fixtures.some((f) => f.comp.startsWith('PROMOP') || f.comp === 'CLA')).toBe(false);
+      expect([rec.ascP, rec.descP, rec.campeonQ]).toEqual([tQ.slice(0, 2), tP.slice(-2), tQ[0]]);
       startNextSeason(g);
       for (const id of rec.ascP!) expect(g.clubs[id].division).toBe('P');
       for (const id of rec.descP!) expect(g.clubs[id].division).toBe('Q');
@@ -72,12 +77,13 @@ describe('Regional Pampeano', () => {
   }, 60_000);
 
   it('partidas guardadas: entra en el momento que corresponde y no cambia lo que ya había', () => {
-    for (const [fechas, clasif, liga] of [[0, true, true], [6, false, true], [20, false, false]] as const) {
+    for (const [fechas, desde, liga] of [[0, 1, true], [6, 7, true], [20, 0, false]] as const) {
       const g = sinPampeano(partidaConByC(12, 26));
       while (g.round <= fechas) playRound(g);
       const antes = copia(g);
       const m = migrate(copia(g));
-      expect([m.fixtures.some((f) => f.comp === 'CLA'), hayRegional(m)]).toEqual([clasif, liga]);
+      expect([m.fixtures.some((f) => f.comp === 'CLA'), hayRegional(m)]).toEqual([false, liga]);
+      if (liga) expect(Math.min(...m.fixtures.filter((f) => f.comp === 'P').map((f) => f.round))).toBe(desde);
       for (const c of Object.values(antes.clubs)) {
         if (fechas) expect([m.clubs[c.id].nombre, m.clubs[c.id].division, m.clubs[c.id].plantel]).toEqual([c.nombre, c.division, c.plantel]);
       }
@@ -88,7 +94,7 @@ describe('Regional Pampeano', () => {
       expect(!!m.history[0].campeonP).toBe(liga);
       startNextSeason(m);
       expect(divisionClubs(m, 'P').length).toBe(8);
-      expect(m.fixtures.filter((f) => f.comp === 'CLA').length).toBe(108);
+      expect(m.fixtures.filter((f) => f.comp === 'P').length).toBe(104);
       playRound(m);
     }
   }, 60_000);
@@ -185,4 +191,51 @@ describe('Regional Pampeano', () => {
       }
     }
   });
+
+  /** El fixture de la versión 52: Clasificatorio por zonas hasta la fecha 12, y desde la 13 el A y el B. */
+  function conClasificatorio(g: GameState): GameState {
+    const v = copia(g);
+    v.fixtures = v.fixtures.filter((f) => f.comp !== 'P' && f.comp !== 'Q');
+    const real = Object.fromEntries(Object.values(v.clubs).map((c) => [c.id, c.division]));
+    for (const z of ['mdp', 'interior'] as const) for (const c of clubesZona(g, z)) v.clubs[c.id].division = z === 'mdp' ? 'P' : 'Q';
+    v.fixtures.push(...makeLeagueFixtures(v, new Rng(5), ['P', 'Q']).filter((f) => f.round <= 12).map((f) => ({ ...f, comp: 'CLA' as const })));
+    for (const c of Object.values(v.clubs)) c.division = real[c.id];
+    v.fixtures.push(...makeLeagueFixtures(v, new Rng(6), ['P', 'Q'], 13));
+    v.version = 52;
+    return v;
+  }
+
+  it('partidas con el Clasificatorio: se corta y cada uno sigue en su campeonato, sin perder lo jugado', () => {
+    const idx = Number(idDe(createGame({ seed: 8 }), 'P-SPR').slice(1));
+    for (const jugadas of [0, 5, 12, 15]) {
+      const v = conClasificatorio(createGame({ seed: 8, userClubIndex: idx }));
+      // Las fechas ya jugadas, con las reglas de antes.
+      while (Math.ceil(v.round) <= jugadas) playRound(v);
+      const antes = copia(v);
+      const m = migrate(copia(v));
+      const jug = (x: GameState) => x.fixtures.filter((f) => f.result);
+      expect(jug(m)).toEqual(jug(antes));
+      expect(m.fixtures.some((f) => f.comp === 'CLA' && !f.result)).toBe(false);
+      expect(new Set(m.fixtures.map((f) => f.id)).size).toBe(m.fixtures.length);
+      for (let r = 1; r <= 26; r++) for (const c of [...divisionClubs(m, 'P'), ...divisionClubs(m, 'Q')]) expect(m.fixtures.filter((f) => f.round === r && (f.home === c.id || f.away === c.id)).length).toBe(1);
+      if (jugadas >= 12) expect(m.fixtures.length).toBe(antes.fixtures.length);
+      while (m.phase !== 'fin') playRound(m);
+      expect([m.history[0].ascP!.length, m.history[0].descP!.length]).toEqual([2, 2]);
+      startNextSeason(m);
+      expect(divisionClubs(m, 'P').length).toBe(8);
+    }
+  }, 60_000);
+
+  it('partidas que ya estaban jugando la reubicación: la terminan', () => {
+    const g = createGame({ seed: 8 });
+    while (g.round <= 26) playRound(g);
+    const [tP, tQ] = (['P', 'Q'] as const).map((d) => standings(g, d).map((r) => r.clubId));
+    g.fixtures.push({ id: 'z1', round: 27, comp: 'PROMOP1', serie: 0, home: tQ[0], away: tP[7] }, { id: 'z2', round: 27, comp: 'PROMOP1', serie: 1, home: tQ[1], away: tP[6] });
+    g.version = 52;
+    const m = migrate(copia(g));
+    while (m.phase !== 'fin') playRound(m);
+    const rec = m.history[0];
+    expect(rec.repechajes!.length).toBe(2);
+    expect(rec.ascP).toEqual(rec.repechajes!.filter((r) => r.ganador === r.ascenso).map((r) => r.ascenso));
+  }, 60_000);
 });

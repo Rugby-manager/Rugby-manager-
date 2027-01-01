@@ -514,7 +514,7 @@ export function MatchLive({ report, onDone }: { report: RoundReport; onDone: () 
           <div className="board">
             <div className="meta">
               {COMP_NAME[f.comp]}
-              {isLeague(f.comp) ? ` · Fecha ${fechaTorneo(f)}` : ''}
+              {isLeague(f.comp) ? ` · Fecha ${fechaTorneo(g, f)}` : ''}
             </div>
             <div className="team">
               <ClubJersey club={g.clubs[f.home]} size={44} />

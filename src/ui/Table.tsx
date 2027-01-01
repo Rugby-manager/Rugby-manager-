@@ -1,22 +1,19 @@
 import { useState } from 'react';
 import { useGame } from './App';
-import { DIV_NAME, divsDe, standings, tablaDeZona } from '../engine/game';
-import { esRegional, FECHAS_CLASIF, hayRegional, ZONA_NOMBRE, zonaDe, type Zona } from '../engine/regional';
+import { DIV_NAME, divsDe, fechasLiga, standings } from '../engine/game';
+import { esRegional, hayRegional } from '../engine/regional';
 import { ClubJersey } from './common';
 import type { DivId } from '../engine/types';
 
 export function TableScreen() {
   const { g } = useGame();
   const club = g.clubs[g.userClubId];
-  const hayClasif = g.fixtures.some((f) => f.comp === 'CLA');
-  const [div, setDiv] = useState<DivId | Zona>(hayClasif && esRegional(club.division) && g.round <= FECHAS_CLASIF ? zonaDe(club) : club.division);
-  const zona = div === 'mdp' || div === 'interior' ? div : null;
-  const rows = zona ? tablaDeZona(g, zona) : standings(g, div as DivId);
+  const [div, setDiv] = useState<DivId>(club.division);
+  const rows = standings(g, div);
   const n = rows.length;
   const zone = (i: number) => {
-    if (zona) return i === 0 ? 'z-po' : '';
-    if (div === 'P') return i < 4 ? 'z-po' : i >= n - 2 ? 'z-promo' : '';
-    if (div === 'Q') return i < 2 ? 'z-promo' : '';
+    if (div === 'P') return i < 4 ? 'z-po' : i >= n - 2 ? 'z-down' : '';
+    if (div === 'Q') return i < 2 ? 'z-up' : '';
     if (div === 'A') return i < 4 ? 'z-po' : '';
     return i === 0 ? 'z-up' : '';
   };
@@ -24,7 +21,7 @@ export function TableScreen() {
   const DIVS = divsDe(g);
   const divs = esRegional(club.division) ? [...DIVS].sort((a, b) => Number(esRegional(b)) - Number(esRegional(a))) : DIVS;
   const scorers = Object.values(g.players)
-    .filter((p) => p.clubId && (zona ? rows.some((r) => r.clubId === p.clubId) : g.clubs[p.clubId].division === div) && p.temporada.tries > 0)
+    .filter((p) => p.clubId && g.clubs[p.clubId].division === div && p.temporada.tries > 0)
     .sort((a, b) => b.temporada.tries - a.temporada.tries || b.temporada.puntos - a.temporada.puntos)
     .slice(0, 5);
 
@@ -39,15 +36,10 @@ export function TableScreen() {
             {DIV_NAME[d]}
           </button>
         ))}
-        {hayClasif && (['mdp', 'interior'] as const).map((z) => (
-          <button key={z} className="chip" aria-pressed={div === z} onClick={() => setDiv(z)}>
-            Clasif. {z === 'mdp' ? 'Mar del Plata' : 'Interior'}
-          </button>
-        ))}
       </div>
-      {(zona || div === 'P' || div === 'Q') && (
+      {esRegional(div) && (
         <p className="small muted" style={{ margin: 0 }}>
-          {zona ? `${ZONA_NOMBRE[zona]} del Torneo Clasificatorio del Pampeano: fechas 1 a ${FECHAS_CLASIF}. El primero cobra un premio; después todos arrancan de cero en su categoría.` : hayRegional(g) ? `Se juega de la fecha ${FECHAS_CLASIF + 1} a la 26.${n > 8 ? ' Todos contra todos y algunas revanchas.' : ' Ida y vuelta.'}` : 'Empieza la próxima temporada.'}
+          {!hayRegional(g) ? 'Empieza la próxima temporada.' : div === 'P' ? `Campeonato propio: ${n} clubes, todos contra todos hasta la fecha ${fechasLiga(g)}. Después, semis y final.` : `Campeonato propio: ${n} clubes, todos contra todos hasta la fecha ${fechasLiga(g)}. Sale campeón el primero.`}
         </p>
       )}
       <section className="card nightcard">
@@ -96,15 +88,13 @@ export function TableScreen() {
           </table>
         </div>
         <div className="legend" style={{ marginTop: 10 }}>
-          {zona ? (
-            <span><i style={{ background: 'var(--zone-po)' }} />Gana la zona</span>
-          ) : div === 'P' ? (
+          {div === 'P' ? (
             <>
               <span><i style={{ background: 'var(--zone-po)' }} />Semifinales</span>
-              <span><i style={{ background: 'var(--zone-promo)' }} />Reubicación con el B ({n - 1}.º y {n}.º)</span>
+              <span><i style={{ background: 'var(--zone-down)' }} />Bajan al B ({n - 1}.º y {n}.º)</span>
             </>
           ) : div === 'Q' ? (
-            <span><i style={{ background: 'var(--zone-promo)' }} />Reubicación para subir al A (1.º y 2.º)</span>
+            <span><i style={{ background: 'var(--zone-up)' }} />Suben al A (1.º y 2.º). El primero es el campeón.</span>
           ) : div === 'A' ? (
             <span><i style={{ background: 'var(--zone-po)' }} />Playoffs por el título. Nadie desciende.</span>
           ) : (

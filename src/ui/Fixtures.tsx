@@ -4,7 +4,7 @@ import type { DivId } from '../engine/types';
 import { useState } from 'react';
 import { useGame } from './App';
 import { COMP_NAME, DIV_NAME, fechasLiga, ultimaRonda } from '../engine/game';
-import { roundChip, roundName } from '../engine/cup';
+import { COPA_NOMBRE, roundChip, roundName } from '../engine/cup';
 import { INTL_CHIP, INTL_NOMBRE, tablaIntl } from '../engine/internacional';
 import { ResultList, Summary } from './MatchLive';
 import { Sheet } from './common';
@@ -45,7 +45,7 @@ export function FixtureScreen() {
           </button>
         ))}
       </div>
-      {maxRound < ultimaRonda(g) && <p className="small muted" style={{ margin: 0 }}>Después de la fecha {fechasLiga(g)} se juegan las semis (1.º vs 4.º y 2.º vs 3.º) y la final del Top 14. El Regional Pampeano tiene primero un Clasificatorio (fechas 1 a 12) y después el torneo (fechas 13 a 26); cuando termina hay semis, final y reubicación entre el A y el B. Al final de todo, los campeones del Top 14 y del Pampeano A juegan la Final de Campeones. La Copa del Ñandubay se juega los miércoles, después de las fechas 4, 8, 12 y 16.</p>}
+      {maxRound < ultimaRonda(g) && <p className="small muted" style={{ margin: 0 }}>Después de la fecha {fechasLiga(g)} se juegan las semis (1.º vs 4.º y 2.º vs 3.º) y la final del Top 14. El Pampeano A tiene sus propias semis y su final. El Pampeano B es otro campeonato: lo gana el que termina primero. Los dos primeros del B suben al A y los dos últimos del A bajan al B. Al final de todo, los campeones del Top 14 y del Pampeano A juegan la Final de Campeones. La {COPA_NOMBRE} se juega los miércoles, después de las fechas 4, 8, 12 y 16.</p>}
       {groups.map((gr) => (
         <section key={gr.k} className="card">
           <h3>{gr.k}</h3>

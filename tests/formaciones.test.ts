@@ -1,3 +1,4 @@
+import { resolverVida } from '../src/engine/vida';
 import { describe, it, expect } from 'vitest';
 import { createGame, formacionPrevia, playRound, startUserMatch, userFixture } from '../src/engine/game';
 
@@ -6,8 +7,8 @@ describe('formaciones antes del partido', () => {
     const g = createGame({ seed: 5, modo: 'libre', amistosos: false });
     let vistos = 0;
     for (let i = 0; i < 8; i++) {
-      // Una situación sin contestar se cierra al empezar y puede cambiar la energía: no es lo que se prueba acá.
-      if (g.vida) g.vida.evento = undefined;
+      // Si alguien avisó que no viene y no le contestás, recién se va al salir a la cancha.
+      if (g.vida?.evento) resolverVida(g, 0);
       const f = userFixture(g);
       if (f) {
         const antes = JSON.stringify(g);

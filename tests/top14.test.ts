@@ -15,7 +15,7 @@ function revisar(g: GameState) {
   expect([divisionClubs(g, 'B').length, divisionClubs(g, 'C').length]).toEqual([0, 0]);
   expect(fechasLiga(g)).toBe(26);
   expect(g.fixtures.filter((f) => f.comp === 'COPA' && f.etapa === 0).length).toBe(8);
-  for (const [d, n] of [['A', 26], ['P', 14], ['Q', 14]] as const) for (const c of divisionClubs(g, d)) expect(g.fixtures.filter((f) => f.comp === d && (f.home === c.id || f.away === c.id)).length).toBe(n);
+  for (const [d, n] of [['A', 26], ['P', 26], ['Q', 26]] as const) for (const c of divisionClubs(g, d)) expect(g.fixtures.filter((f) => f.comp === d && (f.home === c.id || f.away === c.id)).length).toBe(n);
 }
 
 describe('Top 14 de la URBA', () => {
