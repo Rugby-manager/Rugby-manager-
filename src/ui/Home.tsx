@@ -30,6 +30,8 @@ import { LiveMatchScreen, MatchLive } from './MatchLive';
 import { makeObjective, prestigioTexto, propuestasVigentes, switchClub } from '../engine/career';
 import type { Club, Fixture, GameState, Player } from '../engine/types';
 import { estadoHinchada, humor, precioCaro } from '../engine/hinchada';
+import { estadoPrestigio, prestigioClub } from '../engine/prestigio';
+import { alientoPendiente } from '../engine/aliento';
 import { nombrePais, paisDe, proximoSel, ventanaActual, ventanaPendiente } from '../engine/seleccion';
 import { hoy } from '../engine/agenda';
 import { fechaLarga, fechaRonda } from '../engine/calendario';
@@ -195,6 +197,16 @@ export function HomeScreen() {
           ✈️ Con los Pumas 7 en {etapaActual(g)?.sede}: {club.plantel.map((id) => g.players[id]).filter((p) => p.en7).map((p) => p.apellido).join(', ')}. {vuelta(g)}
         </button>
       )}
+      {g.papelon && (
+        <button className="notice block-notice" onClick={() => setPopN(popN + 1)}>
+          😳 Papelón de la hinchada: {g.papelon.titulo.toLowerCase()}. Tocá acá para decidir qué hace el club.
+        </button>
+      )}
+      {alientoPendiente(g) && (
+        <button className="notice block-notice" onClick={() => setPopN(popN + 1)}>
+          📣 Se viene el clásico y la hinchada pide una mano. Tocá acá para contestarle.
+        </button>
+      )}
       {g.vida?.evento && (
         <button className="notice block-notice" onClick={() => setPopN(popN + 1)}>
           {describirVida(g, g.vida.evento).icono} {describirVida(g, g.vida.evento).titulo}. Tocá acá para contestar.
@@ -288,6 +300,7 @@ export function HomeScreen() {
           </>
         )}
         <HinchadaBar club={club} onOpen={() => go('club', 'entradas')} />
+        <PrestigioBar club={club} onOpen={() => go('club', 'entradas')} />
         <div className="hub-actions">
           <button className="btn" onClick={async () => { await saveNow(true); toast('Partida guardada'); }}>
             Guardar
@@ -744,7 +757,7 @@ function BoardVerdict() {
       )}
       {car.veredicto && <div className="notice">{car.veredicto}</div>}
       <p className="small">
-        Tu prestigio: <b>{prestigioTexto(car.prestigio)}</b> ({car.prestigio} de 100).
+        Tu prestigio como DT: <b>{prestigioTexto(car.prestigio)}</b> ({car.prestigio} de 100).
       </p>
       {(g.modo === 'carrera' || car.ofertas.length > 0) && (
         <>
@@ -798,7 +811,7 @@ function CareerSheet({ g, onClose }: { g: GameState; onClose: () => void }) {
     <Sheet title={`Carrera de ${g.manager}`} onClose={onClose}>
       <div className="grid2">
         <div className="card" style={{ padding: 10 }}>
-          <div className="label">Prestigio</div>
+          <div className="label">Tu prestigio como DT</div>
           <b style={{ fontFamily: 'var(--font-display)', fontSize: '1.4rem' }}>{prestigioTexto(car.prestigio)}</b>
           <div className="bar" style={{ marginTop: 4 }}>
             <i style={{ width: `${car.prestigio}%` }} />
@@ -1046,6 +1059,21 @@ function HinchadaBar({ club, onOpen }: { club: Club; onOpen: () => void }) {
       </div>
       <span className="num">{e.icono} {e.label}</span>
       {caro > 0 && <span className="hint">🎟 La gente se queja: la entrada está {caro === 2 ? 'muy cara' : 'cara'}.</span>}
+    </button>
+  );
+}
+
+/** Prestigio del club (no es el del DT). */
+function PrestigioBar({ club, onOpen }: { club: Club; onOpen: () => void }) {
+  const p = Math.round(prestigioClub(club));
+  const e = estadoPrestigio(p);
+  return (
+    <button className="conf hinchada" onClick={onOpen} title={e.texto}>
+      <span>Prestigio</span>
+      <div className="bar">
+        <i style={{ width: `${Math.max(3, p)}%`, background: p < 25 ? 'var(--loss)' : p < 42 ? 'var(--draw)' : 'var(--win)' }} />
+      </div>
+      <span className="num">{e.icono} {e.label}</span>
     </button>
   );
 }
