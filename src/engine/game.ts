@@ -43,14 +43,9 @@ import { INTL_NOMBRE, INTL_PREMIO, avanzarIntl, elegirRivales, fixturesGrupo } f
 import { rematarCamisetas, renovarMarca, venderMerch } from './merch';
 import { asistencia, cobrarTemporada, pasarAAmateur, initClubBusiness, saldarGastos, ofrecerCocina, signSponsor, sponsorOffers, weeklyFinances } from './club';
 import { cobrarCuotasBanco } from './banco';
-<<<<<<< HEAD
-import { acuerdosTrasPartido, iniciarAcuerdos, nuevaTemporadaAcuerdos, presentarICH, presentarKampa, vencerGracia } from './acuerdos';
 import { EDAD_CUIDADO, FISICO, cuidadoVeteranos } from './preparador';
-import { EFECTO, ICH, SANO, nivelConvenio, nivelGimnasio, nivelKampa } from './convenios';
-=======
 import { acuerdosTrasPartido, iniciarAcuerdos, nuevaTemporadaAcuerdos, presentarICH, presentarKampa, presentarNuevos, vencerGracia } from './acuerdos';
 import { CRIMINAL, EFECTO, ICH, SANO, nivelConvenio, nivelGimnasio, nivelKampa } from './convenios';
->>>>>>> origin/main
 import { afterUserMatch, closeCareerSeason, generarPropuesta, makeObjective, newCareer, startCareerSeason } from './career';
 import type {
   Club, Comp, DivId, Fixture, GameState, MatchResult, Player, Pos, SeasonRecord, StandingRow, Tactics,
