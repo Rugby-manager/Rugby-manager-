@@ -237,4 +237,5 @@ export const PROPIOS = {
   "Sponsor": '\ue015',
   "Juveniles": '\ue0bb',
   "Lapiz": '\ue04d',
+  "Carrera": '\ue078',
 };

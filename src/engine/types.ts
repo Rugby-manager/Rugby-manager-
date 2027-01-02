@@ -606,6 +606,8 @@ export interface GameState {
   hotel?: { fixtureId: string; va: boolean };
   /** La hinchada se portó mal en el último partido y falta decidir qué hace el club. */
   papelon?: { fixtureId: string; titulo: string; texto: string };
+  /** Las copas que ganaste, para la vitrina. */
+  copas?: import('./copas').CopaGanada[];
   /** Logros del DT. */
   logros?: { id: string; temporada: number; round: number; nuevo?: boolean }[];
   /** Números del DT en partidos oficiales. */

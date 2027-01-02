@@ -6,6 +6,7 @@ import { Rng, clamp } from './rng';
 import { ATTR_KEYS, POS_ORDER, bestXV, generatePlayer, ladoDe, overall } from './players';
 import { simulateMatch } from './match';
 import { addNews } from './game';
+import { sumarCopa } from './copas';
 import { logMoney } from './market';
 import { esAnioMundial, fechaAmistoso, fechaRonda, fechasJulio, fechasMundial, fechasNoviembre, fechasRC, fechasSeis, iso } from './calendario';
 import { preseasonPending } from './preseason';
@@ -762,6 +763,7 @@ function cerrarVentana(g: GameState, v: Ventana) {
       n.historial.unshift({ temporada: v.temporada, texto: `${v.nombre} con ${paisDe(mio).nombre}: ${fase!.toLowerCase()}${fase === 'Campeón' ? ' 🏆' : ''}.` });
       addNews(g, ok ? '🌎 Cumpliste en el Mundial' : '🌎 El Mundial no salió', `${paisDe(mio).nombre} llegó hasta: ${fase!.toLowerCase()}. La federación pedía: ${obj.texto.toLowerCase()}.`);
       if (fase === 'Campeón') {
+        sumarCopa(g, { tipo: 'mundial', temporada: v.temporada, paisId: mio, detalle: `${Math.max(final.ph!, final.pa!)} - ${Math.min(final.ph!, final.pa!)} a ${paisDe(sub).nombre} en la final` });
         const club = g.clubs[g.userClubId];
         club.presupuesto += 8_000_000;
         logMoney(g, `Premio por salir campeón del mundo con ${paisDe(mio).nombre}`, 8_000_000);
@@ -777,6 +779,7 @@ function cerrarVentana(g: GameState, v: Ventana) {
       const esperado = [...t].sort((a, b) => paisDe(b.id).fuerza - paisDe(a.id).fuerza).findIndex((r) => r.id === mio) + 1;
       n.confianza = clamp(n.confianza + (esperado - pos) * 5 + (pos === 1 ? 6 : 0), 0, 100);
       if (pos === 1) {
+        sumarCopa(g, { tipo: v.tipo, temporada: v.temporada, paisId: mio!, detalle: 'Primero en la tabla' });
         if (g.career) g.career.prestigio = clamp(g.career.prestigio + 7, 0, 100);
         n.historial.unshift({ temporada: v.temporada, texto: `Campeón del ${v.nombre} con ${paisDe(mio!).nombre} 🏆` });
       } else n.historial.unshift({ temporada: v.temporada, texto: `${v.nombre}: ${paisDe(mio!).nombre} terminó ${pos}.º.` });
@@ -790,6 +793,7 @@ function cerrarVentana(g: GameState, v: Ventana) {
     if (fin?.ganador) {
       n.nc.unshift({ temporada: v.temporada, campeon: fin.ganador });
       if (fin.ganador === mio) {
+        sumarCopa(g, { tipo: 'nations', temporada: v.temporada, paisId: mio, detalle: `Final ganada a ${paisDe(fin.home === mio ? fin.away : fin.home).nombre}` });
         n.confianza = clamp(n.confianza + 10, 0, 100);
         if (g.career) g.career.prestigio = clamp(g.career.prestigio + 8, 0, 100);
         n.historial.unshift({ temporada: v.temporada, texto: `Campeón del Nations Championship con ${paisDe(mio).nombre} 🏆` });

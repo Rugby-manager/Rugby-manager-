@@ -19,9 +19,10 @@ import { MenuSheet } from './Menu';
 import { MarketScreen } from './Market';
 import { SeleccionScreen } from './Seleccion';
 import { CalendarioScreen } from './Calendario';
+import { VitrinaScreen } from './Vitrina';
 import { ventanaActual, ventanaPendiente } from '../engine/seleccion';
 
-type Tab = 'inicio' | 'plantel' | 'equipo' | 'mercado' | 'fixture' | 'tabla' | 'club' | 'enciclo' | 'seleccion' | 'calendario';
+type Tab = 'inicio' | 'plantel' | 'equipo' | 'mercado' | 'fixture' | 'tabla' | 'club' | 'enciclo' | 'seleccion' | 'calendario' | 'vitrina';
 
 interface Ctx {
   g: GameState;
@@ -161,6 +162,7 @@ function GameShell({ g, saveId, onExit }: { g: GameState; saveId: string; onExit
           {tab === 'enciclo' && <EncycloScreen />}
           {tab === 'seleccion' && <SeleccionScreen />}
           {tab === 'calendario' && <CalendarioScreen />}
+          {tab === 'vitrina' && <VitrinaScreen />}
         </main>
         <nav className="tabs" aria-label="Secciones">
           <div className="tabs-inner">
