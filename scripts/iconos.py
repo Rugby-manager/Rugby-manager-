@@ -48,7 +48,7 @@ m('▶=play ⏩=fast-forward ⏸=pause ❚=*barra ✓=check-fat ✕=*cruz ✖=*c
 PROPIOS = dict(Marcador='monitor-play', Tabla='ranking', Diario='newspaper', Formacion='*formacion', Tactica='strategy', Rival='binoculars', Copa='trophy',
                Contrato='user-plus', Camisetas='t-shirt', Silbato='*silbato', Caja='vault', Merch='storefront', Entrada='ticket', Estadio='*cancha',
                Calendario='calendar-dots', Pesas='barbell', Libro='book-open-text', Banco='bank', Pelota='*pelota', Bandera='flag-banner-fold',
-               Mercado='arrows-left-right', Sponsor='handshake', Juveniles='student', Lapiz='pencil-simple')
+               Mercado='arrows-left-right', Sponsor='handshake', Juveniles='student', Lapiz='pencil-simple', Carrera='briefcase')
 
 carpeta = sys.argv[1]
 ph = TTFont(f'{carpeta}/Phosphor-Fill.ttf')

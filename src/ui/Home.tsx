@@ -19,7 +19,7 @@ import { CLIMA_DESC, CLIMA_ICON, CLIMA_LABEL, climaDe, isDerby } from '../engine
 import { useState, type ReactNode } from 'react';
 import { roundName } from '../engine/cup';
 import { artDiv, bajo, esRegional, subio } from '../engine/regional';
-import { IcoJuveniles, IcoLibro, IcoPesas, IcoCaja, IcoCamisetas, IcoContrato, IcoCopa, IcoDiario, IcoEntrada, IcoMerch, IcoEstadio, IcoFormacion, IcoMarcador, IcoRival, IcoSilbato, IcoSponsor, IcoTabla, IcoTactica, IcoCalendario, IcoBandera } from './icons';
+import { IcoJuveniles, IcoLibro, IcoPesas, IcoCaja, IcoCamisetas, IcoContrato, IcoCopa, IcoCarrera, IcoDiario, IcoEntrada, IcoMerch, IcoEstadio, IcoFormacion, IcoMarcador, IcoRival, IcoSilbato, IcoSponsor, IcoTabla, IcoTactica, IcoCalendario, IcoBandera } from './icons';
 import { useGame } from './App';
 import { VerPlantel } from './VerPlantel';
 import { Formaciones } from './Formaciones';
@@ -356,6 +356,7 @@ export function HomeScreen() {
             { l: 'Calendario', ico: <IcoCalendario size={26} />, on: () => go('calendario') },
             { l: 'Noticias', ico: <IcoDiario size={26} />, on: () => document.getElementById('noticias')?.scrollIntoView({ behavior: 'smooth' }) },
             { l: 'Enciclopedia', ico: <IcoLibro size={26} />, on: () => go('enciclo') },
+            { l: 'Vitrina', ico: <IcoCopa size={26} />, on: () => go('vitrina') },
           ]}
         />
         <Block
@@ -368,7 +369,7 @@ export function HomeScreen() {
             { l: 'Entrenamiento', ico: <IcoPesas size={26} />, on: () => go('plantel', 'entreno') },
             { l: 'Ver rival', ico: <IcoRival size={26} />, on: () => setRivalOpen(true), off: !rival },
             { l: g.nacional?.paisId ? `Selección (${paisDe(g.nacional.paisId).nombre})` : 'Selección', ico: <IcoBandera size={26} />, on: () => go('seleccion') },
-            { l: 'Mi carrera', ico: <IcoCopa size={26} />, on: () => setCareerOpen(true) },
+            { l: 'Mi carrera', ico: <IcoCarrera size={26} />, on: () => setCareerOpen(true) },
           ]}
         />
         <Block
@@ -851,8 +852,8 @@ function CareerSheet({ g, onClose }: { g: GameState; onClose: () => void }) {
           </div>
         </div>
         <div className="card" style={{ padding: 10 }}>
-          <div className="label">Títulos</div>
-          <b style={{ fontFamily: 'var(--font-display)', fontSize: '1.4rem' }}>{logros.length}</b>
+          <div className="label">Copas ganadas</div>
+          <b style={{ fontFamily: 'var(--font-display)', fontSize: '1.4rem' }}>{g.copas?.length ?? 0}</b>
           <div className="small muted">{g.modo === 'carrera' ? 'Modo carrera' : 'Modo libre'}</div>
         </div>
       </div>

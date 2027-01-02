@@ -6,6 +6,7 @@ import { campanaElectoral, directivaDe } from './elecciones';
 import { anotarIdolo, limpiarIdolos } from './idolos';
 import { ESTILO, arbitroDe } from './arbitros';
 import { logrosPartido, logrosTemporada } from './logros';
+import { copaTrasPartido, copasDeTabla, copasViejas } from './copas';
 import { chequearRecaidas } from './lesiones';
 import { aplicarAyuda, ponerEnXV, type AyudaInicial } from './ayuda';
 import { eventosVestuario } from './vestuario';
@@ -97,6 +98,7 @@ export function createGame(opts: { seed?: number; userClubIndex?: number; manage
     nextId: 1,
     libres: [],
     caja: [],
+    copas: [],
     ultimasMejoras: [],
     modo: opts.modo ?? 'libre',
     career: null as unknown as GameState['career'],
@@ -416,6 +418,7 @@ export function playRound(g: GameState, userResult?: MatchResult): RoundReport {
     f.result = res;
     applyMatchEffects(g, f, rng);
     for (const n of checkRecords(g, f)) addNews(g, '¡Récord!', n);
+    if (isUser) copaTrasPartido(g, f, matchWinner(f));
     if (isUser) for (const l of logrosPartido(g, f)) addNews(g, `🏅 Logro: ${l.titulo}`, `${l.icono} ${l.desc}`);
     if (isUser) afterUserMatch(g, f, rng);
     if (isUser) for (const t of hinchadaTrasPartido(g, f, matchWinner(f))) addNews(g, '📣 Hinchada', t);
@@ -877,6 +880,7 @@ function closeSeason(g: GameState, rng: Rng) {
     maxTrymanA: top ? { playerId: top.id, nombre: `${top.nombre} ${top.apellido}`, clubId: top.clubId!, tries: top.temporada.tries } : undefined,
     posicionUsuario: { division: user.division, puesto: table.findIndex((r) => r.clubId === user.id) + 1 },
   };
+  copasDeTabla(g, rec);
   g.history.push(rec);
   pagarPremiosTemporada(g, rec);
   seasonRecords(g);
@@ -1626,6 +1630,8 @@ export function migrate(g: GameState): GameState {
     if (x?.tipo === 'constructora') x.nombre = ICH;
     if (x?.tipo === 'gimnasio') x.nombre = CRIMINAL;
   }
+  // La vitrina: las partidas de antes la llenan con lo que ya ganaron.
+  g.copas ??= copasViejas(g);
   // Presupuesto anual: las partidas viejas arman el presupuesto de lo que queda de la temporada.
   saldarGastos(g);
   g.clubs[g.userClubId].hinchada ??= HINCHADA_INICIAL;

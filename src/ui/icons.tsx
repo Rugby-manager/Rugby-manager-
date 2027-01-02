@@ -20,6 +20,7 @@ export const IcoFormacion = ico('Formacion');
 export const IcoTactica = ico('Tactica');
 export const IcoRival = ico('Rival');
 export const IcoCopa = ico('Copa');
+export const IcoCarrera = ico('Carrera');
 export const IcoContrato = ico('Contrato');
 export const IcoCamisetas = ico('Camisetas');
 export const IcoSilbato = ico('Silbato');
